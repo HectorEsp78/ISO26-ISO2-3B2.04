@@ -1,0 +1,165 @@
+@startuml CU13_Diseno_Clases
+title CU13 Gestionar citas médicas · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+set separator none
+left to right direction
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  class Cita <<DTO record>> {
+    +id : long
+    +dniPaciente : String
+    +idTipoPrueba : int
+    +idRecurso : int
+    +inicio : LocalDateTime
+    +duracionMinutos : int
+    +estado : EstadoCita
+    +motivoCancelacion : String
+    +fin() : LocalDateTime
+    +solapaCon(otra : Cita) : boolean
+  }
+  class DatosCita <<DTO record>> {
+    +dniPaciente : String
+    +idTipoPrueba : Integer
+    +idRecurso : Integer
+    +inicio : LocalDateTime
+    +duracionMinutos : Integer
+  }
+  class TipoPrueba <<DTO record>> {
+    +id : int
+    +nombre : String
+    +duracionMinutos : int
+  }
+  class Recurso <<DTO record>> {
+    +id : int
+    +nombre : String
+  }
+  enum EstadoCita {
+    PROGRAMADA
+    CANCELADA
+    REALIZADA
+  }
+  class ProtocoloCitas <<utilidad>> {
+    +ASIGNAR_CITA, BUSCAR_CITAS, REPROGRAMAR_CITA,
+     CANCELAR_CITA, LISTAR_TIPOS_PRUEBA, LISTAR_RECURSOS
+    +peticionAsignar(d : DatosCita) : String
+    +citaDesdeCampos(campos, desde) : Cita
+    +respuestaError(codigo, detalle) : String
+  }
+  enum CodigoError <<CU13>> {
+    FECHA_PASADA
+    FUERA_DE_HORARIO
+    SOLAPE_RECURSO
+    SOLAPE_PACIENTE
+    CITA_NO_ENCONTRADA
+    CITA_NO_MODIFICABLE
+  }
+  Cita --> EstadoCita
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  interface ICitaService {
+    +asignarCita(datos : DatosCita) : Cita
+    +buscarCitas(dni, desde, hasta, estado) : List<Cita>
+    +reprogramarCita(id, idRecurso, inicio, duracion) : Cita
+    +cancelarCita(id, motivo) : Cita
+    +listarTiposPrueba() : List<TipoPrueba>
+    +listarRecursos() : List<Recurso>
+    +obtenerCita(id) : Cita
+    +marcarRealizada(id) : Cita
+    +marcarCancelada(id, motivo) : Cita
+    +cancelarCitasPendientes(dni, motivo) : int
+  }
+  class CitaService {
+    -dao : CitaDAO
+    -pacientes : ComprobacionPaciente
+    -reloj : Clock
+  }
+  interface ComprobacionPaciente <<funcional>> {
+    +comprobar(dni) : EstadoPaciente
+  }
+  class CitaDAO {
+    +listarTiposPrueba() : List<TipoPrueba>
+    +listarRecursos() : List<Recurso>
+    +buscarPorId(id) : Optional<Cita>
+    +buscar(dni, desde, hasta, estado) : List<Cita>
+    +guardarSinSolapes(cita : Cita) : Cita
+    +cambiarEstadoSiProgramada(id, nuevo, motivo) : boolean
+    +cancelarPendientes(dni, motivo) : int
+  }
+  class CitaException {
+    +codigo() : CodigoError
+    +detalle() : String
+  }
+  class OperacionesCitas <<red>> {
+    +registrar(m : ManejadorPeticiones, s : ICitaService)
+  }
+  class ManejadorPeticiones <<CU12>> {
+    +registrar(nombre, operacion)
+    +atender(linea : String) : String
+  }
+  interface IPacienteService <<CU12>> {
+    +comprobar(dni) : EstadoPaciente
+  }
+  CitaService ..|> ICitaService
+  CitaService --> CitaDAO
+  CitaService --> ComprobacionPaciente
+  CitaService ..> CitaException : lanza
+  ComprobacionPaciente ..> IPacienteService : se implementa con\nPacienteService::comprobar
+  OperacionesCitas --> ICitaService
+  OperacionesCitas ..> ManejadorPeticiones : registra operaciones
+  OperacionesCitas ..> ProtocoloCitas
+  CitaDAO ..> FabricaConexiones
+  class FabricaConexiones <<CU12>>
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaBusquedaCitas <<presentación JavaFX>>
+  class FormularioCita <<presentación JavaFX>>
+  class GestorCitasCliente <<lógica / control>> {
+    +cargarCatalogo() : ResultadoCitas<Catalogo>
+    +asignar(e : EntradaCita) : ResultadoCitas<Cita>
+    +reprogramar(actual : Cita, e : EntradaCita) : ResultadoCitas<Cita>
+    +cancelar(cita : Cita, motivo) : ResultadoCitas<Cita>
+    +buscar(dni, desde, hasta, estado) : ResultadoCitas<List<Cita>>
+    +puedeModificar(cita : Cita) : boolean
+  }
+  class EntradaCita <<DTO record>>
+  class ResultadoCitas<T> <<DTO record>> {
+    +exito : boolean
+    +valor : T
+    +mensaje : String
+    +camposConError : List<String>
+  }
+  class MensajesCitas <<utilidad>>
+  interface ServicioCitas {
+    +asignar(datos : DatosCita) : Cita
+    +buscar(dni, desde, hasta, estado) : List<Cita>
+    +reprogramar(id, idRecurso, inicio, duracion) : Cita
+    +cancelar(id, motivo) : Cita
+    +listarTiposPrueba() : List<TipoPrueba>
+    +listarRecursos() : List<Recurso>
+  }
+  class ServicioCitasSocket
+  class ServicioCitasEnMemoria
+  class FabricaServicioCitas {
+    +crear(propiedades) : ServicioCitas
+  }
+  class ExcepcionServicioCitas
+  PantallaBusquedaCitas --> GestorCitasCliente
+  FormularioCita --> GestorCitasCliente
+  PantallaBusquedaCitas ..> FormularioCita : abre
+  GestorCitasCliente --> ServicioCitas
+  GestorCitasCliente ..> EntradaCita
+  GestorCitasCliente ..> ResultadoCitas
+  GestorCitasCliente ..> MensajesCitas
+  ServicioCitasSocket ..|> ServicioCitas
+  ServicioCitasEnMemoria ..|> ServicioCitas
+  FabricaServicioCitas ..> ServicioCitas : crea
+  ServicioCitas ..> ExcepcionServicioCitas : lanza
+  ServicioCitasSocket ..> ProtocoloCitas
+}
+
+ServicioCitasSocket ..> ManejadorPeticiones : TCP (DEC-039)\nuna línea por petición
+@enduml

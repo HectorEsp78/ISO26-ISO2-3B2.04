@@ -1,0 +1,33 @@
+@startuml CU13_Mockup
+title CU13 Gestionar citas médicas · Mockup de las pantallas
+salt
+{
+  {+
+  <b>Gestión de citas                                   | [Nueva cita]
+  ==
+  { DNI/NIE | "Todos       " | Desde | "dd/mm/aaaa" | Hasta | "dd/mm/aaaa" | Estado | ^Todos^ | [Buscar] }
+  ==
+  {#
+   Nº | Paciente  | Prueba        | Recurso   | Inicio           | Fin   | Estado     | Motivo de cancelación
+   12 | 12345678Z | Radiografía   | Sala RX 1 | 03/12/2026 09:00 | 09:15 | Programada | .
+   13 | X1234567L | Ecografía     | Ecógrafo 1| 03/12/2026 10:00 | 10:30 | Cancelada  | Petición del paciente
+  }
+  { [Reprogramar] | [Cancelar cita] }
+  <i>Mensajes de resultado o de error</i>
+  }
+  .
+  {+
+  <b>Nueva cita / Reprogramar cita
+  ==
+  DNI/NIE del paciente * | "12345678Z o X1234567L"
+  Tipo de prueba *       | ^Elige un tipo de prueba^
+  Recurso *              | ^Elige una sala o equipo^
+  Fecha *                | "dd/mm/aaaa"
+  Hora *                 | "hh:mm (08:00 a 20:00)"
+  Duración (minutos)     | "Vacío = la del tipo"
+  ==
+  <i>Mensaje de error del campo</i>
+  [Cerrar sin guardar] | [Guardar]
+  }
+}
+@enduml
