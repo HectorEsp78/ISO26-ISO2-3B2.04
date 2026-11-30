@@ -33,4 +33,24 @@ public enum CodigoError {
     PACIENTE_NO_ENCONTRADO,
     /** El paciente está dado de baja: no se puede modificar ni dar de baja otra vez. */
     PACIENTE_DE_BAJA,
+
+    // --- CU09 ---
+    /** No existe la prueba. */
+    PRUEBA_NO_ENCONTRADA,
+    /** La prueba no está realizada (RN-01). */
+    PRUEBA_NO_REALIZADA,
+    /** La prueba no es de un paciente del médico (RN-02). */
+    PRUEBA_NO_PERMITIDA,
+    /** Ya hay un informe para esa prueba (RN-03). El detalle del error es su identificador. */
+    INFORME_YA_EXISTE,
+    /** No existe el informe, o no es de un paciente del médico. */
+    INFORME_NO_ENCONTRADO,
+    /** El informe está finalizado y no se puede modificar (RN-05). */
+    INFORME_NO_EDITABLE,
+    /** El formato de la imagen no es JPG ni PNG. */
+    IMAGEN_FORMATO_NO_VALIDO,
+    /** La imagen supera el tamaño máximo (5 MB). */
+    IMAGEN_DEMASIADO_GRANDE,
+    /** La imagen está registrada, pero su fichero no existe. */
+    IMAGEN_NO_DISPONIBLE,
 }

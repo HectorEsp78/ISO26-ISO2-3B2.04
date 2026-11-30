@@ -58,6 +58,8 @@ public final class MensajesError {
             case ERROR_INTERNO -> "Se ha producido un error en el servidor. Inténtalo de nuevo más tarde.";
             case SIN_CONEXION -> "No hay conexión con el servidor. Comprueba que está en marcha e inténtalo de nuevo.";
             case RESPUESTA_NO_VALIDA -> "El servidor ha enviado una respuesta no válida. Avisa al administrador del sistema.";
+            // Los códigos de otros casos de uso tienen sus propios mensajes (por ejemplo MensajesErrorInformes).
+            default -> "Se ha producido un error inesperado (" + codigo.name() + ").";
         };
     }
 
