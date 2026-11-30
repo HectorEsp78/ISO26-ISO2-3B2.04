@@ -19,7 +19,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 /**
- * Monta las piezas del servidor: conexiones, servicios y operaciones del protocolo (DEC-068).
+ * Monta las piezas del servidor: conexiones, servicios y operaciones del protocolo (DEC-091).
  * Cada caso de uso añade aquí sus servicios y registra sus operaciones.
  */
 public final class Servidor implements AutoCloseable {

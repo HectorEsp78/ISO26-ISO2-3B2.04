@@ -4,7 +4,7 @@ import es.uclm.esi.iso2.comun.dominio.EstadoPaciente;
 import es.uclm.esi.iso2.comun.dominio.Paciente;
 
 /**
- * Operaciones de CU12 en el servidor (DEC-068). El resto del servidor, por ejemplo
+ * Operaciones de CU12 en el servidor (DEC-091). El resto del servidor, por ejemplo
  * {@code CitaService} de CU13 (DEC-064), solo depende de esta interfaz.
  *
  * <p>Todas validan los datos aunque el cliente ya lo haya hecho, y lanzan

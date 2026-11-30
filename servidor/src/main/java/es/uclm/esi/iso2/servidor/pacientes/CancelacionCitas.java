@@ -5,7 +5,7 @@ package es.uclm.esi.iso2.servidor.pacientes;
  *
  * <p>La implementa CU13: cuando exista {@code CitaService}, se pasa
  * {@code citaService::cancelarCitasPendientes} al crear {@link PacienteService} (DEC-063 y
- * DEC-068). Mientras tanto se usa {@link #NINGUNA}.</p>
+ * DEC-091). Mientras tanto se usa {@link #NINGUNA}.</p>
  */
 @FunctionalInterface
 public interface CancelacionCitas {

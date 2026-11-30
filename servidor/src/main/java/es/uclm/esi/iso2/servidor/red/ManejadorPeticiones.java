@@ -12,7 +12,7 @@ import java.util.function.Function;
  * Traduce cada línea recibida en la respuesta que se envía al cliente (DEC-039).
  *
  * <p>Cada caso de uso registra sus operaciones con {@link #registrar}: CU12 lo hace en
- * {@link OperacionesPacientes} y CU13 lo hará con las suyas (DEC-068). Si una operación lanza
+ * {@link OperacionesPacientes} y CU13 lo hará con las suyas (DEC-091). Si una operación lanza
  * una excepción no controlada, se responde {@code ERROR_INTERNO} sin cortar la conexión.</p>
  */
 public class ManejadorPeticiones {
