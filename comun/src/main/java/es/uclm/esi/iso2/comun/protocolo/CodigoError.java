@@ -34,6 +34,14 @@ public enum CodigoError {
     /** El paciente está dado de baja: no se puede modificar ni dar de baja otra vez. */
     PACIENTE_DE_BAJA,
 
+    // --- CU06 ---
+    /** No existe ningún tipo de prueba con ese identificador (RN-03, CA-04). */
+    TIPO_PRUEBA_NO_ENCONTRADO,
+    /** El tipo de prueba existe pero no está activo (RN-03, CA-04). */
+    TIPO_PRUEBA_INACTIVO,
+    /** La solicitud no está en un estado que permita el cambio (DEC-087). */
+    SOLICITUD_NO_MODIFICABLE,
+
     // --- CU13 ---
     /** El inicio de la cita es anterior al momento actual (RN-02). */
     FECHA_PASADA,
