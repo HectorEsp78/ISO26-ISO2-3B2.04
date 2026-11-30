@@ -4,7 +4,7 @@
 --
 -- Se puede ejecutar varias veces: no borra datos.
 -- Cada caso de uso añade aquí sus tablas, en una sección propia.
--- Las pruebas del servidor ejecutan este mismo script sobre H2 (DEC-070),
+-- Las pruebas del servidor ejecutan este mismo script sobre H2 (DEC-093),
 -- así que solo se usa SQL compatible con H2 en modo MySQL.
 -- =====================================================================
 
