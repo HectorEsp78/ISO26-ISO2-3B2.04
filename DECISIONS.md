@@ -1801,6 +1801,82 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ---
 
+## DEC-091: Estructura del servidor y servicio de pacientes para otros casos de uso
+
+**Fecha:** 26/11/2026
+
+### Decisión
+
+- El servidor se organiza en paquetes de `es.uclm.esi.iso2.servidor`: `pacientes` (CU12), `persistencia` (acceso a la base de datos) y `red` (sockets y protocolo). Cada caso de uso añade su propio paquete, como `citas` en CU13 (DEC-063).
+- Las reglas de CU12 están en `PacienteService`, y el resto del servidor solo depende de la interfaz **`IPacienteService`** (`alta`, `buscar`, `modificar`, `baja` y `comprobar`). Con esto se cierra el punto pendiente de la DEC-064: `CitaService` debe recibir un `IPacienteService` y usar `comprobar(dni)`.
+- Los errores de negocio se lanzan como `PacienteException`, con el código y el campo del protocolo (DEC-057).
+- Al dar de baja a un paciente, `PacienteService` llama a un objeto `CancelacionCitas` con el motivo «Baja del paciente» (DEC-048). Mientras no exista CU13 se usa `CancelacionCitas.NINGUNA`, que no hace nada. Cuando exista, en `Servidor.crear` se pasará `citaService::cancelarCitasPendientes` (DEC-063). Primero se cancelan las citas y después se da de baja al paciente, de modo que si falla la cancelación el paciente sigue activo y se puede repetir la baja.
+- Las operaciones del protocolo se registran en `ManejadorPeticiones` con `registrar(nombre, operacion)`. CU12 registra las suyas en `OperacionesPacientes`, y cada caso de uso hará lo mismo con las suyas, sin modificar las de los demás. Una petición desconocida o con un número de campos incorrecto recibe `PETICION_NO_VALIDA`, y un fallo inesperado recibe `ERROR_INTERNO` sin cerrar la conexión.
+- `ServidorSockets` atiende cada cliente en un hilo propio (DEC-039) y responde una línea por cada línea recibida, hasta que el cliente cierra la conexión.
+
+### Justificación
+
+Permite que CU13 y los demás casos de uso usen los pacientes y añadan sus operaciones sin tocar el código de CU12, y deja preparada la cancelación de citas de la DEC-048 antes de que exista CU13.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-092: Acceso a MySQL, script SQL y configuración del servidor
+
+**Fecha:** 26/11/2026
+
+### Decisión
+
+- El acceso a datos se hace con **JDBC** (`mysql-connector-j` 9.7.0), sin ORM. Cada clase DAO (en CU12, `PacienteDAO`) abre una conexión por operación con `FabricaConexiones` y la cierra al terminar, de modo que los hilos de distintos clientes no comparten conexiones.
+- El script de la DEC-031 está en `servidor/src/main/resources/sql/`:
+  - `00_usuario.sql`: crea la base de datos `radiodiagnostico` y el usuario `radiodiagnostico`. Se ejecuta una vez como administrador de MySQL.
+  - `01_esquema.sql`: las tablas. Cada caso de uso añade las suyas en una sección propia. Se puede ejecutar varias veces sin borrar datos.
+  - `02_datos.sql`: datos de ejemplo (los mismos pacientes que el modo sin servidor del cliente). Usa `INSERT IGNORE` para poder repetirlo.
+- La unicidad del DNI (clave primaria) y de la tarjeta sanitaria (restricción `uk_paciente_tarjeta`) la garantiza también la base de datos. Así, dos altas simultáneas con el mismo DNI no pueden crear dos pacientes: la segunda recibe `DNI_DUPLICADO`.
+- Los campos opcionales vacíos se guardan como `NULL`.
+- La configuración por defecto (puerto 5050, URL, usuario y contraseña de desarrollo) está en `servidor/src/main/resources/servidor.properties`. Cada valor se puede sustituir con una propiedad del sistema (`-Dradiodiagnostico.bd.contrasena=...`) o con una variable de entorno (`RADIODIAGNOSTICO_BD_CONTRASENA`). La contraseña del repositorio es solo para desarrollo.
+- El servidor se arranca con `mvn exec:java` desde la carpeta `servidor`.
+
+### Alternativas consideradas
+
+Usar un ORM como Hibernate. Se descarta porque añade dependencias y configuración que no aportan nada con tablas tan sencillas.
+
+### Justificación
+
+Es la forma más sencilla de cumplir la DEC-030 (MySQL) y la DEC-031 (script en el repositorio), y deja claro qué SQL se ejecuta en cada operación.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-093: Pruebas del servidor con H2 en memoria
+
+**Fecha:** 26/11/2026
+
+### Decisión
+
+Las pruebas del servidor usan **H2** en memoria en modo MySQL (`jdbc:h2:mem:...;MODE=MySQL;DATABASE_TO_LOWER=TRUE`), solo como dependencia de test. Crean las tablas ejecutando el mismo `01_esquema.sql` que se usa en MySQL, con la clase `ScriptSql`. Por eso los scripts solo usan SQL compatible con los dos.
+
+### Alternativas consideradas
+
+- Probar contra MySQL real, en local y con un servicio MySQL en GitHub Actions. Se descarta porque cada integrante necesitaría MySQL para pasar `mvn verify`.
+- Excluir las clases DAO de la cobertura y probarlas a mano. Se descarta porque el acceso a datos es una de las partes con más riesgo.
+
+### Justificación
+
+Las pruebas no necesitan instalar ni configurar nada, la CI funciona sin cambios y se prueba el SQL real del proyecto.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -1818,3 +1894,4 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 | 25/11/2026 | Incorporada la decisión DEC-061 (operación COMPROBAR_PACIENTE para CU13), pendiente de aprobación. |
 | 25/11/2026 | Incorporadas las decisiones DEC-062 a DEC-067 derivadas del diseño de CU13 (modelo de la cita, interfaz del servicio, comprobación del paciente, protocolo, tablas y enlace con la solicitud), pendientes de aprobación. |
 | 26/11/2026 | Incorporadas las decisiones DEC-074 a DEC-080 derivadas del diseño de CU10 (modelo de la prueba, interfaces, registro atómico, estados, protocolo, tablas y cliente), pendientes de aprobación. |
+| 26/11/2026 | Incorporadas las decisiones DEC-091 a DEC-093 derivadas del diseño del servidor de CU12 (estructura e IPacienteService, acceso a MySQL y pruebas con H2), pendientes de aprobación. |

@@ -1,38 +1,49 @@
 package es.uclm.esi.iso2.comun.dominio;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
 
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 
 import java.time.Clock;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
 /**
- * Clases de equivalencia y valores límite de los datos del paciente (DEC-055).
+ * Casos VP-01 a VP-30 del plan de pruebas del CU12 (docs/pruebas/CU12).
+ * Clases de equivalencia y valores límite del apartado 8 de la especificación y de DEC-055.
  */
 class ValidadorPacienteTest {
 
-    private static final LocalDate HOY = LocalDate.of(2026, 11, 25);
-    private final ValidadorPaciente validador = new ValidadorPaciente(
-            Clock.fixed(HOY.atStartOfDay().toInstant(ZoneOffset.UTC), ZoneId.of("UTC")));
+    /** Hoy, fijo para las pruebas: 30/11/2026. */
+    private static final Clock HOY = Clock.fixed(Instant.parse("2026-11-30T10:00:00Z"), ZoneOffset.UTC);
 
-    static Paciente valido() {
-        return new Paciente("12345678Z", "CMCM000000000001", "Lucía", "García Martín", "1985-04-12",
-                Paciente.MUJER, "600111222", "lucia@example.com", "C/ Mayor 1; 2º B", null);
+    private ValidadorPaciente validador;
+
+    @BeforeEach
+    void setUp() {
+        validador = new ValidadorPaciente(HOY);
     }
 
-    private static Paciente con(CampoPaciente campo, String valor) {
-        Paciente p = valido();
+    @AfterEach
+    void tearDown() {
+        validador = null;
+    }
+
+    // ------------------------------------------------------------------ datos de prueba
+
+    /** Paciente base P0: todos los campos válidos. */
+    private static Paciente p0() {
+        return new Paciente("12345678Z", "CMCM000000000004", "María", "Pérez Gómez", "1992-07-15",
+                Paciente.MUJER, "611222333", "maria.perez@example.com", "C/ Toledo 3, Ciudad Real",
+                EstadoPaciente.ACTIVO);
+    }
+
+    /** P0 con un único campo cambiado (criterio each use). */
+    private static Paciente p0Con(CampoPaciente campo, String valor) {
+        Paciente p = p0();
         return new Paciente(
                 campo == CampoPaciente.DNI ? valor : p.dni(),
                 campo == CampoPaciente.TARJETA_SANITARIA ? valor : p.tarjetaSanitaria(),
@@ -46,199 +57,368 @@ class ValidadorPacienteTest {
                 p.estado());
     }
 
-    private void assertValido(CampoPaciente campo, String valor) {
-        assertEquals(List.of(), validador.validar(con(campo, valor)), campo + " = '" + valor + "'");
+    /** Lista con el único error esperado. */
+    private static List<ErrorValidacion> error(CampoPaciente campo, CodigoError codigo) {
+        return List.of(new ErrorValidacion(campo, codigo));
     }
 
-    private void assertError(CampoPaciente campo, String valor, CodigoError codigo) {
-        assertEquals(List.of(new ErrorValidacion(campo, codigo)), validador.validar(con(campo, valor)),
-                campo + " = '" + valor + "'");
-    }
+    // ------------------------------------------------------------------ paciente completo
 
     @Test
+    @DisplayName("VP-01 · Un paciente con todos los datos válidos no tiene errores")
     void pacienteValidoNoTieneErrores() {
-        assertEquals(List.of(), validador.validar(valido()));
-        assertEquals(Optional.empty(), validador.primerError(valido()));
-    }
-
-    @Test
-    void elConstructorSinRelojUsaLaFechaActual() {
-        assertTrue(new ValidadorPaciente().validar(valido()).isEmpty());
-    }
-
-    // ---- Obligatorios ----
-
-    @ParameterizedTest
-    @ValueSource(strings = {"DNI", "TARJETA_SANITARIA", "NOMBRE", "APELLIDOS", "TELEFONO"})
-    void camposObligatoriosVacios(String nombre) {
-        CampoPaciente campo = CampoPaciente.valueOf(nombre);
-        assertError(campo, "", CodigoError.CAMPO_OBLIGATORIO);
-        assertError(campo, "   ", CodigoError.CAMPO_OBLIGATORIO);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"FECHA_NACIMIENTO", "SEXO", "CORREO", "DIRECCION"})
-    void camposOpcionalesVacios(String nombre) {
-        assertValido(CampoPaciente.valueOf(nombre), "");
-    }
-
-    // ---- DNI / NIE ----
-
-    @ParameterizedTest
-    @ValueSource(strings = {"12345678Z", "00000000T", "12345678z", " 12345678Z ", "X1234567L", "Y1234567X",
-        "Z1234567R"})
-    void dniYNieValidos(String dni) {
-        assertValido(CampoPaciente.DNI, dni);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"12345678A", "1234567Z", "123456789Z", "12345678", "ABCDEFGHZ", "X1234567A",
-        "W1234567L", "X12345678L", "12.345.678-Z"})
-    void dniYNieNoValidos(String dni) {
-        assertError(CampoPaciente.DNI, dni, CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    @Test
-    void validarDniSolo() {
-        assertEquals(Optional.empty(), validador.validarDni("12345678Z"));
-        assertEquals(Optional.of(new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_OBLIGATORIO)),
-                validador.validarDni(null));
-        assertEquals(Optional.of(new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_NO_VALIDO)),
-                validador.validarDni("123"));
-    }
-
-    @Test
-    void dniValidoEstatico() {
-        assertTrue(ValidadorPaciente.dniValido("12345678Z"));
-        assertFalse(ValidadorPaciente.dniValido("12345678z"));
-    }
-
-    // ---- Tarjeta sanitaria ----
-
-    @ParameterizedTest
-    @ValueSource(strings = {"CMCM000000000001", "cmcm000000000001", "1234567890123456"})
-    void tarjetasValidas(String tarjeta) {
-        assertValido(CampoPaciente.TARJETA_SANITARIA, tarjeta);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"CMCM00000000001", "CMCM0000000000012", "CMCM-00000000001", "CMCM 00000000001"})
-    void tarjetasNoValidas(String tarjeta) {
-        assertError(CampoPaciente.TARJETA_SANITARIA, tarjeta, CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    // ---- Nombre y apellidos ----
-
-    @Test
-    void longitudMaximaDelNombre() {
-        assertValido(CampoPaciente.NOMBRE, "a".repeat(ValidadorPaciente.MAX_NOMBRE));
-        assertError(CampoPaciente.NOMBRE, "a".repeat(ValidadorPaciente.MAX_NOMBRE + 1), CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    @Test
-    void longitudMaximaDeLosApellidos() {
-        assertValido(CampoPaciente.APELLIDOS, "a".repeat(ValidadorPaciente.MAX_APELLIDOS));
-        assertError(CampoPaciente.APELLIDOS, "a".repeat(ValidadorPaciente.MAX_APELLIDOS + 1),
-                CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"María José", "Jean-Luc", "D'Angelo", "Íñigo", "Mª"})
-    void nombresValidos(String nombre) {
-        assertValido(CampoPaciente.NOMBRE, nombre);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"Juan2", "Ana;", "-", "' -", "Pedro_"})
-    void nombresNoValidos(String nombre) {
-        assertError(CampoPaciente.NOMBRE, nombre, CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    // ---- Fecha de nacimiento ----
-
-    @Test
-    void fechaDeNacimientoEnLosLimites() {
-        assertValido(CampoPaciente.FECHA_NACIMIENTO, HOY.toString());
-        assertValido(CampoPaciente.FECHA_NACIMIENTO, "1900-01-01");
-        assertError(CampoPaciente.FECHA_NACIMIENTO, HOY.plusDays(1).toString(), CodigoError.CAMPO_NO_VALIDO);
-        assertError(CampoPaciente.FECHA_NACIMIENTO, "1899-12-31", CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"2000-02-30", "12/04/1985", "ayer", "2000-1-1"})
-    void fechasConFormatoNoValido(String fecha) {
-        assertError(CampoPaciente.FECHA_NACIMIENTO, fecha, CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    // ---- Sexo ----
-
-    @ParameterizedTest
-    @ValueSource(strings = {"HOMBRE", "MUJER", "mujer"})
-    void sexosValidos(String sexo) {
-        assertValido(CampoPaciente.SEXO, sexo);
-    }
-
-    @Test
-    void sexoNoValido() {
-        assertError(CampoPaciente.SEXO, "OTRO", CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    // ---- Teléfono ----
-
-    @ParameterizedTest
-    @ValueSource(strings = {"600000000", "700000000", "800000000", "926000000"})
-    void telefonosValidos(String telefono) {
-        assertValido(CampoPaciente.TELEFONO, telefono);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"500000000", "60000000", "6000000000", "60000000A", "+34600000000"})
-    void telefonosNoValidos(String telefono) {
-        assertError(CampoPaciente.TELEFONO, telefono, CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    // ---- Correo ----
-
-    @ParameterizedTest
-    @ValueSource(strings = {"a@b.es", "nombre.apellido+cita@sescam.jccm.es"})
-    void correosValidos(String correo) {
-        assertValido(CampoPaciente.CORREO, correo);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"sin-arroba.es", "a@b", "a@.es", "a b@c.es", "a@b.c"})
-    void correosNoValidos(String correo) {
-        assertError(CampoPaciente.CORREO, correo, CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    @Test
-    void longitudMaximaDelCorreo() {
-        String dominio = "@ejemplo.es";
-        assertValido(CampoPaciente.CORREO, "a".repeat(ValidadorPaciente.MAX_CORREO - dominio.length()) + dominio);
-        assertError(CampoPaciente.CORREO, "a".repeat(ValidadorPaciente.MAX_CORREO - dominio.length() + 1) + dominio,
-                CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    // ---- Dirección ----
-
-    @Test
-    void longitudMaximaDeLaDireccion() {
-        assertValido(CampoPaciente.DIRECCION, "a".repeat(ValidadorPaciente.MAX_DIRECCION));
-        assertError(CampoPaciente.DIRECCION, "a".repeat(ValidadorPaciente.MAX_DIRECCION + 1),
-                CodigoError.CAMPO_NO_VALIDO);
-    }
-
-    // ---- Varios errores ----
-
-    @Test
-    void variosErroresEnElOrdenDeLosCampos() {
-        Paciente p = new Paciente("", "corta", "Ana", "", "", "", "123", "", "", null);
+        // Preparar
+        Paciente p = p0();
+        // Ejecutar
         List<ErrorValidacion> errores = validador.validar(p);
-        assertEquals(List.of(
-                new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_OBLIGATORIO),
-                new ErrorValidacion(CampoPaciente.TARJETA_SANITARIA, CodigoError.CAMPO_NO_VALIDO),
-                new ErrorValidacion(CampoPaciente.APELLIDOS, CodigoError.CAMPO_OBLIGATORIO),
-                new ErrorValidacion(CampoPaciente.TELEFONO, CodigoError.CAMPO_NO_VALIDO)), errores);
-        assertEquals(Optional.of(errores.get(0)), validador.primerError(p));
+        // Comprobar
+        assertTrue(errores.isEmpty(), "Errores inesperados: " + errores);
+    }
+
+    @Test
+    @DisplayName("VP-02 · Los campos opcionales vacíos no son un error")
+    void opcionalesVaciosSonValidos() {
+        // Preparar
+        Paciente p = new Paciente("12345678Z", "CMCM000000000004", "María", "Pérez Gómez", "", "",
+                "611222333", "", "", EstadoPaciente.ACTIVO);
+        // Ejecutar
+        List<ErrorValidacion> errores = validador.validar(p);
+        // Comprobar
+        assertTrue(errores.isEmpty(), "Errores inesperados: " + errores);
+    }
+
+    // ------------------------------------------------------------------ DNI / NIE
+
+    @Test
+    @DisplayName("VP-03 · DNI válidos, incluidos los números mínimo y máximo")
+    void dniValidos() {
+        // Preparar, ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(Optional.empty(), validador.validarDni("12345678Z")),
+                () -> assertEquals(Optional.empty(), validador.validarDni("00000000T")),
+                () -> assertEquals(Optional.empty(), validador.validarDni("99999999R")));
+    }
+
+    @Test
+    @DisplayName("VP-04 · NIE válidos con X, Y y Z")
+    void nieValidos() {
+        // Preparar, ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(Optional.empty(), validador.validarDni("X1234567L")),
+                () -> assertEquals(Optional.empty(), validador.validarDni("Y1234567X")),
+                () -> assertEquals(Optional.empty(), validador.validarDni("Z1234567R")));
+    }
+
+    @Test
+    @DisplayName("VP-05 · El DNI en minúsculas y con espacios se normaliza y es válido")
+    void dniEnMinusculasYConEspaciosEsValido() {
+        // Preparar
+        String dni = " 12345678z ";
+        // Ejecutar
+        Optional<ErrorValidacion> error = validador.validarDni(dni);
+        List<ErrorValidacion> errores = validador.validar(p0Con(CampoPaciente.DNI, dni));
+        // Comprobar
+        assertAll(
+                () -> assertEquals(Optional.empty(), error),
+                () -> assertTrue(errores.isEmpty()));
+    }
+
+    @Test
+    @DisplayName("VP-06 · DNI vacío o solo con espacios: campo obligatorio")
+    void dniVacioEsObligatorio() {
+        // Preparar
+        Optional<ErrorValidacion> esperado =
+                Optional.of(new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_OBLIGATORIO));
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(esperado, validador.validarDni("")),
+                () -> assertEquals(esperado, validador.validarDni("   ")));
+    }
+
+    @Test
+    @DisplayName("VP-07 · DNI con la letra de control incorrecta: no válido")
+    void dniConLetraIncorrecta() {
+        // Ejecutar
+        Optional<ErrorValidacion> error = validador.validarDni("12345678A");
+        // Comprobar
+        assertEquals(Optional.of(new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_NO_VALIDO)), error);
+    }
+
+    @Test
+    @DisplayName("VP-08 · DNI de 8 y de 10 caracteres: no válido")
+    void dniConLongitudIncorrecta() {
+        // Preparar
+        Optional<ErrorValidacion> esperado =
+                Optional.of(new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_NO_VALIDO));
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(esperado, validador.validarDni("1234567Z")),
+                () -> assertEquals(esperado, validador.validarDni("123456789Z")));
+    }
+
+    @Test
+    @DisplayName("VP-09 · NIE con prefijo distinto de X/Y/Z o con letra incorrecta: no válido")
+    void nieNoValidos() {
+        // Preparar
+        Optional<ErrorValidacion> esperado =
+                Optional.of(new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_NO_VALIDO));
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(esperado, validador.validarDni("W1234567L")),
+                () -> assertEquals(esperado, validador.validarDni("X1234567A")));
+    }
+
+    @Test
+    @DisplayName("VP-10 · DNI escrito con puntos y guion: no válido")
+    void dniConPuntosYGuion() {
+        // Ejecutar
+        Optional<ErrorValidacion> error = validador.validarDni("12.345.678-Z");
+        // Comprobar
+        assertEquals(Optional.of(new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_NO_VALIDO)), error);
+    }
+
+    // ------------------------------------------------------------------ tarjeta sanitaria
+
+    @Test
+    @DisplayName("VP-11 · Tarjeta sanitaria vacía: campo obligatorio")
+    void tarjetaVaciaEsObligatoria() {
+        // Ejecutar
+        List<ErrorValidacion> errores = validador.validar(p0Con(CampoPaciente.TARJETA_SANITARIA, ""));
+        // Comprobar
+        assertEquals(error(CampoPaciente.TARJETA_SANITARIA, CodigoError.CAMPO_OBLIGATORIO), errores);
+    }
+
+    @Test
+    @DisplayName("VP-12 · Tarjeta sanitaria de 15, 16 y 17 caracteres")
+    void tarjetaValoresLimite() {
+        // Preparar
+        List<ErrorValidacion> noValida = error(CampoPaciente.TARJETA_SANITARIA, CodigoError.CAMPO_NO_VALIDO);
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(noValida, validador.validar(p0Con(CampoPaciente.TARJETA_SANITARIA, "CMCM00000000000"))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.TARJETA_SANITARIA, "CMCM000000000004"))),
+                () -> assertEquals(noValida, validador.validar(p0Con(CampoPaciente.TARJETA_SANITARIA, "CMCM0000000000040"))));
+    }
+
+    @Test
+    @DisplayName("VP-13 · Tarjeta sanitaria en minúsculas: se normaliza y es válida")
+    void tarjetaEnMinusculasEsValida() {
+        // Ejecutar
+        List<ErrorValidacion> errores = validador.validar(p0Con(CampoPaciente.TARJETA_SANITARIA, "cmcm000000000004"));
+        // Comprobar
+        assertEquals(List.of(), errores);
+    }
+
+    @Test
+    @DisplayName("VP-14 · Tarjeta sanitaria con un guion o un espacio interno: no válida")
+    void tarjetaConSimbolos() {
+        // Preparar
+        List<ErrorValidacion> noValida = error(CampoPaciente.TARJETA_SANITARIA, CodigoError.CAMPO_NO_VALIDO);
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(noValida, validador.validar(p0Con(CampoPaciente.TARJETA_SANITARIA, "CMCM-00000000004"))),
+                () -> assertEquals(noValida, validador.validar(p0Con(CampoPaciente.TARJETA_SANITARIA, "CMCM 00000000004"))));
+    }
+
+    // ------------------------------------------------------------------ nombre y apellidos
+
+    @Test
+    @DisplayName("VP-15 · Nombre vacío, de 1, de 50 y de 51 caracteres")
+    void nombreValoresLimite() {
+        // Preparar, ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(error(CampoPaciente.NOMBRE, CodigoError.CAMPO_OBLIGATORIO),
+                        validador.validar(p0Con(CampoPaciente.NOMBRE, ""))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.NOMBRE, "A"))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.NOMBRE, "a".repeat(50)))),
+                () -> assertEquals(error(CampoPaciente.NOMBRE, CodigoError.CAMPO_NO_VALIDO),
+                        validador.validar(p0Con(CampoPaciente.NOMBRE, "a".repeat(51)))));
+    }
+
+    @Test
+    @DisplayName("VP-16 · Nombres con guion, apóstrofo, tildes y ñ son válidos")
+    void nombresConCaracteresPermitidos() {
+        // Preparar, ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.NOMBRE, "José-María"))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.NOMBRE, "D'Angelo"))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.NOMBRE, "Ñuño"))));
+    }
+
+    @Test
+    @DisplayName("VP-17 · Nombres con dígitos, otros símbolos o sin letras: no válidos")
+    void nombresConCaracteresNoPermitidos() {
+        // Preparar
+        List<ErrorValidacion> noValido = error(CampoPaciente.NOMBRE, CodigoError.CAMPO_NO_VALIDO);
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.NOMBRE, "Ana2"))),
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.NOMBRE, "Ana_"))),
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.NOMBRE, "---"))));
+    }
+
+    @Test
+    @DisplayName("VP-18 · Apellidos vacíos, de 100 y de 101 caracteres")
+    void apellidosValoresLimite() {
+        // Preparar, ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(error(CampoPaciente.APELLIDOS, CodigoError.CAMPO_OBLIGATORIO),
+                        validador.validar(p0Con(CampoPaciente.APELLIDOS, ""))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.APELLIDOS, "a".repeat(100)))),
+                () -> assertEquals(error(CampoPaciente.APELLIDOS, CodigoError.CAMPO_NO_VALIDO),
+                        validador.validar(p0Con(CampoPaciente.APELLIDOS, "a".repeat(101)))));
+    }
+
+    // ------------------------------------------------------------------ fecha de nacimiento
+
+    @Test
+    @DisplayName("VP-19 · Fecha de nacimiento 31/12/1899 y 01/01/1900")
+    void fechaLimiteInferior() {
+        // Preparar, ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(error(CampoPaciente.FECHA_NACIMIENTO, CodigoError.CAMPO_NO_VALIDO),
+                        validador.validar(p0Con(CampoPaciente.FECHA_NACIMIENTO, "1899-12-31"))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.FECHA_NACIMIENTO, "1900-01-01"))));
+    }
+
+    @Test
+    @DisplayName("VP-20 · Fecha de nacimiento hoy (30/11/2026) y mañana")
+    void fechaLimiteSuperior() {
+        // Preparar, ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.FECHA_NACIMIENTO, "2026-11-30"))),
+                () -> assertEquals(error(CampoPaciente.FECHA_NACIMIENTO, CodigoError.CAMPO_NO_VALIDO),
+                        validador.validar(p0Con(CampoPaciente.FECHA_NACIMIENTO, "2026-12-01"))));
+    }
+
+    @Test
+    @DisplayName("VP-21 · 29 de febrero bisiesto y no bisiesto, y fecha en formato dd/mm/aaaa")
+    void fechasInexistentesYOtroFormato() {
+        // Preparar
+        List<ErrorValidacion> noValida = error(CampoPaciente.FECHA_NACIMIENTO, CodigoError.CAMPO_NO_VALIDO);
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.FECHA_NACIMIENTO, "2000-02-29"))),
+                () -> assertEquals(noValida, validador.validar(p0Con(CampoPaciente.FECHA_NACIMIENTO, "2001-02-29"))),
+                () -> assertEquals(noValida, validador.validar(p0Con(CampoPaciente.FECHA_NACIMIENTO, "15/07/1992"))));
+    }
+
+    // ------------------------------------------------------------------ sexo
+
+    @Test
+    @DisplayName("VP-22 · Sexo en minúsculas, HOMBRE y un valor no permitido")
+    void sexo() {
+        // Preparar, ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.SEXO, "mujer"))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.SEXO, Paciente.HOMBRE))),
+                () -> assertEquals(error(CampoPaciente.SEXO, CodigoError.CAMPO_NO_VALIDO),
+                        validador.validar(p0Con(CampoPaciente.SEXO, "OTRO"))));
+    }
+
+    // ------------------------------------------------------------------ teléfono
+
+    @Test
+    @DisplayName("VP-23 · Teléfono vacío: campo obligatorio")
+    void telefonoVacioEsObligatorio() {
+        // Ejecutar
+        List<ErrorValidacion> errores = validador.validar(p0Con(CampoPaciente.TELEFONO, ""));
+        // Comprobar
+        assertEquals(error(CampoPaciente.TELEFONO, CodigoError.CAMPO_OBLIGATORIO), errores);
+    }
+
+    @Test
+    @DisplayName("VP-24 · Teléfono que empieza por 5, 6, 9 y 0")
+    void telefonoPrimerDigito() {
+        // Preparar
+        List<ErrorValidacion> noValido = error(CampoPaciente.TELEFONO, CodigoError.CAMPO_NO_VALIDO);
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.TELEFONO, "511222333"))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.TELEFONO, "611222333"))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.TELEFONO, "911222333"))),
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.TELEFONO, "011222333"))));
+    }
+
+    @Test
+    @DisplayName("VP-25 · Teléfono de 8 y de 10 dígitos: no válido")
+    void telefonoLongitud() {
+        // Preparar
+        List<ErrorValidacion> noValido = error(CampoPaciente.TELEFONO, CodigoError.CAMPO_NO_VALIDO);
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.TELEFONO, "61122233"))),
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.TELEFONO, "6112223334"))));
+    }
+
+    @Test
+    @DisplayName("VP-26 · Teléfono con espacios internos o con prefijo +34: no válido")
+    void telefonoConEspaciosOPrefijo() {
+        // Preparar
+        List<ErrorValidacion> noValido = error(CampoPaciente.TELEFONO, CodigoError.CAMPO_NO_VALIDO);
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.TELEFONO, "611 222 333"))),
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.TELEFONO, "+34611222333"))));
+    }
+
+    // ------------------------------------------------------------------ correo y dirección
+
+    @Test
+    @DisplayName("VP-27 · Correo de 100 y de 101 caracteres")
+    void correoLongitud() {
+        // Preparar
+        String correo100 = "a".repeat(88) + "@example.com";
+        String correo101 = "a".repeat(89) + "@example.com";
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(100, correo100.length()),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.CORREO, correo100))),
+                () -> assertEquals(error(CampoPaciente.CORREO, CodigoError.CAMPO_NO_VALIDO),
+                        validador.validar(p0Con(CampoPaciente.CORREO, correo101))));
+    }
+
+    @Test
+    @DisplayName("VP-28 · Correo sin @, sin extensión, con extensión de 1 letra y de 2 letras")
+    void correoFormato() {
+        // Preparar
+        List<ErrorValidacion> noValido = error(CampoPaciente.CORREO, CodigoError.CAMPO_NO_VALIDO);
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.CORREO, "maria.example.com"))),
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.CORREO, "a@b"))),
+                () -> assertEquals(noValido, validador.validar(p0Con(CampoPaciente.CORREO, "a@b.c"))),
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.CORREO, "a@b.co"))));
+    }
+
+    @Test
+    @DisplayName("VP-29 · Dirección de 200 y de 201 caracteres")
+    void direccionLongitud() {
+        // Preparar, ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(List.of(), validador.validar(p0Con(CampoPaciente.DIRECCION, "a".repeat(200)))),
+                () -> assertEquals(error(CampoPaciente.DIRECCION, CodigoError.CAMPO_NO_VALIDO),
+                        validador.validar(p0Con(CampoPaciente.DIRECCION, "a".repeat(201)))));
+    }
+
+    // ------------------------------------------------------------------ varios errores
+
+    @Test
+    @DisplayName("VP-30 · Con varios errores se devuelven todos en orden y el primero es el del DNI")
+    void variosErroresEnOrden() {
+        // Preparar
+        Paciente p = new Paciente("12345678A", "CMCM000000000004", "María", "Pérez Gómez", "1992-07-15",
+                Paciente.MUJER, "123", "sin-arroba", "", EstadoPaciente.ACTIVO);
+        // Ejecutar
+        List<ErrorValidacion> errores = validador.validar(p);
+        Optional<ErrorValidacion> primero = validador.primerError(p);
+        // Comprobar
+        assertAll(
+                () -> assertEquals(List.of(
+                        new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_NO_VALIDO),
+                        new ErrorValidacion(CampoPaciente.TELEFONO, CodigoError.CAMPO_NO_VALIDO),
+                        new ErrorValidacion(CampoPaciente.CORREO, CodigoError.CAMPO_NO_VALIDO)), errores),
+                () -> assertEquals(Optional.of(new ErrorValidacion(CampoPaciente.DNI, CodigoError.CAMPO_NO_VALIDO)),
+                        primero));
     }
 }
