@@ -62,6 +62,15 @@ public final class MensajesError {
             case TIPO_PRUEBA_NO_ENCONTRADO -> "No existe ese tipo de prueba.";
             case TIPO_PRUEBA_INACTIVO -> "Ese tipo de prueba no está disponible.";
             case SOLICITUD_NO_MODIFICABLE -> "La solicitud ya no se puede modificar: no está en un estado que lo permita.";
+            // CU13 Gestionar citas médicas (DEC-065)
+            case FECHA_PASADA -> "La cita debe empezar después del momento actual.";
+            case FUERA_DE_HORARIO -> "La cita debe empezar y terminar de lunes a viernes, entre las 08:00 y las 20:00.";
+            case SOLAPE_RECURSO -> "El recurso ya tiene otra cita a esa hora.";
+            case SOLAPE_PACIENTE -> "El paciente ya tiene otra cita a esa hora.";
+            case CITA_NO_ENCONTRADA -> "No existe esa cita.";
+            case CITA_NO_MODIFICABLE -> "La cita ya no se puede modificar: está cancelada o realizada, o ya ha empezado.";
+            // Los códigos de otros casos de uso tienen sus propios mensajes (por ejemplo MensajesErrorInformes).
+            default -> "Se ha producido un error inesperado (" + codigo.name() + ").";
         };
     }
 

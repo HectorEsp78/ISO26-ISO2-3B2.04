@@ -41,4 +41,37 @@ public enum CodigoError {
     TIPO_PRUEBA_INACTIVO,
     /** La solicitud no está en un estado que permita el cambio (DEC-087). */
     SOLICITUD_NO_MODIFICABLE,
+
+    // --- CU13 ---
+    /** El inicio de la cita es anterior al momento actual (RN-02). */
+    FECHA_PASADA,
+    /** La cita no empieza y termina de lunes a viernes entre las 08:00 y las 20:00 (RN-03, DEC-044). */
+    FUERA_DE_HORARIO,
+    /** Choca con otra cita PROGRAMADA del mismo recurso (RN-04). La respuesta indica su id. */
+    SOLAPE_RECURSO,
+    /** Choca con otra cita PROGRAMADA del mismo paciente (RN-05). La respuesta indica su id. */
+    SOLAPE_PACIENTE,
+    /** No existe ninguna cita con ese identificador. */
+    CITA_NO_ENCONTRADA,
+    /** La cita no está PROGRAMADA o, al reprogramar o cancelar, ya ha empezado (RN-08). */
+    CITA_NO_MODIFICABLE,
+    // --- CU09 ---
+    /** No existe la prueba. */
+    PRUEBA_NO_ENCONTRADA,
+    /** La prueba no está realizada (RN-01). */
+    PRUEBA_NO_REALIZADA,
+    /** La prueba no es de un paciente del médico (RN-02). */
+    PRUEBA_NO_PERMITIDA,
+    /** Ya hay un informe para esa prueba (RN-03). El detalle del error es su identificador. */
+    INFORME_YA_EXISTE,
+    /** No existe el informe, o no es de un paciente del médico. */
+    INFORME_NO_ENCONTRADO,
+    /** El informe está finalizado y no se puede modificar (RN-05). */
+    INFORME_NO_EDITABLE,
+    /** El formato de la imagen no es JPG ni PNG. */
+    IMAGEN_FORMATO_NO_VALIDO,
+    /** La imagen supera el tamaño máximo (5 MB). */
+    IMAGEN_DEMASIADO_GRANDE,
+    /** La imagen está registrada, pero su fichero no existe. */
+    IMAGEN_NO_DISPONIBLE,
 }
