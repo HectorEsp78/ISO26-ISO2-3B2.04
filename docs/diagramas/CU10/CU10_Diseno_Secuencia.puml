@@ -1,0 +1,72 @@
+@startuml CU10_Diseno_Secuencia
+title CU10 Registrar realización de prueba · Diseño · Secuencia de «Registrar realización»
+skinparam shadowing false
+hide footbox
+
+actor "Médico" as M
+participant ":PantallaPruebas" as P
+participant ":GestorPruebasCliente" as G
+participant ":ServicioPruebasSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesPruebas" as O
+participant ":PruebaService" as PS
+participant ":SolicitudesDePrueba\n(CU06)" as SOL
+participant ":ICitaService\n(CU13)" as CS
+participant ":PruebaDAO" as DAO
+database "MySQL" as BD
+
+M -> P : elige una solicitud, pulsa «Registrar realización…»,\nrellena el diálogo y pulsa «Registrar»
+P -> G : registrarRealizacion(idSolicitud, fechaHoraTexto,\nobservaciones, incidencias)
+G -> G : FormatosPruebas.fechaHora(texto) y\nValidadorPrueba.validarRealizacion(...)
+alt formato o datos incorrectos
+  G --> P : ResultadoPruebas.error(mensaje, campo)
+  P --> M : muestra el error en el diálogo
+else datos correctos
+  G -> SS : registrarRealizacion(idMedico, idSolicitud,\nfechaHora, observaciones, incidencias)
+  SS -> SS : construye la línea con ProtocoloPruebas
+  SS -> MP : "REGISTRAR_PRUEBA;idMedico;idSolicitud;fechaHora;\nobservaciones;n;tipo;descripcion..."  (socket TCP)
+  MP -> O : operación registrada REGISTRAR_PRUEBA(campos)
+  O -> PS : registrarRealizacion(idMedico, idSolicitud,\nfechaHora, observaciones, incidencias)
+  PS -> PS : ValidadorPrueba (médico y realización:\nfecha no futura, longitudes)
+  PS -> SOL : buscar(idSolicitud)
+  SOL --> PS : SolicitudDePrueba
+  PS -> PS : comprobar que es del médico (RN-02)
+  PS -> DAO : buscarPorSolicitud(idSolicitud)
+  DAO -> BD : SELECT prueba WHERE id_solicitud
+  PS -> CS : obtenerCita(idCita)
+  CS --> PS : Cita PROGRAMADA
+  PS -> DAO : guardar(prueba : Prueba)
+  DAO -> BD : INSERT prueba (UNIQUE id_solicitud)\nINSERT incidencia (una por incidencia)
+  DAO --> PS : prueba con id
+  PS -> CS : marcarRealizada(idCita)
+  PS -> SOL : marcarRealizada(idSolicitud)
+  PS --> O : prueba
+  O --> MP : "OK;<prueba>"
+  MP --> SS : "OK;<prueba>"
+  SS --> G : prueba
+  G --> P : ResultadoPruebas.correcto(prueba, mensaje)
+  P --> M : «Prueba registrada»
+end
+
+alt regla de negocio incumplida
+  PS --> O : PruebaException(código, detalle)
+  O --> MP : "ERROR;SOLICITUD_SIN_CITA"
+  MP --> SS : "ERROR;..."
+  SS --> G : ExcepcionServicioPruebas(código, detalle)
+  G -> G : MensajesPruebas.mensajeDeCampo(código, campo)
+  G --> P : ResultadoPruebas.error(...)
+  P --> M : muestra el mensaje
+else falla marcarRealizada de la cita o de la solicitud (DEC-076)
+  PS -> DAO : borrar(idPrueba)
+  PS --> O : PruebaException(ERROR_INTERNO)
+  O --> MP : "ERROR;ERROR_INTERNO"
+  MP --> SS : "ERROR;ERROR_INTERNO"
+  SS --> G : ExcepcionServicioPruebas(ERROR_INTERNO)
+  G --> P : ResultadoPruebas.error(...)
+  P --> M : muestra el mensaje
+else servidor no disponible
+  SS --> G : ExcepcionServicioPruebas(SIN_CONEXION)
+  G --> P : ResultadoPruebas.sinConexion(...)
+  P --> M : «No hay conexión con el servidor»
+end
+@enduml

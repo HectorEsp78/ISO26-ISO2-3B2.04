@@ -1,0 +1,249 @@
+@startuml CU10_Diseno_Clases
+title CU10 Registrar realización de prueba · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+set separator none
+left to right direction
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  class Prueba <<DTO record>> {
+    +id : long
+    +idSolicitud : long
+    +dniPaciente : String
+    +idMedico : String
+    +estado : EstadoPrueba
+    +fechaHoraRealizacion : LocalDateTime
+    +observaciones : String
+    +motivoCancelacion : String
+    +fechaRegistro : LocalDateTime
+    +incidencias : List<Incidencia>
+    +resumen() : ResumenPrueba
+  }
+  class ResumenPrueba <<DTO record>> {
+    +id : long
+    +idSolicitud : long
+    +dniPaciente : String
+    +estado : EstadoPrueba
+    +fechaHoraRealizacion : LocalDateTime
+    +fechaRegistro : LocalDateTime
+    +numIncidencias : int
+  }
+  class Incidencia <<DTO record>> {
+    +id : long
+    +idPrueba : long
+    +tipo : TipoIncidencia
+    +descripcion : String
+    +fechaHora : LocalDateTime
+  }
+  class NuevaIncidencia <<DTO record>> {
+    +tipo : TipoIncidencia
+    +descripcion : String
+  }
+  class SolicitudPendiente <<DTO record>> {
+    +idSolicitud : long
+    +dniPaciente : String
+    +nombrePaciente : String
+    +tipoPrueba : String
+    +prioridad : String
+    +idCita : long
+    +inicioCita : LocalDateTime
+  }
+  class FiltroPruebas <<DTO record>> {
+    +dniPaciente : String
+    +idSolicitud : Long
+    +desde : LocalDate
+    +hasta : LocalDate
+    +estado : EstadoPrueba
+  }
+  enum EstadoPrueba {
+    REALIZADA
+    CANCELADA
+  }
+  enum TipoIncidencia {
+    TECNICA
+    PACIENTE
+    MATERIAL
+    OTRA
+  }
+  class ValidadorPrueba <<utilidad>> {
+    +validarMedico(idMedico) : Optional<ErrorCampo>
+    +validarRealizacion(fechaHora, observaciones,\n incidencias, ahora) : Optional<ErrorCampo>
+    +validarMotivo(motivo) : Optional<ErrorCampo>
+    +validarIncidencia(i : NuevaIncidencia) : Optional<ErrorCampo>
+    +validarFiltro(f : FiltroPruebas) : Optional<ErrorCampo>
+  }
+  class ErrorCampo <<DTO record>> {
+    +campo : String
+    +codigo : CodigoError
+  }
+  class ProtocoloPruebas <<utilidad>> {
+    +LISTAR_SOLICITUDES_PENDIENTES, REGISTRAR_PRUEBA,
+     CANCELAR_PRUEBA, ANADIR_INCIDENCIA,
+     BUSCAR_PRUEBAS, OBTENER_PRUEBA
+    +camposPendiente(p) : List<String>
+    +pendienteDesdeCampos(c, desde) : SolicitudPendiente
+    +camposIncidencia(i) : List<String>
+  }
+  enum CodigoError <<CU10>> {
+    FECHA_FUTURA
+    SOLICITUD_NO_ENCONTRADA
+    SOLICITUD_NO_PERMITIDA
+    SOLICITUD_SIN_CITA
+    PRUEBA_YA_EXISTE
+    PRUEBA_NO_ENCONTRADA
+    PRUEBA_NO_PERMITIDA
+  }
+  Prueba --> EstadoPrueba
+  Prueba "1" *-- "0..*" Incidencia
+  Incidencia --> TipoIncidencia
+  NuevaIncidencia --> TipoIncidencia
+  FiltroPruebas --> EstadoPrueba
+  ValidadorPrueba ..> ErrorCampo
+  ErrorCampo --> CodigoError
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  interface IPruebaService {
+    +buscarSolicitudesPendientes(idMedico, dni) : List<SolicitudPendiente>
+    +registrarRealizacion(idMedico, idSolicitud, fechaHora,\n observaciones, incidencias) : Prueba
+    +registrarCancelacion(idMedico, idSolicitud, motivo) : Prueba
+    +anadirIncidencia(idMedico, idPrueba, i : NuevaIncidencia) : Incidencia
+    +buscarPruebas(idMedico, f : FiltroPruebas) : List<ResumenPrueba>
+    +consultarPrueba(idMedico, idPrueba) : Prueba
+  }
+  interface IConsultaPruebas <<solo lectura, la usa CU09>> {
+    +obtenerPrueba(idPrueba) : DatosPrueba
+  }
+  class DatosPrueba <<DTO record>> {
+    +idPrueba : long
+    +dniPaciente : String
+    +idMedico : String
+    +estado : EstadoPrueba
+  }
+  class PruebaService {
+    -dao : PruebaDAO
+    -citas : ICitaService
+    -solicitudes : SolicitudesDePrueba
+    -pacientes : IPacienteService
+    -reloj : Clock
+  }
+  interface SolicitudesDePrueba <<CU06>> {
+    +buscar(idSolicitud) : Optional<SolicitudDePrueba>
+    +conCitaDelMedico(idMedico, dni) : List<SolicitudDePrueba>
+    +marcarRealizada(idSolicitud)
+    +marcarCancelada(idSolicitud)
+  }
+  class SolicitudDePrueba <<DTO record>> {
+    +idSolicitud : long
+    +dniPaciente : String
+    +idMedico : String
+    +tipoPrueba : String
+    +prioridad : String
+    +idCita : Long
+  }
+  interface ICitaService <<CU13>> {
+    +obtenerCita(id) : Cita
+    +marcarRealizada(id) : Cita
+    +marcarCancelada(id, motivo) : Cita
+  }
+  interface IPacienteService <<CU12>> {
+    +comprobar(dni) : EstadoPaciente
+  }
+  class PruebaDAO {
+    +buscarPorId(id) : Optional<Prueba>
+    +buscarPorSolicitud(idSolicitud) : Optional<Prueba>
+    +solicitudesConPrueba(ids) : List<Long>
+    +buscar(idMedico, f : FiltroPruebas) : List<ResumenPrueba>
+    +guardar(p : Prueba) : Prueba
+    +guardarIncidencia(i : Incidencia) : Incidencia
+    +borrar(idPrueba)
+  }
+  class PruebaException {
+    +codigo() : CodigoError
+    +detalle() : String
+  }
+  class OperacionesPruebas <<red>> {
+    +registrar(m : ManejadorPeticiones, s : IPruebaService)
+  }
+  class ManejadorPeticiones <<CU12>> {
+    +registrar(nombre, operacion)
+    +atender(linea : String) : String
+  }
+  class FabricaConexiones <<CU12>>
+  PruebaService ..|> IPruebaService
+  PruebaService ..|> IConsultaPruebas
+  PruebaService --> PruebaDAO
+  PruebaService --> ICitaService
+  PruebaService --> SolicitudesDePrueba
+  PruebaService --> IPacienteService
+  PruebaService ..> PruebaException : lanza
+  PruebaService ..> ValidadorPrueba
+  IConsultaPruebas ..> DatosPrueba
+  SolicitudesDePrueba ..> SolicitudDePrueba
+  OperacionesPruebas --> IPruebaService
+  OperacionesPruebas ..> ManejadorPeticiones : registra operaciones
+  OperacionesPruebas ..> ProtocoloPruebas
+  PruebaDAO ..> FabricaConexiones
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaPruebas <<presentación JavaFX>> {
+    pestaña «Solicitudes pendientes»
+    pestaña «Pruebas registradas»
+    diálogos: registrar realización,\n cancelar prueba, detalle
+  }
+  class TareaPruebas <<presentación>> {
+    ~ejecutar(operacion, ocupado, alExito, alError)
+  }
+  class GestorPruebasCliente <<lógica / control>> {
+    +listarPendientes(dni) : ResultadoPruebas<List<SolicitudPendiente>>
+    +registrarRealizacion(idSolicitud, fechaHoraTexto,\n observaciones, incidencias) : ResultadoPruebas<Prueba>
+    +registrarCancelacion(idSolicitud, motivo) : ResultadoPruebas<Prueba>
+    +anadirIncidencia(idPrueba, tipo, descripcion) : ResultadoPruebas<Incidencia>
+    +buscar(dni, idSolicitudTexto, desdeTexto,\n hastaTexto, estado) : ResultadoPruebas<List<ResumenPrueba>>
+    +obtener(idPrueba) : ResultadoPruebas<Prueba>
+  }
+  class ResultadoPruebas<T> <<DTO record>> {
+    +exito : boolean
+    +valor : T
+    +mensaje : String
+    +campoConError : String
+    +sinConexion : boolean
+  }
+  class MensajesPruebas <<utilidad>>
+  class FormatosPruebas <<utilidad>>
+  interface ServicioPruebas {
+    +listarPendientes(idMedico, dni) : List<SolicitudPendiente>
+    +registrarRealizacion(idMedico, idSolicitud, fechaHora,\n observaciones, incidencias) : Prueba
+    +registrarCancelacion(idMedico, idSolicitud, motivo) : Prueba
+    +anadirIncidencia(idMedico, idPrueba, i : NuevaIncidencia) : Incidencia
+    +buscar(idMedico, f : FiltroPruebas) : List<ResumenPrueba>
+    +obtener(idMedico, idPrueba) : Prueba
+  }
+  class ServicioPruebasSocket
+  class ServicioPruebasEnMemoria
+  class FabricaServicioPruebas {
+    +crear(propiedades) : ServicioPruebas
+    +idMedico(propiedades) : String
+  }
+  class ExcepcionServicioPruebas {
+    +codigo() : CodigoError
+    +detalle() : String
+  }
+  PantallaPruebas --> GestorPruebasCliente
+  PantallaPruebas ..> TareaPruebas
+  GestorPruebasCliente --> ServicioPruebas
+  GestorPruebasCliente ..> ResultadoPruebas
+  GestorPruebasCliente ..> MensajesPruebas
+  GestorPruebasCliente ..> FormatosPruebas
+  GestorPruebasCliente ..> ValidadorPrueba : valida antes de enviar
+  ServicioPruebasSocket ..|> ServicioPruebas
+  ServicioPruebasEnMemoria ..|> ServicioPruebas
+  FabricaServicioPruebas ..> ServicioPruebas : crea
+  ServicioPruebas ..> ExcepcionServicioPruebas : lanza
+  ServicioPruebasSocket ..> ProtocoloPruebas
+}
+
+ServicioPruebasSocket ..> ManejadorPeticiones : TCP (DEC-039)\nuna línea por petición
+@enduml
