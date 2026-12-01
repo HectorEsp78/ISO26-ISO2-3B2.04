@@ -1,0 +1,63 @@
+@startuml CU13_Diseno_Secuencia
+title CU13 Gestionar citas médicas · Diseño · Secuencia de «Asignar cita»
+skinparam shadowing false
+hide footbox
+
+actor "Personal administrativo" as PA
+participant ":FormularioCita" as F
+participant ":GestorCitasCliente" as G
+participant ":ServicioCitasSocket" as SS
+participant ":ManejadorPeticiones" as M
+participant ":OperacionesCitas" as O
+participant ":CitaService" as CS
+participant ":ComprobacionPaciente\n(PacienteService de CU12)" as CP
+participant ":CitaDAO" as DAO
+database "MySQL" as BD
+
+PA -> F : rellena el formulario y pulsa «Guardar»
+F -> G : asignar(entrada : EntradaCita)
+G -> G : validar formatos de DNI, fecha,\nhora y duración (solo formato)
+alt formato incorrecto
+  G --> F : ResultadoCitas.error(mensaje, campos)
+  F --> PA : marca los campos en rojo
+else formato correcto
+  G -> SS : asignar(datos : DatosCita)
+  SS -> SS : ProtocoloCitas.peticionAsignar(datos)
+  SS -> M : "ASIGNAR_CITA;dni;idTipo;idRecurso;inicio;duracion"  (socket TCP)
+  M -> O : operación registrada ASIGNAR_CITA(campos)
+  O -> CS : asignarCita(datos : DatosCita)
+  CS -> DAO : buscarTipoPrueba(idTipo)
+  DAO -> BD : SELECT tipo_prueba
+  CS -> DAO : buscarRecurso(idRecurso)
+  DAO -> BD : SELECT recurso
+  CS -> CP : comprobar(dni)
+  CP --> CS : EstadoPaciente
+  CS -> CS : comprobarCita(): duración, RN-01,\nRN-02 fecha futura, RN-03 horario
+  CS -> DAO : guardarSinSolapes(cita)
+  DAO -> BD : BEGIN; SELECT ... FOR UPDATE\n(recurso y paciente)
+  DAO -> BD : comprobar solapes (RN-04, RN-05)
+  DAO -> BD : INSERT cita; COMMIT
+  DAO --> CS : cita con id
+  CS --> O : cita
+  O --> M : "OK;<cita>"
+  M --> SS : "OK;<cita>"
+  SS -> SS : ProtocoloCitas.citaDesdeCampos()
+  SS --> G : cita
+  G --> F : ResultadoCitas.correcto(cita, mensaje)
+  F --> PA : «Cita asignada»
+end
+
+alt regla de negocio incumplida
+  CS --> O : CitaException(código, detalle)
+  O --> M : "ERROR;SOLAPE_RECURSO;17"
+  M --> SS : "ERROR;..."
+  SS --> G : ExcepcionServicioCitas(código, detalle)
+  G -> G : MensajesCitas.mensaje(código, detalle)
+  G --> F : ResultadoCitas.error(...)
+  F --> PA : muestra el mensaje
+else servidor no disponible
+  SS --> G : ExcepcionServicioCitas(SIN_CONEXION)
+  G --> F : ResultadoCitas.sinConexion(...)
+  F --> PA : «No hay conexión con el servidor»
+end
+@enduml

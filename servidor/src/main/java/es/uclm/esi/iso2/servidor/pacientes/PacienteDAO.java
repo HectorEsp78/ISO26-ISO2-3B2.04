@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Acceso a la tabla {@code paciente} con JDBC (DEC-069). Los campos opcionales vacíos se
+ * Acceso a la tabla {@code paciente} con JDBC (DEC-092). Los campos opcionales vacíos se
  * guardan como {@code NULL}.
  */
 public class PacienteDAO {

@@ -1801,6 +1801,482 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ---
 
+## DEC-081: Modelo de la solicitud y de la prioridad
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+Se concretan los datos del apartado 8 de la especificación de CU06. `Solicitud`, `DatosSolicitud`, `FiltroSolicitudes`, `EstadoSolicitud`, `Prioridad` y `ValidadorSolicitud` van en el módulo `comun` (DEC-058), paquete `es.uclm.esi.iso2.comun.dominio`, y los usan igual el cliente y el servidor (DEC-055). Antes de validar se eliminan los espacios del principio y del final de los textos.
+
+| Campo | Tipo | Obligatorio | Validación |
+|---|---|---|---|
+| Identificador | `long` | Automático | Lo asigna la base de datos. |
+| DNI del paciente | `String` | Sí | Formato de la DEC-055. El paciente debe existir y estar `ACTIVO` (RN-02, DEC-064). |
+| Médico solicitante | `String` | Sí | De 1 a 20 caracteres. Mientras no exista CU23 llega en cada petición y no se verifica contra una sesión (igual que DEC-072). |
+| Tipo de prueba | `int` | Sí | Del catálogo de ejemplo (DEC-047). Debe existir y estar activo (RN-03, DEC-082). |
+| Indicación clínica | `String` | Sí | Entre 1 y 500 caracteres. |
+| Justificación | `String` | Sí | Entre 1 y 500 caracteres. |
+| Prioridad | `Prioridad` | Sí | `URGENTE`, `PREFERENTE` u `ORDINARIO`. Sin valor por defecto (RN-05). |
+| Fecha de solicitud | `LocalDateTime` | Automático | La asigna el servidor al registrar (RN-06). |
+| Estado | `EstadoSolicitud` | Automático | `PENDIENTE_DE_CITAR` al crear (RN-06). |
+| Cita | `Long` | No | Vacía hasta que CU13 o CU15 asignen una cita (DEC-067 y DEC-087). |
+
+- `DatosSolicitud` es un objeto de solo lectura con lo que introduce el usuario: `dniPaciente`, `idTipoPrueba`, `indicacionClinica`, `justificacion` y `prioridad`. Se llama así para no confundirlo con `DatosCita` (DEC-063) ni con `DatosPrueba` (DEC-075).
+- `FiltroSolicitudes` es `(dniPaciente, estado, desde, hasta)`; cualquier campo puede ir vacío («sin filtro»). Lo usarán CU08 y CU10.
+- `EstadoSolicitud` incluye ya `PENDIENTE_DE_CITAR`, `CITADA`, `REALIZADA` y `CANCELADA`, aunque CU06 solo cree la primera. Se hace así para que CU08, CU10, CU13 y CU15 no tengan que modificar la misma clase en ramas distintas (mismo criterio que DEC-062 con `REALIZADA`).
+- `ValidadorSolicitud` devuelve el primer error como `ErrorCampo` (el tipo que introduce CU10 en DEC-070), con el nombre de campo de `ProtocoloSolicitudes` (DEC-084), no como `CampoPaciente`, porque estos campos no son del paciente.
+
+### Alternativas consideradas
+
+Usar `ErrorValidacion` y `CampoPaciente` como CU12. Se descarta porque `CampoPaciente` solo enumera los campos de un paciente y la solicitud tiene campos propios.
+
+### Justificación
+
+La especificación deja entre corchetes los tipos y las longitudes, y sin ellos no se pueden programar las validaciones ni diseñar los casos de prueba (clases de equivalencia y valores límite). Poner las entidades en `comun` sigue el criterio de CU12, CU13, CU09 y CU10.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-082: Catálogo de tipos de prueba con requisitos y estado activo
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+CU06 necesita mostrar, antes de confirmar, la preparación previa, el uso de contraste y el consentimiento informado de cada tipo de prueba (paso 4 y CA-07), y solo ofrecer los tipos activos (RN-03). Por eso se amplía el catálogo de DEC-047 y DEC-062:
+
+- `TipoPrueba` (módulo `comun`, paquete `dominio`) pasa de `(id, nombre, duracionMinutos)` a `(id, nombre, duracionMinutos, preparacion, requiereContraste, requiereConsentimiento, activo)`.
+  - `preparacion`: texto de 0 a 500 caracteres; la cadena vacía significa «no requiere preparación».
+  - `requiereContraste` y `requiereConsentimiento`: `boolean`.
+  - `activo`: `boolean`. Un tipo inactivo no se puede elegir (FA-03, CA-04).
+- La tabla `tipo_prueba` (DEC-066) añade las columnas `preparacion VARCHAR(500) NULL`, `requiere_contraste BOOLEAN NOT NULL DEFAULT FALSE`, `requiere_consentimiento BOOLEAN NOT NULL DEFAULT FALSE` y `activo BOOLEAN NOT NULL DEFAULT TRUE`.
+- `02_datos.sql` (DEC-031) rellena esos valores para los cinco tipos de ejemplo. Son valores inventados para desarrollo, no un catálogo clínico real.
+- Se añade la interfaz `ICatalogoPruebas` (módulo `servidor`, paquete `es.uclm.esi.iso2.servidor.solicitudes`):
+
+| Operación | Qué hace | Si falla |
+|---|---|---|
+| `listarTiposPruebaActivos()` | Devuelve los tipos con `activo = true`, ordenados por nombre. | — |
+| `obtenerTipoPrueba(id)` | Devuelve el tipo con ese identificador. | `TIPO_PRUEBA_NO_ENCONTRADO`. |
+
+- Hasta que exista CU17 (configuración del catálogo), `ICatalogoPruebas` lo implementa CU13 sobre la tabla `tipo_prueba`; `SolicitudService` lo recibe en su constructor y en las pruebas se usa una versión simulada.
+- El protocolo de CU13 (DEC-065) no cambia: `LISTAR_TIPOS_PRUEBA` sigue enviando `id;nombre;duracion`. Los campos nuevos solo los usa CU06 con su propia operación (DEC-084).
+
+### Alternativas consideradas
+
+Crear un `TipoPruebaDetalle` aparte solo para CU06. Se descarta porque habría dos representaciones del mismo catálogo y podrían desincronizarse.
+
+### Justificación
+
+El catálogo es el mismo para citas y solicitudes, y ampliarlo en un solo sitio evita duplicar datos. Requiere que el responsable de CU13 actualice la construcción de `TipoPrueba` y su DAO; el contrato de CU13 no se rompe.
+
+### Estado
+
+⏳ Pendiente de aprobación (de acuerdo con el responsable de CU13)
+
+---
+
+## DEC-083: Interfaz del servicio de solicitudes (`ISolicitudService`)
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+Las reglas de negocio de CU06 están en `SolicitudService` (módulo `servidor`, paquete `es.uclm.esi.iso2.servidor.solicitudes`) y el resto del sistema solo depende de la interfaz `ISolicitudService`:
+
+| Operación | Quién la usa | Qué hace | Si falla |
+|---|---|---|---|
+| `crearSolicitud(idMedico, datos)` | CU06 | Crea una solicitud `PENDIENTE_DE_CITAR`. Comprueba RN-01 a RN-06. | No guarda nada. |
+| `obtenerSolicitud(id)` | CU08, CU10, CU13, CU15 | Devuelve la solicitud con ese identificador. | `SOLICITUD_NO_ENCONTRADA`. |
+| `buscarSolicitudes(idMedico, filtro)` | CU08, CU10 | Devuelve las solicitudes del médico que cumplen los filtros, ordenadas por fecha de solicitud de más antigua a más reciente. | — |
+| `solicitudesConCita(idMedico, dni)` | CU10 | Devuelve las solicitudes del médico con cita asignada; `dni` vacío significa «todas». | — |
+| `asignarCita(idSolicitud, idCita)` | CU13, CU15 | Pasa una solicitud `PENDIENTE_DE_CITAR` a `CITADA` y guarda el identificador de su cita (DEC-067). | `SOLICITUD_NO_MODIFICABLE` si ya no está pendiente. |
+| `marcarRealizada(idSolicitud)` | CU10 | Pasa una solicitud `CITADA` a `REALIZADA` (DEC-077). | `SOLICITUD_NO_MODIFICABLE`. |
+| `marcarCancelada(idSolicitud)` | CU10 | Pasa una solicitud `PENDIENTE_DE_CITAR` o `CITADA` a `CANCELADA` (DEC-077). | `SOLICITUD_NO_MODIFICABLE`. |
+
+- `datos` es un `DatosSolicitud` (DEC-081); `idMedico` viaja aparte, como primer campo de la petición (DEC-072).
+- Los errores se lanzan como `SolicitudException` con un código de la DEC-084.
+- `SolicitudService` recibe en su constructor `ISolicitudDAO` (o `SolicitudDAO`), `IPacienteService` (CU12, DEC-061), `ICatalogoPruebas` (DEC-082) y un `Clock` para la fecha de solicitud. Así se puede desarrollar y probar sin que CU12 y CU13 estén integrados.
+- CU13 y CU15 llaman a `asignarCita` desde el propio servidor, no por sockets.
+- Para que CU10 deje de usar su versión provisional `SolicitudesDePrueba.SIN_CU06`, se añade un adaptador `SolicitudesDePruebaAdapter` que envuelve `ISolicitudService` y traduce `Solicitud` a `SolicitudDePrueba` (DEC-075). Con él, CU10 solo cambia la línea de `Servidor.crear` que hoy pasa `SIN_CU06`.
+
+### Alternativas consideradas
+
+Que CU10 siga con su interfaz `SolicitudesDePrueba` y CU06 tenga otra distinta. Se descarta porque obligaría a mantener dos contratos para los mismos datos y a duplicar consultas.
+
+### Justificación
+
+Una sola interfaz para todas las operaciones sobre solicitudes evita que CU07, CU08, CU10, CU13, CU14 y CU15 modifiquen el código de CU06, igual que DEC-063 con las citas y DEC-075 con las pruebas.
+
+### Estado
+
+⏳ Pendiente de aprobación (de acuerdo con los responsables de CU10 y CU13)
+
+---
+
+## DEC-084: Operaciones del protocolo de sockets para CU06
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+Se amplía el protocolo de la DEC-039 con el mismo formato, escape y puerto que la DEC-057. Como en CU09 y CU10, las peticiones que lo necesitan llevan el identificador del médico.
+
+| Petición | Respuesta correcta |
+|---|---|
+| `CREAR_SOLICITUD;<idMedico>;<dni>;<idTipoPrueba>;<indicacion>;<justificacion>;<prioridad>` | `OK;<solicitud>` |
+| `OBTENER_SOLICITUD;<idMedico>;<idSolicitud>` | `OK;<solicitud>` |
+| `BUSCAR_SOLICITUDES;<idMedico>;<dni>;<estado>;<desde>;<hasta>` | `OK;<n>;<solicitud1>;<solicitud2>…` |
+| `LISTAR_TIPOS_PRUEBA_ACTIVOS` | `OK;<n>;<tipo1>;<tipo2>…` |
+
+- `<solicitud>` son 10 campos: `id;dni;idMedico;idTipoPrueba;indicacion;justificacion;prioridad;fechaSolicitud;estado;idCita`.
+- `<tipo>` son 6 campos: `id;nombre;duracion;preparacion;requiereContraste;requiereConsentimiento`. Todos los tipos devueltos están activos, por eso no se envía `activo`.
+- En `BUSCAR_SOLICITUDES` un filtro vacío significa «sin filtro». Las fechas de los filtros van en ISO (`aaaa-mm-dd`) y `fechaSolicitud` en ISO (`aaaa-mm-ddThh:mm`).
+- El campo `idCita` va vacío mientras la solicitud no tenga cita.
+- Gracias al escape de la DEC-057, la indicación y la justificación pueden contener `;` o saltos de línea.
+- Los nombres de las operaciones y de los campos van en una clase `ProtocoloSolicitudes` del módulo `comun`.
+
+Códigos de error (se añaden a `CodigoError` en el bloque `// --- CU06 ---`; los marcados con * ya existen):
+
+| Código | Cuándo |
+|---|---|
+| `CAMPO_OBLIGATORIO`* / `CAMPO_NO_VALIDO`* | Falta un dato o tiene mal formato (indica el campo, CA-02). Incluye indicación o justificación de más de 500 caracteres, prioridad desconocida e `idTipoPrueba` no numérico. |
+| `PACIENTE_NO_ENCONTRADO`* / `PACIENTE_DE_BAJA`* | El paciente no existe o está de baja (RN-02, CA-03). |
+| `TIPO_PRUEBA_NO_ENCONTRADO` | No existe el tipo de prueba (RN-03, CA-04). |
+| `TIPO_PRUEBA_INACTIVO` | El tipo de prueba existe pero no está activo (RN-03, CA-04). |
+| `SOLICITUD_NO_ENCONTRADA`* | No existe la solicitud. La define también CU10 (DEC-078): conservar una sola al integrar. |
+| `SOLICITUD_NO_MODIFICABLE` | La solicitud no está en un estado que permita el cambio (DEC-087). |
+| `PETICION_NO_VALIDA`* / `ERROR_INTERNO`* | Operación desconocida o número de campos incorrecto; fallo del servidor. |
+
+- El tercer campo de un error es un texto libre («detalle»: nombre de un campo o un identificador), como generaliza la DEC-070.
+
+### Justificación
+
+Mantiene un único formato de protocolo en todo el sistema y deja a CU06 un contrato cerrado entre cliente y servidor, como hicieron CU12, CU13, CU09 y CU10.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-085: Tablas de solicitudes y del catálogo
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+- Se añade al script SQL (DEC-031) la tabla `solicitud`:
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| `id` | `BIGINT` | `AUTO_INCREMENT`, clave primaria. |
+| `dni_paciente` | `CHAR(9)` | `NOT NULL`. |
+| `id_medico` | `VARCHAR(20)` | `NOT NULL`. |
+| `id_tipo_prueba` | `INT` | `NOT NULL`, clave ajena a `tipo_prueba`. |
+| `indicacion_clinica` | `VARCHAR(500)` | `NOT NULL`. |
+| `justificacion` | `VARCHAR(500)` | `NOT NULL`. |
+| `prioridad` | `VARCHAR(10)` | `NOT NULL`, `CHECK` `URGENTE`/`PREFERENTE`/`ORDINARIO`. |
+| `fecha_solicitud` | `DATETIME` | `NOT NULL`. |
+| `estado` | `VARCHAR(20)` | `NOT NULL DEFAULT 'PENDIENTE_DE_CITAR'`, `CHECK` de los cuatro estados. |
+| `id_cita` | `BIGINT` | `NULL`, `UNIQUE`. |
+
+- Índices por (`id_medico`, `fecha_solicitud`), por `dni_paciente` y por `estado`.
+- `id_cita` es `UNIQUE` para que una cita no se asigne a dos solicitudes. No lleva clave ajena a `cita` ni `dni_paciente` a `paciente`, para no atar el esquema al de CU13 y CU12 (mismo criterio que DEC-066 y DEC-079): el servidor comprueba todo antes de guardar.
+- La tabla `tipo_prueba` se amplía con las columnas de la DEC-082 y `02_datos.sql` rellena los requisitos de los tipos de ejemplo.
+- Atomicidad y concurrencia:
+  - `crearSolicitud` valida todo antes de insertar; si algo falla, no se guarda nada.
+  - `asignarCita` es un `UPDATE … WHERE id = ? AND estado = 'PENDIENTE_DE_CITAR'`. Si no cambia ninguna fila, se responde `SOLICITUD_NO_MODIFICABLE`, de modo que una solicitud no se cita dos veces.
+  - `marcarRealizada` y `marcarCancelada` son actualizaciones condicionadas al estado (`UPDATE … WHERE id = ? AND estado IN (…)`); si no cambia ninguna fila, se responde `SOLICITUD_NO_MODIFICABLE`.
+  - No hace falta una transacción de varias tablas dentro de CU06. La operación que sí abarca varias tablas es el registro de la prueba de CU10 (DEC-076), que llamará a `marcarRealizada` o `marcarCancelada`; si esa llamada falla, CU10 compensa como ya describe la DEC-076.
+
+### Alternativas consideradas
+
+Guardar la relación cita-solicitud en la tabla `cita` en lugar de en `solicitud`. Se descarta porque la DEC-067 ya fijó que es la solicitud la que guarda el identificador de su cita.
+
+### Justificación
+
+La restricción `UNIQUE` sobre `id_cita` y las actualizaciones condicionadas garantizan los estados coherentes aunque dos peticiones lleguen a la vez, sin depender de `synchronized`.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-086: Estructura del cliente de CU06
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+El cliente de CU06 sigue la estructura de la DEC-059, la DEC-073 y la DEC-080:
+
+- **Presentación** (`es.uclm.esi.iso2.cliente.presentacion`), con FXML y sin lógica: `PantallaSolicitudPrueba` (búsqueda del paciente con CU12 y botón «Nueva solicitud») y `FormularioSolicitud` (selector de tipo de prueba, requisitos del tipo elegido, indicación, justificación y prioridad). Si la operación falla, el formulario sigue abierto con lo introducido (FA-07).
+- **Lógica** (`es.uclm.esi.iso2.cliente.logica`): `GestorSolicitudesCliente` valida antes de enviar con `ValidadorSolicitud` y traduce los códigos de error de la DEC-084 en mensajes claros con `MensajesSolicitud` (los campos de la solicitud son texto libre, no `CampoPaciente`, así que no se reutiliza `MensajesError` de CU12).
+- **Servicio** (`es.uclm.esi.iso2.cliente.servicio`): la interfaz `ServicioSolicitudes` con `ServicioSolicitudesSocket` (real) y `ServicioSolicitudesEnMemoria` (aplica las mismas reglas sin red, para probar la interfaz y las pruebas JUnit).
+- `FabricaServicio` (DEC-059) añade un método `crearSolicitudes(propiedades)` que comparte el modo (`socket`/`memoria`), el host y el puerto con `crear(propiedades)`; el arranque crea los dos servicios (pacientes y solicitudes).
+- El catálogo se pide al servidor con `LISTAR_TIPOS_PRUEBA_ACTIVOS`; en modo memoria se sirve un catálogo de ejemplo con los mismos cinco tipos de `02_datos.sql`.
+- Mientras no exista CU23, el identificador del médico se configura al arrancar el cliente (DEC-072).
+- La cobertura de ramas del 75 % excluye el paquete `presentacion` (DEC-060).
+
+### Justificación
+
+Permite desarrollar y probar el cliente antes de que el servidor esté terminado y mantiene la misma estructura en todos los casos de uso.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-087: Ciclo de vida de la solicitud y coordinación con otros casos de uso
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+- Estados y transiciones:
+
+| Estado inicial | Operación | Estado final | Quién |
+|---|---|---|---|
+| — | `crearSolicitud` | `PENDIENTE_DE_CITAR` | CU06 |
+| `PENDIENTE_DE_CITAR` | `asignarCita` | `CITADA` (con `idCita`) | CU13, CU15 |
+| `CITADA` | `marcarRealizada` | `REALIZADA` | CU10 |
+| `PENDIENTE_DE_CITAR` o `CITADA` | `marcarCancelada` | `CANCELADA` | CU10, CU08 |
+
+- `REALIZADA` y `CANCELADA` son estados finales.
+- CU06 no ofrece modificar ni borrar una solicitud ya registrada (RN-09). Los cambios de estado se hacen solo con las operaciones de la DEC-083 que usan CU08, CU10, CU13 y CU15; CU06 no los expone por sockets.
+- `asignarCita` es la única forma de rellenar `id_cita`; la cita de CU13 no guarda el identificador de la solicitud (DEC-067).
+- CU07 (prueba de seguimiento) añadirá la periodicidad a la solicitud como especialización de CU06; no forma parte de esta iteración.
+- **Pendiente de coordinar con CU12:** al dar de baja a un paciente (DEC-048), además de cancelar sus citas `PROGRAMADA`, deberían pasar a `CANCELADA` sus solicitudes `PENDIENTE_DE_CITAR` y `CITADA`. La solicitud no guarda motivo de cancelación (la especificación no lo pide), así que el motivo solo quedaría en la cita. Hay que acordar con el responsable de CU12 si se añade ese campo o si basta con el estado.
+
+### Alternativas consideradas
+
+Que CU13 escriba directamente en la tabla `solicitud`. Se descarta porque rompe la separación por casos de uso y la DEC-067.
+
+### Justificación
+
+Deja claro qué caso de uso cambia cada estado y evita que dos personas modifiquen la misma tabla desde códigos distintos, que es el principal riesgo al integrar CU06 con CU08, CU10, CU13 y CU15.
+
+### Estado
+
+⏳ Pendiente de aprobación (de acuerdo con los responsables de CU08, CU10, CU12, CU13 y CU15)
+
+---
+
+## DEC-088: Enlace de la cita con la solicitud al asignarla
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+Se concreta cómo llega a CU13 el identificador de la solicitud que hay que enlazar con una cita. Esta decisión modifica la DEC-063, la DEC-065, la DEC-083 y la DEC-087.
+
+- `DatosCita` (DEC-063) añade un campo `Long idSolicitud` al final. Puede ser `null`: significa que la cita no viene de una solicitud.
+- La petición `ASIGNAR_CITA` (DEC-065) pasa de 5 a 6 campos: `dni;idTipoPrueba;idRecurso;inicio;duracion;idSolicitud`. El último campo vacío equivale a `null`. Hay que actualizar `ProtocoloCitas.CAMPOS_DATOS`, el cliente de CU13 y sus pruebas.
+- Si `idSolicitud` no es `null`, `CitaService.asignarCita` hace lo siguiente:
+  1. Comprueba que la solicitud existe y está `PENDIENTE_DE_CITAR` antes de crear la cita. Si no existe, responde `SOLICITUD_NO_ENCONTRADA`; si no está pendiente, `SOLICITUD_NO_MODIFICABLE`.
+  2. Crea la cita con `guardarSinSolapes` (DEC-066).
+  3. Llama a `ISolicitudService.asignarCita(idSolicitud, cita.id())` (DEC-083).
+- La comprobación previa no sustituye a la actualización condicionada de CU06: si la solicitud cambia entre la comprobación y el enlace, `asignarCita` falla y se compensa la cita.
+- Si el paso 3 falla después de crear la cita, se borra la cita recién creada. Si no se puede borrar, se cancela y se registra en el log para corregirlo a mano. Cuando CU06 y CU13 puedan compartir una transacción de MySQL, se usará esa transacción y no hará falta compensar (mismo criterio que DEC-076).
+- `CitaService` traduce los errores de CU06 a `CitaException` con el mismo código, para que `OperacionesCitas` siga dependiendo solo de CU13 y no de CU06.
+- La cita sigue sin guardar `idSolicitud` (DEC-067). El enlace se guarda solo en `solicitud.id_cita`, y `asignarCita` sigue siendo la única operación que lo rellena (DEC-087).
+- Las citas que no vienen de una solicitud se crean igual que hasta ahora, con `idSolicitud` vacío. CU15 usará el mismo camino cuando asigne una cita a una solicitud.
+
+### Alternativas consideradas
+
+Que CU13 no enlace la cita y que el enlace lo haga siempre CU15. Se descarta porque CU13 también puede asignar una cita a una solicitud y, si no lo hace, la solicitud se queda `PENDIENTE_DE_CITAR` para siempre.
+
+Usar una operación separada `ASIGNAR_CITA_A_SOLICITUD` después de `ASIGNAR_CITA`. Se descarta porque son dos peticiones y es más fácil que una se ejecute y la otra no.
+
+### Justificación
+
+Sin este campo, `ISolicitudService.asignarCita(idSolicitud, idCita)` no se puede invocar desde CU13, porque el protocolo de citas solo lleva los datos de la cita. Añadir el campo opcional mantiene las citas sin solicitud y cierra el enlace que exigen la DEC-067 y la DEC-087.
+
+### Estado
+
+⏳ Pendiente de aprobación (de acuerdo con los responsables de CU10, CU13 y CU15)
+
+---
+
+## DEC-089: Cancelación de la cita y liberación de la solicitud
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+Se completa el ciclo de vida de la DEC-087 para cuando una cita enlazada deja de estar `PROGRAMADA` sin que se haya registrado una prueba.
+
+- Se añade a `ISolicitudService` (DEC-083) la operación `desasignarCita(long idCita)`:
+  - Si existe una solicitud `CITADA` con ese `id_cita`, la pasa a `PENDIENTE_DE_CITAR` y deja `id_cita` vacío.
+  - Si no existe ninguna solicitud con esa cita, no hace nada.
+  - Si existe pero no está `CITADA`, no la modifica y lo registra en el log.
+- `CitaService.cancelarCita` (DEC-046), después de cancelar la cita, llama a `ISolicitudService.desasignarCita(idCita)`. Así la solicitud vuelve a estar pendiente de citar y se puede asignar otra cita.
+- Si falla `desasignarCita`, la cita queda cancelada y se registra en el log. No se revierte la cancelación porque la cita ya no está `PROGRAMADA`; cuando exista una transacción compartida se hará todo o nada.
+- Reprogramar una cita (DEC-045) no cambia el estado de la solicitud: sigue `CITADA` y conserva el mismo `id_cita`.
+- Para CU12, la baja del paciente no libera las solicitudes: las cancela. La operación concreta queda pendiente de acordar con CU12 (por ejemplo, `cancelarSolicitudesDePaciente(dni)`), porque `buscarSolicitudes` exige `idMedico`. Deberá pasar a `CANCELADA` las solicitudes `PENDIENTE_DE_CITAR` y `CITADA` del paciente, además de cancelar sus citas `PROGRAMADA`.
+- `desasignarCita` no se expone por sockets: la usan CU13 y CU15 desde el propio servidor, igual que `asignarCita`.
+
+### Alternativas consideradas
+
+Dejar la solicitud `CITADA` con una cita cancelada. Se descarta porque `asignarCita` solo acepta solicitudes `PENDIENTE_DE_CITAR`, así que esa solicitud ya no se podría volver a citar.
+
+Pasar siempre la solicitud a `CANCELADA` al cancelar la cita. Se descarta porque cancelar una cita no significa cancelar la prueba solicitada: el paciente puede seguir necesitando la prueba y solo se ha anulado la cita.
+
+### Justificación
+
+Cierra el caso que la DEC-087 dejaba abierto y evita solicitudes bloqueadas en `CITADA` cuando su cita ya no existe. Mantiene la separación: CU13 cancela la cita y CU06 cambia el estado de la solicitud.
+
+### Estado
+
+⏳ Pendiente de aprobación (de acuerdo con los responsables de CU08, CU12, CU13 y CU15)
+
+---
+
+## DEC-090: Adaptador de CU10 y semántica de `solicitudesConCita`
+
+**Fecha:** 27/11/2026
+
+### Decisión
+
+Se concreta el adaptador que sustituye a `SolicitudesDePrueba.SIN_CU06` (DEC-083) y el contrato de `solicitudesConCita`.
+
+- `solicitudesConCita(idMedico, dni)` devuelve solo las solicitudes del médico con `estado = CITADA` y `id_cita` no nulo. `dni` vacío significa «todas». El orden no importa: CU10 vuelve a ordenar por inicio de la cita.
+- `SolicitudesDePruebaAdapter` implementa `SolicitudesDePrueba` (CU10) y envuelve `ISolicitudService`:
+  - `buscar(idSolicitud)` → `obtenerSolicitud(idSolicitud)`; si no existe, devuelve `Optional.empty()`.
+  - `conCitaDelMedico(idMedico, dni)` → `solicitudesConCita(idMedico, dni)`, traduciendo cada `Solicitud` a `SolicitudDePrueba`.
+  - `marcarRealizada(idSolicitud)` y `marcarCancelada(idSolicitud)` → las operaciones de CU06.
+- Para traducir `idTipoPrueba` al nombre que espera `SolicitudDePrueba.tipoPrueba`, el adaptador recibe `ICatalogoPruebas` (DEC-082) y usa `obtenerTipoPrueba(id).nombre()`. La prioridad se envía como `prioridad().name()`.
+- El adaptador vive en CU10 (`es.uclm.esi.iso2.servidor.pruebas`) porque implementa la interfaz provisional de CU10. CU06 solo expone `ISolicitudService` y `Solicitud`; no depende de CU10.
+- En `Servidor.crear` se crea `SolicitudService`, un `CatalogoPruebas` y el adaptador, y se pasa el adaptador a `PruebaService` en lugar de `SIN_CU06`. `SIN_CU06` puede quedarse para pruebas aisladas de CU10, pero el servidor real no debe usarlo.
+- El `CatalogoPruebas` que implementa `ICatalogoPruebas` debe ser una clase independiente de `CitaService`, para no crear un ciclo: `SolicitudService` necesita el catálogo y `CitaService` necesita `ISolicitudService` (DEC-088). Puede envolver el mismo `CitaDAO` o un DAO propio.
+
+### Alternativas consideradas
+
+Que CU06 implemente `SolicitudesDePrueba`. Se descarta porque obligaría a CU06 a depender de la interfaz provisional de CU10 y a mantener dos contratos.
+
+Que el adaptador consulte el nombre del tipo por sockets. Se descarta porque el adaptador está en el servidor y puede usar `ICatalogoPruebas` directamente.
+
+### Justificación
+
+Deja cerrado el contrato que hoy no funciona con `SIN_CU06` y evita que CU10 y CU06 dupliquen consultas o dependan de la representación interna del otro.
+
+### Estado
+
+⏳ Pendiente de aprobación (de acuerdo con los responsables de CU10 y CU13)
+
+---
+
+## DEC-091: Estructura del servidor y servicio de pacientes para otros casos de uso
+
+**Fecha:** 26/11/2026
+
+### Decisión
+
+- El servidor se organiza en paquetes de `es.uclm.esi.iso2.servidor`: `pacientes` (CU12), `persistencia` (acceso a la base de datos) y `red` (sockets y protocolo). Cada caso de uso añade su propio paquete, como `citas` en CU13 (DEC-063).
+- Las reglas de CU12 están en `PacienteService`, y el resto del servidor solo depende de la interfaz **`IPacienteService`** (`alta`, `buscar`, `modificar`, `baja` y `comprobar`). Con esto se cierra el punto pendiente de la DEC-064: `CitaService` debe recibir un `IPacienteService` y usar `comprobar(dni)`.
+- Los errores de negocio se lanzan como `PacienteException`, con el código y el campo del protocolo (DEC-057).
+- Al dar de baja a un paciente, `PacienteService` llama a un objeto `CancelacionCitas` con el motivo «Baja del paciente» (DEC-048). Mientras no exista CU13 se usa `CancelacionCitas.NINGUNA`, que no hace nada. Cuando exista, en `Servidor.crear` se pasará `citaService::cancelarCitasPendientes` (DEC-063). Primero se cancelan las citas y después se da de baja al paciente, de modo que si falla la cancelación el paciente sigue activo y se puede repetir la baja.
+- Las operaciones del protocolo se registran en `ManejadorPeticiones` con `registrar(nombre, operacion)`. CU12 registra las suyas en `OperacionesPacientes`, y cada caso de uso hará lo mismo con las suyas, sin modificar las de los demás. Una petición desconocida o con un número de campos incorrecto recibe `PETICION_NO_VALIDA`, y un fallo inesperado recibe `ERROR_INTERNO` sin cerrar la conexión.
+- `ServidorSockets` atiende cada cliente en un hilo propio (DEC-039) y responde una línea por cada línea recibida, hasta que el cliente cierra la conexión.
+
+### Justificación
+
+Permite que CU13 y los demás casos de uso usen los pacientes y añadan sus operaciones sin tocar el código de CU12, y deja preparada la cancelación de citas de la DEC-048 antes de que exista CU13.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-092: Acceso a MySQL, script SQL y configuración del servidor
+
+**Fecha:** 26/11/2026
+
+### Decisión
+
+- El acceso a datos se hace con **JDBC** (`mysql-connector-j` 9.7.0), sin ORM. Cada clase DAO (en CU12, `PacienteDAO`) abre una conexión por operación con `FabricaConexiones` y la cierra al terminar, de modo que los hilos de distintos clientes no comparten conexiones.
+- El script de la DEC-031 está en `servidor/src/main/resources/sql/`:
+  - `00_usuario.sql`: crea la base de datos `radiodiagnostico` y el usuario `radiodiagnostico`. Se ejecuta una vez como administrador de MySQL.
+  - `01_esquema.sql`: las tablas. Cada caso de uso añade las suyas en una sección propia. Se puede ejecutar varias veces sin borrar datos.
+  - `02_datos.sql`: datos de ejemplo (los mismos pacientes que el modo sin servidor del cliente). Usa `INSERT IGNORE` para poder repetirlo.
+- La unicidad del DNI (clave primaria) y de la tarjeta sanitaria (restricción `uk_paciente_tarjeta`) la garantiza también la base de datos. Así, dos altas simultáneas con el mismo DNI no pueden crear dos pacientes: la segunda recibe `DNI_DUPLICADO`.
+- Los campos opcionales vacíos se guardan como `NULL`.
+- La configuración por defecto (puerto 5050, URL, usuario y contraseña de desarrollo) está en `servidor/src/main/resources/servidor.properties`. Cada valor se puede sustituir con una propiedad del sistema (`-Dradiodiagnostico.bd.contrasena=...`) o con una variable de entorno (`RADIODIAGNOSTICO_BD_CONTRASENA`). La contraseña del repositorio es solo para desarrollo.
+- El servidor se arranca con `mvn exec:java` desde la carpeta `servidor`.
+
+### Alternativas consideradas
+
+Usar un ORM como Hibernate. Se descarta porque añade dependencias y configuración que no aportan nada con tablas tan sencillas.
+
+### Justificación
+
+Es la forma más sencilla de cumplir la DEC-030 (MySQL) y la DEC-031 (script en el repositorio), y deja claro qué SQL se ejecuta en cada operación.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-093: Pruebas del servidor con H2 en memoria
+
+**Fecha:** 26/11/2026
+
+### Decisión
+
+Las pruebas del servidor usan **H2** en memoria en modo MySQL (`jdbc:h2:mem:...;MODE=MySQL;DATABASE_TO_LOWER=TRUE`), solo como dependencia de test. Crean las tablas ejecutando el mismo `01_esquema.sql` que se usa en MySQL, con la clase `ScriptSql`. Por eso los scripts solo usan SQL compatible con los dos.
+
+### Alternativas consideradas
+
+- Probar contra MySQL real, en local y con un servicio MySQL en GitHub Actions. Se descarta porque cada integrante necesitaría MySQL para pasar `mvn verify`.
+- Excluir las clases DAO de la cobertura y probarlas a mano. Se descarta porque el acceso a datos es una de las partes con más riesgo.
+
+### Justificación
+
+Las pruebas no necesitan instalar ni configurar nada, la CI funciona sin cambios y se prueba el SQL real del proyecto.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-094: Diagramas de análisis por caso de uso (BCE y secuencia)
+
+**Fecha:** 30/11/2026
+
+### Decisión
+
+Cada caso de uso lleva en su fase de análisis:
+
+- Un **diagrama de clases de análisis** con estereotipos de frontera (*boundary*), control (*control*) y entidad (*entity*), que marca como colaboradoras las clases de otros casos de uso.
+- Un **diagrama de secuencia de análisis** por cada flujo relevante (principal y alternativos con comportamiento propio), escritos en PlantUML y guardados en `docs/diagramas/<CUxx>/`.
+
+Las entidades de análisis deben corresponder a clases del módulo `comun` o a las de otro caso de uso; el análisis no crea entidades que otro caso de uso ya tenga. Esta decisión sustituye a la DEC-051 (sin diagramas individuales de análisis) por una indicación posterior de la profesora. La DEC-051 pasará a «Sustituida por la DEC-094» cuando esta se apruebe.
+
+Para los casos de uso ya diseñados, los diagramas se añaden sin cambiar el diseño: son una vista de análisis previa a él. CU09 se entrega primero.
+
+### Alternativas consideradas
+
+Mantener solo los diagramas generales (DEC-051). Se descarta porque la profesora ha pedido el análisis con BCE y secuencia.
+
+### Justificación
+
+Hace visible el reparto de responsabilidades entre frontera, control y entidad antes del diseño y permite revisar que cada caso de uso reutiliza las entidades existentes en lugar de crear otras.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -1818,3 +2294,6 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 | 25/11/2026 | Incorporada la decisión DEC-061 (operación COMPROBAR_PACIENTE para CU13), pendiente de aprobación. |
 | 25/11/2026 | Incorporadas las decisiones DEC-062 a DEC-067 derivadas del diseño de CU13 (modelo de la cita, interfaz del servicio, comprobación del paciente, protocolo, tablas y enlace con la solicitud), pendientes de aprobación. |
 | 26/11/2026 | Incorporadas las decisiones DEC-074 a DEC-080 derivadas del diseño de CU10 (modelo de la prueba, interfaces, registro atómico, estados, protocolo, tablas y cliente), pendientes de aprobación. |
+| 26/11/2026 | Incorporadas las decisiones DEC-091 a DEC-093 derivadas del diseño del servidor de CU12 (estructura e IPacienteService, acceso a MySQL y pruebas con H2), pendientes de aprobación. |
+| 27/11/2026 | Incorporadas las decisiones DEC-081 a DEC-087 derivadas del diseño de CU06 (modelo de la solicitud, catálogo con requisitos, interfaz del servicio, protocolo, tablas, cliente y ciclo de vida), pendientes de aprobación. |
+| 27/11/2026 | Incorporadas las decisiones DEC-088 a DEC-090 (enlace de la cita con la solicitud, liberación al cancelar la cita y adaptador de CU10), pendientes de aprobación. |

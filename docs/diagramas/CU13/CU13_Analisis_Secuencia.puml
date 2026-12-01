@@ -1,0 +1,65 @@
+@startuml CU13_Analisis_Secuencia
+title CU13 Gestionar citas médicas · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Personal administrativo" as PA
+boundary "IU_GestionCitas" as IU
+control "GestorCitas" as GC
+entity "Paciente" as P
+entity "TipoPrueba" as TP
+entity "Recurso" as R
+entity "Cita" as C
+
+== Asignar cita (flujo principal) ==
+PA -> IU : pulsa «Nueva cita»
+IU -> GC : obtenerCatalogo()
+GC -> TP : listar()
+GC -> R : listar()
+GC --> IU : tipos de prueba y recursos
+PA -> IU : introduce DNI, tipo, recurso,\nfecha, hora y duración
+IU -> GC : asignarCita(datos)
+GC -> P : comprobar(dni)
+P --> GC : ACTIVO
+GC -> GC : comprobar fecha futura (RN-02)\ny horario L-V 08:00-20:00 (RN-03)
+GC -> C : comprobar solapes del recurso\ny del paciente (RN-04, RN-05)
+GC -> C : crear(PROGRAMADA)
+C --> GC : cita
+GC --> IU : cita asignada
+IU --> PA : muestra la cita creada
+
+alt paciente de baja o no encontrado (FA)
+  P --> GC : BAJA / NO_ENCONTRADO
+  GC --> IU : error
+  IU --> PA : muestra el motivo
+else fecha pasada, fuera de horario o solape (FA)
+  GC --> IU : error con el campo afectado
+  IU --> PA : marca el campo y explica el error
+end
+
+== Buscar citas ==
+PA -> IU : introduce filtros (DNI, desde, hasta, estado)
+IU -> GC : buscarCitas(filtros)
+GC -> C : buscar(filtros)
+C --> GC : lista de citas
+GC --> IU : citas
+IU --> PA : muestra la tabla
+
+== Reprogramar cita ==
+PA -> IU : elige una cita y pulsa «Reprogramar»
+IU -> GC : reprogramarCita(id, recurso, inicio, duración)
+GC -> C : obtener(id)
+GC -> GC : comprobar que está PROGRAMADA\ny no ha empezado (RN-08)
+GC -> C : comprobar solapes y actualizar
+GC --> IU : cita reprogramada
+IU --> PA : muestra la cita actualizada
+
+== Cancelar cita ==
+PA -> IU : elige una cita y pulsa «Cancelar cita»
+IU --> PA : pide confirmación y motivo
+PA -> IU : confirma
+IU -> GC : cancelarCita(id, motivo)
+GC -> C : cambiarEstado(CANCELADA, motivo)
+GC --> IU : cita cancelada
+IU --> PA : muestra la cita cancelada
+@enduml

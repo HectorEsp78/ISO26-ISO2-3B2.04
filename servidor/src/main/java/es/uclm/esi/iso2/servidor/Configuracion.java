@@ -8,7 +8,7 @@ import java.util.Properties;
 import java.util.function.UnaryOperator;
 
 /**
- * Configuración del servidor (DEC-069).
+ * Configuración del servidor (DEC-092).
  *
  * <p>Cada valor se busca, por este orden, en las propiedades del sistema ({@code -Dclave=valor}),
  * en las variables de entorno (la clave en mayúsculas y con {@code _}, por ejemplo

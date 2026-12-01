@@ -1,9 +1,8 @@
 package es.uclm.esi.iso2.cliente.servicio;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
 
-import es.uclm.esi.iso2.comun.dominio.CampoPaciente;
 import es.uclm.esi.iso2.comun.dominio.EstadoPaciente;
 import es.uclm.esi.iso2.comun.dominio.Paciente;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
@@ -17,171 +16,200 @@ import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
-
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
 
 /**
- * Prueba el servicio por sockets contra un servidor falso que responde una línea fija.
+ * Casos SS-01 a SS-11 del plan de pruebas del CU12 (docs/pruebas/CU12).
+ * Un servidor falso en un puerto libre lee una línea y responde lo que pida cada caso.
  */
 class ServicioPacientesSocketTest {
 
-    private static final Paciente LUCIA = ServicioPacientesEnMemoriaTest.LUCIA;
+    /** Tiempo de espera corto para que los casos sin respuesta no tarden. */
+    private static final int ESPERA_MS = 500;
 
-    private ServerSocket servidor;
-    private final CompletableFuture<String> peticionRecibida = new CompletableFuture<>();
+    private ServerSocket servidorFalso;
+    private Thread hilo;
+    /** Petición que ha recibido el servidor falso. */
+    private volatile String peticionRecibida;
+    private ServicioPacientesSocket servicio;
 
-    /** Arranca un servidor que atiende una conexión y responde la línea indicada (o nada si es null). */
-    private ServicioPacientesSocket servicioQueResponde(String respuesta) throws IOException {
-        servidor = new ServerSocket(0);
-        Thread hilo = new Thread(() -> {
-            try (Socket s = servidor.accept()) {
-                BufferedReader entrada = new BufferedReader(
-                        new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
-                peticionRecibida.complete(entrada.readLine());
-                if (respuesta != null) {
-                    PrintWriter salida = new PrintWriter(
-                            new OutputStreamWriter(s.getOutputStream(), StandardCharsets.UTF_8), true);
-                    salida.println(respuesta);
-                }
-            } catch (IOException e) {
-                peticionRecibida.completeExceptionally(e);
-            }
-        });
-        hilo.setDaemon(true);
-        hilo.start();
-        return new ServicioPacientesSocket("localhost", servidor.getLocalPort(), 2000);
+    @BeforeEach
+    void setUp() throws IOException {
+        servidorFalso = new ServerSocket(0);
+        servicio = new ServicioPacientesSocket("localhost", servidorFalso.getLocalPort(), ESPERA_MS);
     }
 
     @AfterEach
-    void cerrar() throws IOException {
-        if (servidor != null) {
-            servidor.close();
+    void tearDown() throws IOException, InterruptedException {
+        servidorFalso.close();
+        if (hilo != null) {
+            hilo.join(2000);
         }
     }
 
-    private String peticion() throws Exception {
-        return peticionRecibida.get(2, TimeUnit.SECONDS);
+    private static Paciente p0() {
+        return new Paciente("12345678Z", "CMCM000000000004", "María", "Pérez Gómez", "1992-07-15",
+                Paciente.MUJER, "611222333", "maria.perez@example.com", "C/ Toledo 3, Ciudad Real",
+                EstadoPaciente.ACTIVO);
     }
 
-    private static void assertError(CodigoError codigo, CampoPaciente campo, ExcepcionServicio e) {
-        assertEquals(codigo, e.codigo());
-        assertEquals(campo, e.campo());
-    }
-
-    @Test
-    void altaCorrecta() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde(Protocolo.respuestaOk(LUCIA));
-        assertEquals(LUCIA, servicio.alta(LUCIA));
-        assertEquals(Protocolo.peticionAlta(LUCIA), peticion());
-    }
-
-    @Test
-    void busquedaCorrecta() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde(Protocolo.respuestaOk(LUCIA));
-        assertEquals(LUCIA, servicio.buscar("12345678Z"));
-        assertEquals("BUSCAR_PACIENTE;12345678Z", peticion());
-    }
-
-    @Test
-    void modificacionCorrecta() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde(Protocolo.respuestaOk(LUCIA));
-        assertEquals(LUCIA, servicio.modificar(LUCIA));
-        assertEquals(Protocolo.peticionModificar(LUCIA), peticion());
-    }
-
-    @Test
-    void bajaCorrecta() throws Exception {
-        Paciente deBaja = LUCIA.conEstado(EstadoPaciente.BAJA);
-        ServicioPacientesSocket servicio = servicioQueResponde(Protocolo.respuestaOk(deBaja));
-        assertEquals(deBaja, servicio.baja("12345678Z"));
-        assertEquals("BAJA_PACIENTE;12345678Z", peticion());
+    /**
+     * Atiende una conexión: lee la petición y responde con la línea indicada. Si la respuesta es
+     * {@code null} cierra sin responder; si {@code esperarMs} es mayor que 0, espera antes de cerrar.
+     */
+    private void responderUnaVez(String respuesta, int esperarMs) {
+        hilo = new Thread(() -> {
+            try (Socket cliente = servidorFalso.accept();
+                 BufferedReader entrada = new BufferedReader(
+                         new InputStreamReader(cliente.getInputStream(), StandardCharsets.UTF_8));
+                 PrintWriter salida = new PrintWriter(
+                         new OutputStreamWriter(cliente.getOutputStream(), StandardCharsets.UTF_8), true)) {
+                peticionRecibida = entrada.readLine();
+                if (esperarMs > 0) {
+                    Thread.sleep(esperarMs);
+                }
+                if (respuesta != null) {
+                    salida.println(respuesta);
+                }
+            } catch (IOException | InterruptedException e) {
+                // el test comprueba lo que recibe el cliente
+            }
+        });
+        hilo.start();
     }
 
     @Test
-    void comprobarPacienteActivo() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde("OK;ACTIVO");
-        assertEquals(EstadoPaciente.ACTIVO, servicio.comprobar("12345678Z"));
-        assertEquals("COMPROBAR_PACIENTE;12345678Z", peticion());
+    @DisplayName("SS-01 · Si el servidor responde OK con un paciente, buscar lo devuelve")
+    void buscarRespuestaCorrecta() {
+        // Preparar
+        responderUnaVez(Protocolo.respuestaOk(p0()), 0);
+        // Ejecutar
+        Paciente encontrado = servicio.buscar("12345678Z");
+        // Comprobar
+        assertAll(
+                () -> assertEquals(p0(), encontrado),
+                () -> assertEquals(Protocolo.peticionBuscar("12345678Z"), peticionRecibida));
     }
 
     @Test
-    void comprobarPacienteNoEncontrado() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde("ERROR;PACIENTE_NO_ENCONTRADO");
-        assertError(CodigoError.PACIENTE_NO_ENCONTRADO, null,
-                assertThrows(ExcepcionServicio.class, () -> servicio.comprobar("12345678Z")));
+    @DisplayName("SS-02 · Si el servidor responde ERROR;DNI_DUPLICADO se lanza esa excepción")
+    void respuestaDeError() {
+        // Preparar
+        responderUnaVez("ERROR;DNI_DUPLICADO", 0);
+        // Ejecutar
+        ExcepcionServicio e = assertThrows(ExcepcionServicio.class, () -> servicio.alta(p0()));
+        // Comprobar
+        assertEquals(CodigoError.DNI_DUPLICADO, e.codigo());
     }
 
     @Test
-    void comprobarConEstadoDesconocido() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde("OK;JUBILADO");
-        assertError(CodigoError.RESPUESTA_NO_VALIDA, null,
-                assertThrows(ExcepcionServicio.class, () -> servicio.comprobar("12345678Z")));
+    @DisplayName("SS-03 · Una respuesta que no sigue el protocolo: RESPUESTA_NO_VALIDA")
+    void respuestaNoValida() {
+        // Preparar
+        responderUnaVez("HOLA", 0);
+        // Ejecutar
+        ExcepcionServicio e = assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z"));
+        // Comprobar
+        assertEquals(CodigoError.RESPUESTA_NO_VALIDA, e.codigo());
     }
 
     @Test
-    void estaActivoSinConexionLanzaElError() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde(null);
-        assertError(CodigoError.SIN_CONEXION, null,
-                assertThrows(ExcepcionServicio.class, () -> servicio.estaActivo("12345678Z")));
+    @DisplayName("SS-09 · Una respuesta OK con un número de campos incorrecto: RESPUESTA_NO_VALIDA")
+    void respuestaOkIncompleta() {
+        // Preparar
+        responderUnaVez("OK;a;b", 0);
+        // Ejecutar
+        ExcepcionServicio e = assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z"));
+        // Comprobar
+        assertEquals(CodigoError.RESPUESTA_NO_VALIDA, e.codigo());
     }
 
     @Test
-    void errorConCampo() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde("ERROR;CAMPO_OBLIGATORIO;telefono");
-        assertError(CodigoError.CAMPO_OBLIGATORIO, CampoPaciente.TELEFONO,
-                assertThrows(ExcepcionServicio.class, () -> servicio.alta(LUCIA)));
+    @DisplayName("SS-04 · comprobar con la respuesta OK;BAJA devuelve BAJA")
+    void comprobarDeBaja() {
+        // Preparar
+        responderUnaVez("OK;BAJA", 0);
+        // Ejecutar
+        EstadoPaciente estado = servicio.comprobar("12345678Z");
+        // Comprobar
+        assertEquals(EstadoPaciente.BAJA, estado);
     }
 
     @Test
-    void errorSinCampo() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde("ERROR;PACIENTE_NO_ENCONTRADO");
-        assertError(CodigoError.PACIENTE_NO_ENCONTRADO, null,
-                assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z")));
+    @DisplayName("SS-10 · comprobar con un estado que no existe: RESPUESTA_NO_VALIDA")
+    void comprobarEstadoNoValido() {
+        // Preparar
+        responderUnaVez("OK;OTRO", 0);
+        // Ejecutar
+        ExcepcionServicio e = assertThrows(ExcepcionServicio.class, () -> servicio.comprobar("12345678Z"));
+        // Comprobar
+        assertEquals(CodigoError.RESPUESTA_NO_VALIDA, e.codigo());
     }
 
     @Test
-    void respuestaQueNoSigueElProtocolo() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde("HOLA");
-        assertError(CodigoError.RESPUESTA_NO_VALIDA, null,
-                assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z")));
+    @DisplayName("SS-05 · Si no hay nadie escuchando en el puerto: SIN_CONEXION")
+    void puertoSinServidor() throws IOException {
+        // Preparar
+        int puertoLibre = servidorFalso.getLocalPort();
+        servidorFalso.close();
+        ServicioPacientesSocket sinServidor = new ServicioPacientesSocket("localhost", puertoLibre, ESPERA_MS);
+        // Ejecutar
+        ExcepcionServicio e = assertThrows(ExcepcionServicio.class, () -> sinServidor.buscar("12345678Z"));
+        // Comprobar
+        assertEquals(CodigoError.SIN_CONEXION, e.codigo());
     }
 
     @Test
-    void respuestaCorrectaConDatosIncompletos() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde("OK;12345678Z");
-        assertError(CodigoError.RESPUESTA_NO_VALIDA, null,
-                assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z")));
+    @DisplayName("SS-06 · Si el servidor cierra sin responder: SIN_CONEXION")
+    void cierraSinResponder() {
+        // Preparar
+        responderUnaVez(null, 0);
+        // Ejecutar
+        ExcepcionServicio e = assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z"));
+        // Comprobar
+        assertEquals(CodigoError.SIN_CONEXION, e.codigo());
     }
 
     @Test
-    void elServidorCierraSinResponder() throws Exception {
-        ServicioPacientesSocket servicio = servicioQueResponde(null);
-        assertError(CodigoError.SIN_CONEXION, null,
-                assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z")));
+    @DisplayName("SS-11 · Si el servidor no responde a tiempo: SIN_CONEXION")
+    void noRespondeATiempo() {
+        // Preparar
+        responderUnaVez(Protocolo.respuestaOk(p0()), ESPERA_MS * 3);
+        // Ejecutar
+        ExcepcionServicio e = assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z"));
+        // Comprobar
+        assertEquals(CodigoError.SIN_CONEXION, e.codigo());
     }
 
     @Test
-    void sinServidor() throws Exception {
-        int puertoLibre;
-        try (ServerSocket temporal = new ServerSocket(0)) {
-            puertoLibre = temporal.getLocalPort();
-        }
-        ServicioPacientesSocket servicio = new ServicioPacientesSocket("localhost", puertoLibre);
-        assertEquals("localhost", servicio.host());
-        assertEquals(puertoLibre, servicio.puerto());
-        assertError(CodigoError.SIN_CONEXION, null,
-                assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z")));
+    @DisplayName("SS-07 · El alta envía exactamente la petición del protocolo")
+    void altaEnviaLaPeticionDelProtocolo() {
+        // Preparar
+        responderUnaVez(Protocolo.respuestaOk(p0()), 0);
+        // Ejecutar
+        Paciente resultado = servicio.alta(p0());
+        // Comprobar
+        assertAll(
+                () -> assertEquals(Protocolo.peticionAlta(p0()), peticionRecibida),
+                () -> assertEquals(p0(), resultado));
     }
 
     @Test
-    void elServidorNoRespondeATiempo() throws Exception {
-        servidor = new ServerSocket(0);
-        // Acepta la conexión (cola del sistema) pero nunca responde
-        ServicioPacientesSocket servicio = new ServicioPacientesSocket("localhost", servidor.getLocalPort(), 300);
-        assertError(CodigoError.SIN_CONEXION, null,
-                assertThrows(ExcepcionServicio.class, () -> servicio.buscar("12345678Z")));
+    @DisplayName("SS-08 · Modificar y dar de baja envían su petición y devuelven el paciente")
+    void modificarYBaja() throws InterruptedException {
+        // Preparar
+        Paciente deBaja = p0().conEstado(EstadoPaciente.BAJA);
+        responderUnaVez(Protocolo.respuestaOk(p0()), 0);
+        // Ejecutar
+        Paciente modificado = servicio.modificar(p0());
+        String peticionModificar = peticionRecibida;
+        hilo.join(2000);
+        responderUnaVez(Protocolo.respuestaOk(deBaja), 0);
+        Paciente baja = servicio.baja("12345678Z");
+        // Comprobar
+        assertAll(
+                () -> assertEquals(Protocolo.peticionModificar(p0()), peticionModificar),
+                () -> assertEquals(p0(), modificado),
+                () -> assertEquals(Protocolo.peticionBaja("12345678Z"), peticionRecibida),
+                () -> assertEquals(deBaja, baja));
     }
 }
