@@ -1,0 +1,225 @@
+@startuml diseno_secuencia_CU01
+skinparam style strictuml
+skinparam shadowing false
+autonumber
+hide footbox
+
+title Diagrama de Secuencia de Diseño - CU01: Gestionar citas del paciente
+
+actor "Paciente" as P
+participant ":PantallaMisCitas" as UI
+participant ":FormularioCambioCita" as Form
+participant ":GestorCitasPacienteCliente" as Ctrl
+participant ":IServicioCitasPaciente\n(Socket)" as Sock
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesCitasPaciente" as Op
+participant ":ICitaPacienteService" as Svc
+participant ":IPacienteService\n(CU12)" as PacSvc
+participant ":ICitaPacienteRepository" as Repo
+participant "cita:CitaEntity" as Ent
+database "MySQL" as BD
+
+== Flujo Principal: Consulta de citas programadas ==
+P -> UI : abre «Mis Citas»
+activate UI
+UI -> Ctrl : consultarMisCitas()
+activate Ctrl
+Ctrl -> Sock : listarMisCitas(dniAutenticado)
+activate Sock
+Sock -> MP : "LISTAR_MIS_CITAS;dni" (TCP DEC-039)
+activate MP
+MP -> Op : LISTAR_MIS_CITAS(args)
+activate Op
+Op -> Svc : listarCitasPaciente(dni)
+activate Svc
+Svc -> PacSvc : comprobar(dni)
+activate PacSvc
+PacSvc --> Svc : EstadoPaciente.ACTIVO
+deactivate PacSvc
+Svc -> Repo : findByDniPacienteOrderByFechaHora(dni)
+activate Repo
+Repo -> BD : SELECT ... FROM cita WHERE dni_paciente = ? ORDER BY fecha_hora
+BD --> Repo : ResultSet
+Repo --> Svc : List<CitaEntity>
+deactivate Repo
+Svc --> Op : List<CitaPacienteDTO>
+deactivate Svc
+Op --> MP : "OK;<n>;<cita1>;..."
+deactivate Op
+MP --> Sock : "OK;<n>;<cita1>;..."
+deactivate MP
+Sock --> Ctrl : List<CitaPacienteDTO>
+deactivate Sock
+
+alt Lista con citas
+  Ctrl --> UI : ResultadoCitas.correcto(citas)
+  UI --> P : Muestra tabla de citas programadas
+else Lista vacía (FE-01)
+  Ctrl --> UI : ResultadoCitas.correcto([], "No tiene citas programadas actualmente")
+  UI --> P : Muestra mensaje informativo (sin citas)
+end
+deactivate Ctrl
+
+== FA-01: Confirmar una cita ==
+P -> UI : selecciona cita PENDIENTE y pulsa «Confirmar cita»
+UI -> Ctrl : confirmar(citaDTO)
+activate Ctrl
+Ctrl -> Sock : confirmarCita(ConfirmarCitaRequestDTO)
+activate Sock
+Sock -> MP : "CONFIRMAR_CITA;idCita;dni"
+activate MP
+MP -> Op : CONFIRMAR_CITA(args)
+activate Op
+Op -> Svc : confirmarCita(reqDTO)
+activate Svc
+Svc -> Repo : findById(idCita)
+activate Repo
+Repo -> BD : SELECT ... FROM cita WHERE id = ?
+BD --> Repo : fila cita
+Repo --> Svc : Optional<CitaEntity>
+deactivate Repo
+
+alt Titular válido (RN-01), fecha futura (RN-03) y estado PENDIENTE (RN-02)
+  Svc -> Ent : setEstado(CONFIRMADA)
+  activate Ent
+  deactivate Ent
+  Svc -> Repo : actualizarEstado(idCita, CONFIRMADA)
+  activate Repo
+  Repo -> BD : UPDATE cita SET estado = 'CONFIRMADA' WHERE id = ?
+  BD --> Repo : 1 fila actualizada
+  Repo --> Svc : true
+  deactivate Repo
+  Svc --> Op : RespuestaCitaDTO(citaDTO, "Cita confirmada")
+  Op --> MP : "OK;<citaDTO>"
+  MP --> Sock : "OK;<citaDTO>"
+  Sock --> Ctrl : RespuestaCitaDTO
+  Ctrl --> UI : ResultadoCitas.correcto(citaDTO, mensaje)
+  UI --> P : Muestra confirmación y refresca tabla
+else Cita cancelada, finalizada, pasada o no pertenece al paciente (FE-02)
+  Svc --> Op : throw CitaException(CITA_NO_MODIFICABLE / CITA_NO_AUTORIZADA)
+  Op --> MP : "ERROR;CITA_NO_MODIFICABLE"
+  MP --> Sock : "ERROR;CITA_NO_MODIFICABLE"
+  Sock --> Ctrl : throw ExcepcionServicioCitas
+  Ctrl --> UI : ResultadoCitas.error("No es posible realizar acciones sobre una cita cancelada o pasada")
+  UI --> P : Muestra alerta de error
+end
+deactivate Svc
+deactivate Op
+deactivate MP
+deactivate Sock
+deactivate Ctrl
+
+== FA-02: Solicitar cambio de fecha u hora ==
+P -> UI : selecciona cita activa y pulsa «Solicitar cambio»
+UI -> Form : mostrar(citaDTO)
+activate Form
+P -> Form : introduce nuevaFecha, nuevaHora, motivo y pulsa «Enviar solicitud»
+Form -> Ctrl : solicitarCambio(citaDTO, nuevaFecha, nuevaHora, motivo)
+activate Ctrl
+Ctrl -> Ctrl : Validar obligatoriedad y formato de fecha y hora
+
+alt Formato cliente incorrecto (FE-03)
+  Ctrl --> Form : ResultadoCitas.error(mensaje, camposConError)
+  Form --> P : Resalta campos y muestra error
+else Formato cliente correcto
+  Ctrl -> Sock : solicitarCambio(SolicitudCambioRequestDTO)
+  activate Sock
+  Sock -> MP : "SOLICITAR_CAMBIO_CITA;idCita;dni;nuevaFechaHora;motivo"
+  activate MP
+  MP -> Op : SOLICITAR_CAMBIO_CITA(args)
+  activate Op
+  Op -> Svc : solicitarCambio(reqDTO)
+  activate Svc
+  Svc -> Repo : findById(idCita)
+  activate Repo
+  Repo --> Svc : Optional<CitaEntity>
+  deactivate Repo
+  Svc -> Repo : existeDisponibilidad(especialidad, facultativo, nuevaFechaHora)
+  activate Repo
+  Repo -> BD : SELECT COUNT(*) FROM cita WHERE ...
+  BD --> Repo : 0 (disponible)
+  Repo --> Svc : true
+  deactivate Repo
+
+  alt Validaciones OK y hueco disponible
+    Svc -> Repo : guardarSolicitudCambio(SolicitudCambioEntity)
+    activate Repo
+    Repo -> BD : BEGIN; INSERT INTO solicitud_cambio ...
+    Repo --> Svc : solicitudGuardada
+    deactivate Repo
+    Svc -> Repo : actualizarEstado(idCita, CAMBIO_SOLICITADO)
+    activate Repo
+    Repo -> BD : UPDATE cita SET estado = 'CAMBIO_SOLICITADO' ...; COMMIT
+    Repo --> Svc : true
+    deactivate Repo
+    Svc --> Op : RespuestaCitaDTO(citaDTO, "Solicitud registrada")
+    Op --> MP : "OK;<citaDTO>"
+    MP --> Sock : "OK;<citaDTO>"
+    Sock --> Ctrl : RespuestaCitaDTO
+    Ctrl --> Form : ResultadoCitas.correcto(citaDTO, mensaje)
+    Form --> UI : Cierra diálogo y refresca listado
+    UI --> P : Muestra confirmación y estado «Cambio solicitado»
+  else Fecha pasada, fuera de horario o sin disponibilidad (FE-03)
+    Svc --> Op : throw CitaException(FECHA_PASADA / SIN_DISPONIBILIDAD)
+    Op --> MP : "ERROR;SIN_DISPONIBILIDAD"
+    MP --> Sock : "ERROR;SIN_DISPONIBILIDAD"
+    Sock --> Ctrl : throw ExcepcionServicioCitas
+    Ctrl --> Form : ResultadoCitas.error(motivoConcreto)
+    Form --> P : Muestra motivo concreto para corregir formulario
+  end
+  deactivate Svc
+  deactivate Op
+  deactivate MP
+  deactivate Sock
+end
+deactivate Ctrl
+deactivate Form
+
+== FA-03: Cancelar una cita ==
+P -> UI : selecciona cita activa y pulsa «Cancelar cita»
+UI --> P : Muestra diálogo modal de confirmación
+alt Paciente confirma
+  P -> UI : pulsa «Sí, cancelar cita»
+  UI -> Ctrl : cancelar(citaDTO)
+  activate Ctrl
+  Ctrl -> Sock : cancelarCita(CancelarCitaRequestDTO)
+  activate Sock
+  Sock -> MP : "CANCELAR_CITA_PACIENTE;idCita;dni"
+  activate MP
+  MP -> Op : CANCELAR_CITA_PACIENTE(args)
+  activate Op
+  Op -> Svc : cancelarCita(reqDTO)
+  activate Svc
+  Svc -> Repo : findById(idCita)
+  activate Repo
+  Repo --> Svc : Optional<CitaEntity>
+  deactivate Repo
+  Svc -> Repo : actualizarEstado(idCita, CANCELADA)
+  activate Repo
+  Repo -> BD : BEGIN; UPDATE cita SET estado = 'CANCELADA' WHERE id = ?
+  Repo --> Svc : true
+  deactivate Repo
+  Svc -> Repo : liberarHueco(idCita)
+  activate Repo
+  Repo -> BD : COMMIT (hueco liberado)
+  Repo --> Svc : void
+  deactivate Repo
+  Svc --> Op : RespuestaCitaDTO(citaDTO, "Cita cancelada")
+  deactivate Svc
+  Op --> MP : "OK;<citaDTO>"
+  deactivate Op
+  MP --> Sock : "OK;<citaDTO>"
+  deactivate MP
+  Sock --> Ctrl : RespuestaCitaDTO
+  deactivate Sock
+  Ctrl --> UI : ResultadoCitas.correcto(citaDTO, "Cita anulada correctamente")
+  deactivate Ctrl
+  UI --> P : Muestra confirmación y actualiza estado a Cancelada
+else Error de red en cualquier operación (FE-04)
+  Sock --> Ctrl : throw ExcepcionServicioCitas(SIN_CONEXION)
+  Ctrl --> UI : ResultadoCitas.error("No se ha podido conectar con el servidor. Inténtelo de nuevo más tarde")
+  UI --> P : Muestra mensaje de error de conexión
+end
+
+deactivate UI
+@enduml
