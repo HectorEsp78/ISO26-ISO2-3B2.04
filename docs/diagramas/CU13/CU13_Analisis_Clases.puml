@@ -1,0 +1,61 @@
+@startuml CU13_Analisis_Clases
+title CU13 Gestionar citas médicas · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+actor "Personal administrativo" as PA
+
+class IU_GestionCitas <<boundary>> {
+  mostrarCitas()
+  mostrarFormularioCita()
+  mostrarError(mensaje)
+  pedirConfirmacion()
+}
+
+class GestorCitas <<control>> {
+  obtenerCatalogo()
+  asignarCita(datos)
+  buscarCitas(filtros)
+  reprogramarCita(id, recurso, inicio, duracion)
+  cancelarCita(id, motivo)
+}
+
+class Cita <<entity>> {
+  id
+  inicio
+  duracion
+  estado : PROGRAMADA | CANCELADA | REALIZADA
+  motivoCancelacion
+  fin()
+  solapaCon(otra)
+}
+
+class Paciente <<entity>> {
+  dni
+  estado : ACTIVO | BAJA
+}
+
+class TipoPrueba <<entity>> {
+  id
+  nombre
+  duracion
+}
+
+class Recurso <<entity>> {
+  id
+  nombre
+}
+
+PA -- IU_GestionCitas
+IU_GestionCitas --> GestorCitas
+GestorCitas --> Cita
+GestorCitas --> Paciente : comprobar(dni)\n(CU12)
+GestorCitas --> TipoPrueba
+GestorCitas --> Recurso
+Cita "0..*" --> "1" Paciente
+Cita "0..*" --> "1" TipoPrueba
+Cita "0..*" --> "1" Recurso
+@enduml

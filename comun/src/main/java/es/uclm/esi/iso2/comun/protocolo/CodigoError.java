@@ -34,6 +34,14 @@ public enum CodigoError {
     /** El paciente está dado de baja: no se puede modificar ni dar de baja otra vez. */
     PACIENTE_DE_BAJA,
 
+    // --- CU06 ---
+    /** No existe ningún tipo de prueba con ese identificador (RN-03, CA-04). */
+    TIPO_PRUEBA_NO_ENCONTRADO,
+    /** El tipo de prueba existe pero no está activo (RN-03, CA-04). */
+    TIPO_PRUEBA_INACTIVO,
+    /** La solicitud no está en un estado que permita el cambio (DEC-087). */
+    SOLICITUD_NO_MODIFICABLE,
+
     // --- CU13 ---
     /** El inicio de la cita es anterior al momento actual (RN-02). */
     FECHA_PASADA,
@@ -59,8 +67,24 @@ public enum CodigoError {
     SOLICITUD_SIN_CITA,
     /** La solicitud ya tiene una prueba registrada (CA-05). La respuesta indica su id. */
     PRUEBA_YA_EXISTE,
-    /** No existe ninguna prueba con ese identificador. También la define CU09: conservar una sola al integrar. */
+
+    // --- CU09 ---
+    /** No existe la prueba. */
     PRUEBA_NO_ENCONTRADA,
-    /** La prueba es de un paciente que no es del médico (RN-02). También la define CU09: conservar una sola al integrar. */
+    /** La prueba no está realizada (RN-01). */
+    PRUEBA_NO_REALIZADA,
+    /** La prueba no es de un paciente del médico (RN-02). */
     PRUEBA_NO_PERMITIDA,
+    /** Ya hay un informe para esa prueba (RN-03). El detalle del error es su identificador. */
+    INFORME_YA_EXISTE,
+    /** No existe el informe, o no es de un paciente del médico. */
+    INFORME_NO_ENCONTRADO,
+    /** El informe está finalizado y no se puede modificar (RN-05). */
+    INFORME_NO_EDITABLE,
+    /** El formato de la imagen no es JPG ni PNG. */
+    IMAGEN_FORMATO_NO_VALIDO,
+    /** La imagen supera el tamaño máximo (5 MB). */
+    IMAGEN_DEMASIADO_GRANDE,
+    /** La imagen está registrada, pero su fichero no existe. */
+    IMAGEN_NO_DISPONIBLE,
 }

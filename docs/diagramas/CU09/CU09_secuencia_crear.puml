@@ -1,0 +1,30 @@
+@startuml CU09_secuencia_crear
+title CU09 - Creación de informe (flujo 6.1)
+actor Medico as M
+participant FormularioInforme as F <<boundary>>
+participant GestorInformes as G <<control>>
+participant ConsultaPruebas as P <<CU10>>
+participant Informe as I <<entity>>
+
+M -> F : Selecciona la prueba y escribe hallazgos y conclusión
+F -> G : crearInforme(idPrueba, hallazgos, conclusion)
+G -> G : valida hallazgos y conclusión (obligatorios, longitud máxima)
+G -> P : obtener la prueba
+P --> G : datos de la prueba
+G -> G : comprueba que está REALIZADA (RN-01)\ny que es de un paciente del médico (RN-02)
+G -> I : ¿existe ya un informe de la prueba? (RN-03)
+I --> G : no
+G -> I : guardar en estado BORRADOR
+I --> G : informe creado
+G --> F : informe
+F --> M : Informe guardado como borrador
+
+alt dato obligatorio o no válido
+  G --> F : error con el campo (FA-01, FA-02)
+else prueba inexistente, no realizada o de otro médico
+  G --> F : error con el motivo (FA-03)
+else ya existe un informe de la prueba
+  G --> F : error con el identificador del existente (FA-04)
+end
+F --> M : Muestra el error
+@enduml

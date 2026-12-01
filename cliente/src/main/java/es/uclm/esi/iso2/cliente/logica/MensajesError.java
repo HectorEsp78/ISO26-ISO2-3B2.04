@@ -58,6 +58,10 @@ public final class MensajesError {
             case ERROR_INTERNO -> "Se ha producido un error en el servidor. Inténtalo de nuevo más tarde.";
             case SIN_CONEXION -> "No hay conexión con el servidor. Comprueba que está en marcha e inténtalo de nuevo.";
             case RESPUESTA_NO_VALIDA -> "El servidor ha enviado una respuesta no válida. Avisa al administrador del sistema.";
+            // CU06 Solicitar prueba diagnóstica (DEC-084)
+            case TIPO_PRUEBA_NO_ENCONTRADO -> "No existe ese tipo de prueba.";
+            case TIPO_PRUEBA_INACTIVO -> "Ese tipo de prueba no está disponible.";
+            case SOLICITUD_NO_MODIFICABLE -> "La solicitud ya no se puede modificar: no está en un estado que lo permita.";
             // CU13 Gestionar citas médicas (DEC-065)
             case FECHA_PASADA -> "La cita debe empezar después del momento actual.";
             case FUERA_DE_HORARIO -> "La cita debe empezar y terminar de lunes a viernes, entre las 08:00 y las 20:00.";
@@ -73,6 +77,8 @@ public final class MensajesError {
             case PRUEBA_YA_EXISTE -> "Esa solicitud ya tiene una prueba registrada.";
             case PRUEBA_NO_ENCONTRADA -> "No existe esa prueba.";
             case PRUEBA_NO_PERMITIDA -> "Esa prueba es de un paciente que no es tuyo.";
+            // Los códigos de otros casos de uso tienen sus propios mensajes (por ejemplo MensajesErrorInformes).
+            default -> "Se ha producido un error inesperado (" + codigo.name() + ").";
         };
     }
 

@@ -1,9 +1,13 @@
 package es.uclm.esi.iso2.cliente.presentacion;
 
+import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
+import es.uclm.esi.iso2.cliente.servicio.ServicioCitas;
+import es.uclm.esi.iso2.cliente.servicio.ServicioCitasSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPacientes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPacientesSocket;
@@ -22,13 +26,22 @@ import java.io.IOException;
  */
 public class AplicacionCliente extends Application {
 
-    /** Con {@code -Dradiodiagnostico.pantalla=pruebas} se abre la pantalla de CU10 en lugar de la de pacientes. */
+    /**
+     * Con {@code -Dradiodiagnostico.pantalla=citas} se abre la pantalla de CU13 y con
+     * {@code -Dradiodiagnostico.pantalla=pruebas} la de CU10, en lugar de la de pacientes.
+     */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
+    public static final String PANTALLA_CITAS = "citas";
     public static final String PANTALLA_PRUEBAS = "pruebas";
 
     @Override
     public void start(Stage ventana) throws IOException {
-        if (PANTALLA_PRUEBAS.equals(System.getProperty(PROPIEDAD_PANTALLA))) {
+        String pantalla = System.getProperty(PROPIEDAD_PANTALLA);
+        if (PANTALLA_CITAS.equals(pantalla)) {
+            abrirCitas(ventana);
+            return;
+        }
+        if (PANTALLA_PRUEBAS.equals(pantalla)) {
             abrirPruebas(ventana);
             return;
         }
@@ -59,6 +72,33 @@ public class AplicacionCliente extends Application {
             return " · servidor " + socket.host() + ":" + socket.puerto();
         }
         return " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
+    }
+
+    /** Pantalla de CU13, provisional hasta que CU23 ofrezca el menú principal. */
+    private void abrirCitas(Stage ventana) throws IOException {
+        ServicioCitas servicio;
+        try {
+            servicio = FabricaServicioCitas.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        GestorCitasCliente gestor = new GestorCitasCliente(servicio);
+
+        FXMLLoader cargador = new FXMLLoader(getClass().getResource("PantallaBusquedaCitas.fxml"));
+        cargador.setControllerFactory(tipo -> new PantallaBusquedaCitas(gestor));
+        Parent raiz = cargador.load();
+
+        Scene escena = new Scene(raiz, 1020, 600);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        String donde = servicio instanceof ServicioCitasSocket socket
+                ? " · servidor " + socket.host() + ":" + socket.puerto()
+                : " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
+        ventana.setTitle("Radiodiagnóstico · Gestión de citas" + donde);
+        ventana.setMinWidth(900);
+        ventana.setMinHeight(480);
+        ventana.setScene(escena);
+        ventana.show();
     }
 
     /** Pantalla de CU10, provisional hasta que CU23 ofrezca el menú principal. */

@@ -43,13 +43,13 @@
                 <artifactId>comun</artifactId>
                 <version>1.0.0-SNAPSHOT</version>
             </dependency>
-            <!-- Acceso a MySQL desde el servidor (DEC-030 y DEC-069) -->
+            <!-- Acceso a MySQL desde el servidor (DEC-030 y DEC-092) -->
             <dependency>
                 <groupId>com.mysql</groupId>
                 <artifactId>mysql-connector-j</artifactId>
                 <version>9.7.0</version>
             </dependency>
-            <!-- Base de datos en memoria para las pruebas del servidor (DEC-070) -->
+            <!-- Base de datos en memoria para las pruebas del servidor (DEC-093) -->
             <dependency>
                 <groupId>com.h2database</groupId>
                 <artifactId>h2</artifactId>

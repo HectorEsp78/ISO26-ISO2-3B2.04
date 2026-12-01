@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Ejecuta los scripts SQL del classpath ({@code /sql/...}). Lo usan las pruebas para crear el
- * esquema en H2 con el mismo script que se usa en MySQL (DEC-070).
+ * esquema en H2 con el mismo script que se usa en MySQL (DEC-093).
  *
  * <p>Admite comentarios de línea ({@code --}) y sentencias separadas por {@code ;} al final de
  * línea. No admite {@code ;} dentro de un literal al final de una línea.</p>
