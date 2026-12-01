@@ -2248,6 +2248,35 @@ Las pruebas no necesitan instalar ni configurar nada, la CI funciona sin cambios
 
 ---
 
+## DEC-094: Diagramas de análisis por caso de uso (BCE y secuencia)
+
+**Fecha:** 30/11/2026
+
+### Decisión
+
+Cada caso de uso lleva en su fase de análisis:
+
+- Un **diagrama de clases de análisis** con estereotipos de frontera (*boundary*), control (*control*) y entidad (*entity*), que marca como colaboradoras las clases de otros casos de uso.
+- Un **diagrama de secuencia de análisis** por cada flujo relevante (principal y alternativos con comportamiento propio), escritos en PlantUML y guardados en `docs/diagramas/<CUxx>/`.
+
+Las entidades de análisis deben corresponder a clases del módulo `comun` o a las de otro caso de uso; el análisis no crea entidades que otro caso de uso ya tenga. Esta decisión sustituye a la DEC-051 (sin diagramas individuales de análisis) por una indicación posterior de la profesora. La DEC-051 pasará a «Sustituida por la DEC-094» cuando esta se apruebe.
+
+Para los casos de uso ya diseñados, los diagramas se añaden sin cambiar el diseño: son una vista de análisis previa a él. CU09 se entrega primero.
+
+### Alternativas consideradas
+
+Mantener solo los diagramas generales (DEC-051). Se descarta porque la profesora ha pedido el análisis con BCE y secuencia.
+
+### Justificación
+
+Hace visible el reparto de responsabilidades entre frontera, control y entidad antes del diseño y permite revisar que cada caso de uso reutiliza las entidades existentes en lugar de crear otras.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
