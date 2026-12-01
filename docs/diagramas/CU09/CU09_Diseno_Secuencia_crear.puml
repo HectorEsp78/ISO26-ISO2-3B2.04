@@ -1,0 +1,52 @@
+@startuml CU09_Diseno_Secuencia_crear
+title CU09 - Diseño: creación de informe (de la pantalla a la base de datos)
+actor Medico as M
+participant FormularioInforme as F <<presentacion>>
+participant GestorInformesCliente as G <<logica>>
+participant ServicioInformesSocket as S <<servicio>>
+participant ManejadorPeticiones as H <<servidor.red>>
+participant OperacionesInformes as O <<servidor.red>>
+participant InformeService as IS <<servidor>>
+participant IConsultaPruebas as CP <<CU10>>
+participant InformeDAO as D <<servidor>>
+database BD
+
+M -> F : escribe idPrueba, hallazgos y conclusión y pulsa Guardar
+F -> G : crear(idPrueba, hallazgos, conclusion)
+G -> G : ValidadorInforme.validarTextos()
+alt datos no válidos
+  G --> F : ResultadoInformes.error(mensaje, campos)
+else datos válidos
+  G -> S : crear(idPrueba, hallazgos, conclusion)
+  S -> H : CREAR_INFORME;idMedico;idPrueba;hallazgos;conclusion
+  H -> O : atiende la operación registrada
+  O -> IS : crearInforme(idMedico, idPrueba, hallazgos, conclusion)
+  IS -> IS : valida y normaliza los textos
+  IS -> CP : obtenerPrueba(idPrueba)
+  CP --> IS : DatosPrueba
+  IS -> IS : comprueba REALIZADA (RN-01) y del médico (RN-02)
+  IS -> D : buscarPorPrueba(idPrueba)
+  D -> BD : SELECT ... WHERE id_prueba = ?
+  D --> IS : vacío
+  IS -> D : insertar(... BORRADOR ...)
+  D -> BD : INSERT INTO informe
+  BD --> D : id generado
+  D --> IS : Informe
+  IS --> O : Informe
+  O --> H : OK;<informe>
+  H --> S : OK;<informe>
+  S --> G : Informe
+  G --> F : ResultadoInformes.correcto(informe)
+  F --> M : Informe guardado como borrador
+end
+
+alt error de negocio (InformeException)
+  IS --> O : InformeException(codigo, detalle)
+  O --> S : ERROR;codigo[;detalle]
+  S --> G : ExcepcionInformes(codigo)
+  G --> F : ResultadoInformes.error(mensaje de MensajesErrorInformes)
+  F --> M : muestra el error
+else violación del UNIQUE de id_prueba (dos médicos a la vez)
+  D --> IS : InformeException(INFORME_YA_EXISTE, idExistente)
+end
+@enduml

@@ -1,0 +1,47 @@
+@startuml CU09_Diseno_Secuencia_finalizar
+title CU09 - Diseño: finalización de informe
+actor Medico as M
+participant FormularioInforme as F <<presentacion>>
+participant GestorInformesCliente as G <<logica>>
+participant ServicioInformesSocket as S <<servicio>>
+participant OperacionesInformes as O <<servidor.red>>
+participant InformeService as IS <<servidor>>
+participant InformeDAO as D <<servidor>>
+participant INotificador as N <<CU02>>
+database BD
+
+M -> F : pulsa Finalizar
+F -> G : preguntaConfirmacionFinalizar(informe)
+G --> F : texto de confirmación
+F --> M : pide confirmación
+M -> F : confirma
+F -> G : finalizar(informe)
+G -> G : comprueba puedeEditar(informe) (BORRADOR)
+G -> S : finalizar(idInforme)
+S -> O : FINALIZAR_INFORME;idMedico;idInforme
+O -> IS : finalizarInforme(idMedico, idInforme)
+IS -> D : buscarPorId(idInforme)
+D -> BD : SELECT
+D --> IS : Informe (de ese médico)
+IS -> D : finalizarSiBorrador(id, fecha)
+D -> BD : UPDATE informe SET estado = 'FINALIZADO' ...\nWHERE id = ? AND estado = 'BORRADOR'
+BD --> D : filas cambiadas
+D --> IS : true
+IS -> N : avisarInformeDisponible(dni, idInforme)
+N --> IS : (si falla se registra y no se deshace)
+IS --> O : Informe FINALIZADO
+O --> S : OK;<informe>
+S --> G : Informe
+G --> F : ResultadoInformes.correcto(informe)
+F --> M : Informe finalizado
+
+alt el informe no existe o es de otro médico
+  IS --> O : INFORME_NO_ENCONTRADO
+else ya estaba finalizado (o lo finalizaron a la vez: 0 filas cambiadas)
+  IS --> O : INFORME_NO_EDITABLE
+end
+O --> S : ERROR;codigo
+S --> G : ExcepcionInformes
+G --> F : ResultadoInformes.error(mensaje)
+F --> M : muestra el error
+@enduml

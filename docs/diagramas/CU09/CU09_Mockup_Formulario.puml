@@ -1,0 +1,26 @@
+@startsalt CU09_Mockup_Formulario
+{+
+  <b>Informe diagnóstico
+  --
+  {
+    Prueba (id)  | "12            "
+    Paciente     | 12345678Z (solo lectura)
+    Estado       | BORRADOR
+  }
+  Hallazgos
+  {+
+    "                                     "
+    "                                     "
+    "                                     "
+  }
+  Conclusión
+  {+
+    "                                     "
+    "                                     "
+  }
+  --
+  [Guardar] | [Finalizar] | [Ver imágenes] | [Cancelar]
+  .
+  <color:red>Los hallazgos son obligatorios.
+}
+@endsalt
