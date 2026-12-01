@@ -1,0 +1,33 @@
+@startuml CU09_secuencia_finalizar
+title CU09 - Finalización de informe (flujo 6.5)
+actor Medico as M
+participant FormularioInforme as F <<boundary>>
+participant GestorInformes as G <<control>>
+participant Informe as I <<entity>>
+participant Notificador as N <<CU02>>
+
+M -> F : Solicita finalizar un informe BORRADOR
+F --> M : Pide confirmación
+M -> F : Confirma
+F -> G : finalizarInforme(idInforme)
+G -> I : obtener el informe del médico
+I --> G : informe en BORRADOR
+G -> I : pasar a FINALIZADO con fecha, solo si sigue en BORRADOR
+I --> G : finalizado
+G -> N : avisar al paciente de que tiene un informe (RN-06)
+N --> G : aviso solicitado
+G --> F : informe finalizado
+F --> M : Informe finalizado
+
+alt el informe no existe o no es del médico
+  G --> F : INFORME_NO_ENCONTRADO
+else ya estaba FINALIZADO (también si otro médico lo finalizó a la vez)
+  G --> F : INFORME_NO_EDITABLE (FA-07)
+end
+F --> M : Muestra el error
+
+note over G, N
+  Si el aviso falla, el informe queda FINALIZADO
+  igualmente y el fallo se registra (FA-11).
+end note
+@enduml

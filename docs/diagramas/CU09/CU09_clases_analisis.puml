@@ -1,0 +1,77 @@
+@startuml CU09_clases_analisis
+title CU09 Gestionar informes - Diagrama de clases de análisis (BCE)
+left to right direction
+
+package "Frontera" {
+  class PantallaBusquedaInformes <<boundary>>
+  class FormularioInforme <<boundary>>
+  class VisorImagenes <<boundary>>
+}
+
+package "Control" {
+  class GestorInformes <<control>> {
+    +crearInforme(idPrueba, hallazgos, conclusion)
+    +editarInforme(idInforme, hallazgos, conclusion)
+    +finalizarInforme(idInforme)
+    +buscarInformes(filtros)
+    +obtenerInforme(idInforme)
+    +adjuntarImagen(idPrueba, fichero)
+    +listarImagenes(idPrueba)
+    +obtenerImagen(idImagen)
+  }
+}
+
+package "Entidad (comun)" {
+  class Informe <<entity>> {
+    id
+    hallazgos
+    conclusion
+    estado : BORRADOR | FINALIZADO
+    fechaCreacion
+    fechaFinalizacion
+  }
+  class ImagenDiagnostica <<entity>> {
+    id
+    nombre
+    formato : JPG | PNG
+    tamano
+    fechaAlta
+  }
+}
+
+package "Colaboradores de otros casos de uso" {
+  class Prueba <<entity>> {
+    estado : REALIZADA | CANCELADA
+    (CU10)
+  }
+  class Paciente <<entity>> {
+    dni
+    (CU12)
+  }
+  interface ConsultaPruebas <<CU10>>
+  interface Notificador <<CU02>>
+}
+
+interface AlmacenImagenes
+
+note bottom of GestorInformes
+  El médico se identifica con su identificador
+  hasta que exista CU23 (sesión). No es una
+  entidad propia en esta iteración (DEC-072).
+end note
+
+PantallaBusquedaInformes --> GestorInformes
+FormularioInforme --> GestorInformes
+VisorImagenes --> GestorInformes
+
+GestorInformes --> Informe
+GestorInformes --> ImagenDiagnostica
+GestorInformes ..> ConsultaPruebas : consulta la prueba (RN-01, RN-02)
+GestorInformes ..> Notificador : avisa al paciente (RN-06)
+GestorInformes ..> AlmacenImagenes : guarda y lee ficheros
+
+ConsultaPruebas ..> Prueba
+Informe "0..1" -- "1" Prueba : de una
+Prueba "1" -- "*" ImagenDiagnostica : tiene
+Prueba "*" -- "1" Paciente : pertenece a
+@enduml
