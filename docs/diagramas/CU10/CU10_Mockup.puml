@@ -1,0 +1,71 @@
+@startuml CU10_Mockup
+title CU10 Registrar realización de prueba · Mockup de las pantallas
+salt
+{
+  {+
+  <b>Registro de pruebas
+  <i>Médico: medico1
+  ==
+  {/ <b>Solicitudes pendientes | Pruebas registradas }
+  { DNI/NIE | "12345678Z   " | [Buscar] }
+  {#
+   Solicitud | Paciente        | DNI/NIE   | Prueba      | Prioridad  | Cita
+   101       | Ana Pérez Gil   | 12345678Z | Radiografía | URGENTE    | 03/12/2026 09:00
+   102       | Luis Mora Ruiz  | X1234567L | Ecografía   | ORDINARIO  | 03/12/2026 10:00
+  }
+  { [Registrar realización…] | [Cancelar prueba…] }
+  <i>Mensajes de resultado o de error
+  }
+  .
+  {+
+  <b>Pestaña «Pruebas registradas»
+  ==
+  { DNI/NIE | "Todos    " | Solicitud | "     " | Desde | "dd/mm/aaaa" | Hasta | "dd/mm/aaaa" | Estado | ^Todas^ | [Buscar] }
+  ==
+  {#
+   Prueba | Solicitud | DNI/NIE   | Estado    | Realizada el     | Registrada el    | Incidencias
+   7      | 101       | 12345678Z | Realizada | 03/12/2026 09:05 | 03/12/2026 09:30 | 1
+   8      | 102       | X1234567L | Cancelada | .                | 03/12/2026 10:10 | 0
+  }
+  [Ver detalle…]
+  }
+  .
+  {+
+  <b>Diálogo «Registrar realización»
+  ==
+  Ana Pérez Gil · Radiografía
+  Fecha y hora de realización (dd/mm/aaaa hh:mm) | "03/12/2026 09:05"
+  Observaciones (opcional)                        | "                        "
+  Incidencias (opcional)
+  {# Técnica: equipo recalibrado }
+  { ^Tipo^ | "Descripción de la incidencia" | [Añadir incidencia] }
+  <i>Mensaje de error del campo
+  [Cancelar] | [Registrar]
+  }
+  .
+  {+
+  <b>Diálogo «Cancelar prueba»
+  ==
+  Ana Pérez Gil · Radiografía
+  Motivo por el que no se realiza la prueba | "                      "
+  <i>Mensaje de error del campo
+  [Cancelar] | [Cancelar prueba]
+  }
+  .
+  {+
+  <b>Diálogo «Prueba 7» (detalle)
+  ==
+  Solicitud | 101
+  Paciente (DNI/NIE) | 12345678Z
+  Estado | Realizada
+  Realizada el | 03/12/2026 09:05
+  Registrada el | 03/12/2026 09:30
+  Observaciones | Sin novedad
+  Motivo de cancelación | -
+  Incidencias
+  {# 03/12/2026 09:10 · Técnica: equipo recalibrado }
+  { ^Tipo^ | "Nueva incidencia" | [Añadir incidencia] }
+  [Cerrar]
+  }
+}
+@enduml
