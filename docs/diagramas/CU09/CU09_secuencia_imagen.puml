@@ -1,0 +1,48 @@
+@startuml CU09_secuencia_imagen
+title CU09 - Asociación y consulta de imágenes (flujo 6.4)
+actor Medico as M
+participant FormularioInforme as F <<boundary>>
+participant VisorImagenes as V <<boundary>>
+participant GestorInformes as G <<control>>
+participant ConsultaPruebas as P <<CU10>>
+participant AlmacenImagenes as A
+participant ImagenDiagnostica as D <<entity>>
+
+== Subir una imagen ==
+M -> F : Elige el fichero de imagen de una prueba
+F -> G : adjuntarImagen(idPrueba, nombre, formato, contenido)
+G -> G : valida nombre, formato JPG o PNG y tamaño máximo de 5 MB (RN-07)
+G -> P : obtener la prueba y comprobar que es realizada y del médico
+P --> G : prueba válida
+G -> D : registrar la imagen
+D --> G : imagen con su identificador
+G -> A : guardar el contenido
+A --> G : guardado
+G --> F : imagen asociada
+F --> M : Imagen añadida a la prueba
+
+alt formato no válido o demasiado grande
+  G --> F : IMAGEN_FORMATO_NO_VALIDO / IMAGEN_DEMASIADO_GRANDE
+else el almacén falla
+  G -> D : deshacer el registro de la imagen
+  G --> F : error interno
+end
+F --> M : Muestra el error
+
+== Ver las imágenes junto al informe (RN-08) ==
+M -> V : Abre un informe
+V -> G : listarImagenes(idPrueba)
+G --> V : datos de las imágenes
+M -> V : Elige una imagen
+V -> G : obtenerImagen(idImagen)
+G -> A : leer el contenido
+A --> G : contenido
+G --> V : imagen
+V --> M : Muestra la imagen
+
+alt el fichero no existe (FA-09)
+  A --> G : fichero no encontrado
+  G --> V : IMAGEN_NO_DISPONIBLE
+  V --> M : Avisa de que la imagen no está disponible\ny sigue mostrando el informe
+end
+@enduml

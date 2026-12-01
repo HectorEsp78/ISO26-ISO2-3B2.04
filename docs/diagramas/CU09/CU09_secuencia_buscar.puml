@@ -1,0 +1,29 @@
+@startuml CU09_secuencia_buscar
+title CU09 - Búsqueda y consulta de informes (flujo 6.2)
+actor Medico as M
+participant PantallaBusquedaInformes as B <<boundary>>
+participant GestorInformes as G <<control>>
+participant Informe as I <<entity>>
+
+M -> B : Indica filtros (DNI, prueba, fechas, estado) o ninguno
+B -> G : buscarInformes(filtros)
+G -> G : comprueba que el rango de fechas es válido
+G -> I : buscar los informes del médico que cumplen los filtros (RN-02)
+I --> G : informes, del más reciente al más antiguo
+G --> B : lista de informes
+B --> M : Muestra los resultados
+
+M -> B : Elige un informe
+B -> G : obtenerInforme(idInforme)
+G -> I : obtener el informe del médico
+I --> G : informe
+G --> B : informe
+B --> M : Muestra el detalle
+
+alt fechas incorrectas (desde posterior a hasta)
+  G --> B : CAMPO_NO_VALIDO
+else el informe no existe o no es del médico
+  G --> B : INFORME_NO_ENCONTRADO
+end
+B --> M : Muestra el error
+@enduml

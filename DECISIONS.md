@@ -2248,6 +2248,95 @@ Las pruebas no necesitan instalar ni configurar nada, la CI funciona sin cambios
 
 ---
 
+## DEC-094: Diagramas de análisis por caso de uso (BCE y secuencia)
+
+**Fecha:** 30/11/2026
+
+### Decisión
+
+Cada caso de uso lleva en su fase de análisis:
+
+- Un **diagrama de clases de análisis** con estereotipos de frontera (*boundary*), control (*control*) y entidad (*entity*), que marca como colaboradoras las clases de otros casos de uso.
+- Un **diagrama de secuencia de análisis** por cada flujo relevante (principal y alternativos con comportamiento propio), escritos en PlantUML y guardados en `docs/diagramas/<CUxx>/`.
+
+Las entidades de análisis deben corresponder a clases del módulo `comun` o a las de otro caso de uso; el análisis no crea entidades que otro caso de uso ya tenga. Esta decisión sustituye a la DEC-051 (sin diagramas individuales de análisis) por una indicación posterior de la profesora. La DEC-051 pasará a «Sustituida por la DEC-094» cuando esta se apruebe.
+
+Para los casos de uso ya diseñados, los diagramas se añaden sin cambiar el diseño: son una vista de análisis previa a él. CU09 se entrega primero.
+
+### Alternativas consideradas
+
+Mantener solo los diagramas generales (DEC-051). Se descarta porque la profesora ha pedido el análisis con BCE y secuencia.
+
+### Justificación
+
+Hace visible el reparto de responsabilidades entre frontera, control y entidad antes del diseño y permite revisar que cada caso de uso reutiliza las entidades existentes en lugar de crear otras.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-095: Ejecución secuencial por bloques de iteración y control de Pull Requests
+
+**Fecha:** 01/12/2026
+
+### Decisión
+
+El desarrollo e integración del código se ejecutará estrictamente por bloques de iteración en orden secuencial. No se abrirán ni integrarán *Pull Requests* pertenecientes a bloques posteriores mientras permanezcan abiertas incidencias o PR del bloque en curso. Asimismo, se documenta que el desfase respecto a las fechas iniciales del PUD responde al tiempo de adaptación inicial de la arquitectura y al ajuste en el reparto individual de casos de uso (DEC-049).
+
+### Justificación
+
+Evita que modificaciones concurrentes sobre clases compartidas invaliden las pruebas de *Pull Requests* pendientes de revisión y asegura que cada incremento funcional se cierre de forma estable antes de pasar al siguiente.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-096: Reparto cruzado por parejas para pruebas del Bloque 1 y uso de skill común
+
+**Fecha:** 01/12/2026
+
+### Decisión
+
+Para el primer bloque de iteraciones, las pruebas unitarias se realizarán de forma cruzada mediante las siguientes parejas:
+
+- **Héctor Espinosa Navarro ↔ Álvaro Braojos Martín**
+- **Alberto Calvo de Mora Riballo ↔ Pablo Pardo Sánchez**
+- **Carla Dacuña Fernández ↔ Óscar Carrasco Ramírez**
+
+Para el diseño de los casos de prueba se empleará una *skill* común de asistencia por IA que genera previamente los valores de entrada y escenarios de equivalencia para su validación antes de implementar los tests.
+
+### Justificación
+
+Garantiza que ningún integrante pruebe su propio código, mejora la cobertura y detección de fallos y estandariza la estructura de las pruebas en todo el proyecto.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-097: Publicación de la primera *release* y gestión del versionado
+
+**Fecha:** 01/12/2026
+
+### Decisión
+
+Una vez completadas las implementaciones y pruebas cruzadas del Bloque 1, se integrará el resultado en `main` mediante la creación de la primera *release* oficial, retirando el sufijo `-SNAPSHOT` del proyecto Maven e incrementando el número de versión conforme se añadan nuevos bloques funcionales.
+
+### Justificación
+
+Cumple con los criterios de gestión de configuración y entregas incrementales establecidos en la asignatura, asegurando que la rama `main` contenga siempre una versión estable y verificada.
+
+### Estado
+
+✅ Aprobada
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -2268,3 +2357,5 @@ Las pruebas no necesitan instalar ni configurar nada, la CI funciona sin cambios
 | 26/11/2026 | Incorporadas las decisiones DEC-091 a DEC-093 derivadas del diseño del servidor de CU12 (estructura e IPacienteService, acceso a MySQL y pruebas con H2), pendientes de aprobación. |
 | 27/11/2026 | Incorporadas las decisiones DEC-081 a DEC-087 derivadas del diseño de CU06 (modelo de la solicitud, catálogo con requisitos, interfaz del servicio, protocolo, tablas, cliente y ciclo de vida), pendientes de aprobación. |
 | 27/11/2026 | Incorporadas las decisiones DEC-088 a DEC-090 (enlace de la cita con la solicitud, liberación al cancelar la cita y adaptador de CU10), pendientes de aprobación. |
+| 30/11/2026 | Incorporada la decisión DEC-094 (diagramas de análisis BCE y secuencia en PlantUML por caso de uso). |
+| 01/12/2026 | Aprobada la decisión DEC-094 (sustituyendo a DEC-051) e incorporadas las decisiones DEC-095 a DEC-097 derivadas de la séptima reunión de seguimiento (orden secuencial de bloques/PR, reparto cruzado de pruebas y versionado de la primera *release*). |

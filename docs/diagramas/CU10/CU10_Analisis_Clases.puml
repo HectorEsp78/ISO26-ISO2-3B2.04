@@ -1,0 +1,73 @@
+@startuml CU10_Analisis_Clases
+title CU10 Registrar realización de prueba · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+actor "Médico" as M
+
+class IU_RegistroPruebas <<boundary>> {
+  mostrarSolicitudesPendientes()
+  mostrarFormularioRealizacion()
+  mostrarFormularioCancelacion()
+  mostrarPruebas()
+  mostrarDetalle()
+  mostrarError(mensaje)
+}
+
+class GestorPruebas <<control>> {
+  listarSolicitudesPendientes(dni)
+  registrarRealizacion(idSolicitud, fechaHora, observaciones, incidencias)
+  registrarCancelacion(idSolicitud, motivo)
+  anadirIncidencia(idPrueba, tipo, descripcion)
+  buscarPruebas(filtros)
+  consultarPrueba(idPrueba)
+}
+
+class Prueba <<entity>> {
+  id
+  estado : REALIZADA | CANCELADA
+  fechaHoraRealizacion
+  observaciones
+  motivoCancelacion
+  fechaRegistro
+}
+
+class Incidencia <<entity>> {
+  id
+  tipo : TECNICA | PACIENTE | MATERIAL | OTRA
+  descripcion
+  fechaHora
+}
+
+class Solicitud <<entity>> {
+  id
+  prioridad
+  estado : CITADA | REALIZADA | CANCELADA
+  medicoSolicitante
+}
+
+class Cita <<entity>> {
+  id
+  inicio
+  estado : PROGRAMADA | REALIZADA | CANCELADA
+}
+
+class Paciente <<entity>> {
+  dni
+  nombre
+}
+
+M -- IU_RegistroPruebas
+IU_RegistroPruebas --> GestorPruebas
+GestorPruebas --> Prueba
+GestorPruebas --> Incidencia
+GestorPruebas --> Solicitud : consultar y cambiar estado\n(CU06)
+GestorPruebas --> Cita : comprobar y cambiar estado\n(CU13)
+Prueba "0..1" --> "1" Solicitud : de
+Prueba "1" *-- "0..*" Incidencia
+Solicitud "0..1" --> "1" Cita
+Solicitud "0..*" --> "1" Paciente
+@enduml

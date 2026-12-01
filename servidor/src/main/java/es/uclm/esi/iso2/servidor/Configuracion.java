@@ -20,6 +20,9 @@ public final class Configuracion {
     public static final String BD_URL = "radiodiagnostico.bd.url";
     public static final String BD_USUARIO = "radiodiagnostico.bd.usuario";
     public static final String BD_CONTRASENA = "radiodiagnostico.bd.contrasena";
+    /** Carpeta donde se guardan los ficheros de las imágenes diagnósticas (DEC-071). */
+    public static final String IMAGENES = "radiodiagnostico.imagenes";
+    public static final String IMAGENES_POR_DEFECTO = "imagenes";
 
     private final UnaryOperator<String> propiedadesSistema;
     private final UnaryOperator<String> entorno;

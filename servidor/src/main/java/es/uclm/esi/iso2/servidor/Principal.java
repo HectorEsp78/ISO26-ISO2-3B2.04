@@ -17,7 +17,8 @@ public final class Principal {
                 configuracion.valor(Configuracion.BD_USUARIO),
                 configuracion.valor(Configuracion.BD_CONTRASENA));
 
-        Servidor servidor = Servidor.crear(configuracion.puerto(), conexiones);
+        Servidor servidor = Servidor.crear(configuracion.puerto(), conexiones,
+                java.nio.file.Path.of(configuracion.valor(Configuracion.IMAGENES)));
         servidor.arrancar();
         System.out.println("Servidor de radiodiagnóstico escuchando en el puerto " + servidor.puerto()
                 + " (base de datos " + configuracion.valor(Configuracion.BD_URL) + ")");
