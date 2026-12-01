@@ -1,0 +1,135 @@
+@startuml analisis_secuencia_CU01
+skinparam style strictuml
+skinparam shadowing false
+autonumber
+hide footbox
+
+title Diagrama de Secuencia de Análisis - CU01: Gestionar citas del paciente
+
+actor "Paciente" as P
+boundary "PantallaMisCitas" as PM <<boundary>>
+boundary "FormularioCambioCita" as FC <<boundary>>
+control "GestorCitasPaciente" as G <<control>>
+entity "Paciente\n(CU12)" as EP <<entity>>
+entity "Cita" as C <<entity>>
+entity "SolicitudCambioCita" as SC <<entity>>
+entity "AgendaMedica\n(CU13)" as AG <<entity>>
+
+== Flujo Principal: Consulta de citas programadas ==
+P -> PM : Acceder a «Mis Citas»
+activate PM
+PM -> G : consultarCitasPaciente(dniPaciente)
+activate G
+G -> EP : comprobarActivo(dniPaciente)
+activate EP
+EP --> G : ACTIVO
+deactivate EP
+G -> C : buscarPorPacienteOrdenadas(dniPaciente)
+activate C
+C --> G : listaCitas
+deactivate C
+
+alt listaCitas no vacía
+  G --> PM : listaCitas
+  PM --> P : Mostrar tabla de citas (código, fecha, hora, especialidad, facultativo, estado)
+else Sin citas registradas (FE-01)
+  G --> PM : lista vacía
+  PM --> P : Mostrar «No tiene citas programadas actualmente»
+end
+deactivate G
+
+== FA-01: Confirmar una cita ==
+P -> PM : Seleccionar cita PENDIENTE y pulsar «Confirmar cita»
+PM -> G : confirmarCita(idCita, dniPaciente)
+activate G
+G -> C : obtener(idCita)
+activate C
+C --> G : cita
+deactivate C
+G -> G : Validar titularidad (RN-01), fecha futura (RN-03) y estado PENDIENTE (RN-02)
+
+alt Validación correcta
+  G -> C : confirmar() [estado = CONFIRMADA]
+  activate C
+  C --> G : citaConfirmada
+  deactivate C
+  G --> PM : Confirmación de éxito
+  PM --> P : Mostrar mensaje de confirmación y refrescar tabla
+else Cita cancelada, finalizada, pasada o no autorizada (FE-02)
+  G --> PM : Error de validación
+  PM --> P : Mostrar «No es posible realizar acciones sobre una cita cancelada o pasada»
+end
+deactivate G
+
+== FA-02: Solicitar un cambio de fecha u hora ==
+P -> PM : Seleccionar cita activa y pulsar «Solicitar cambio»
+PM -> FC : mostrarFormulario(cita)
+activate FC
+P -> FC : Introducir nuevaFecha, nuevaHora y motivo (opcional) y enviar
+FC -> FC : Validar formato y obligatoriedad de fecha y hora
+FC -> G : solicitarCambioCita(idCita, dniPaciente, nuevaFechaHora, motivo)
+activate G
+G -> C : obtener(idCita)
+activate C
+C --> G : cita
+deactivate C
+G -> G : Validar titularidad (RN-01), cita activa y futura (RN-02, RN-03)
+G -> AG : verificarHorarioYDisponibilidad(especialidad, facultativo, nuevaFechaHora)
+activate AG
+AG --> G : disponibilidad
+deactivate AG
+
+alt Datos válidos y hay disponibilidad
+  G -> SC : crear(idCita, nuevaFechaHora, motivo)
+  activate SC
+  SC --> G : solicitudRegistrada
+  deactivate SC
+  G -> C : marcarCambioSolicitado() [estado = CAMBIO_SOLICITADO]
+  activate C
+  C --> G : citaActualizada
+  deactivate C
+  G --> FC : Solicitud registrada
+  FC --> PM : Cerrar formulario y refrescar tabla
+  PM --> P : Informar solicitud registrada y actualizar listado
+else Datos inválidos o sin disponibilidad (FE-03) / Cita no modificable (FE-02)
+  G --> FC : Motivo concreto del rechazo
+  FC --> P : Mostrar error para corregir formulario
+end
+deactivate G
+deactivate FC
+
+== FA-03: Cancelar una cita ==
+P -> PM : Seleccionar cita activa y pulsar «Cancelar cita»
+PM --> P : Mostrar diálogo modal de confirmación explícita
+alt Paciente confirma cancelación
+  P -> PM : Confirmar cancelación
+  PM -> G : cancelarCita(idCita, dniPaciente)
+  activate G
+  G -> C : obtener(idCita)
+  activate C
+  C --> G : cita
+  deactivate C
+  G -> G : Validar titularidad (RN-01), cita activa y no vencida (RN-02, RN-03)
+  alt Cita cancelable
+    G -> C : cancelar() [estado = CANCELADA]
+    activate C
+    C --> G : citaCancelada
+    deactivate C
+    G -> AG : liberarHueco(cita)
+    activate AG
+    AG --> G : hueco liberado
+    deactivate AG
+    G --> PM : Confirmación de anulación
+    PM --> P : Mostrar confirmación y actualizar estado en pantalla
+  else Cita cancelada, finalizada o pasada (FE-02)
+    G --> PM : Error de validación
+    PM --> P : Mostrar «No es posible realizar acciones sobre una cita cancelada o pasada»
+  end
+  deactivate G
+else Paciente pulsa cancelar en el diálogo
+  P -> PM : Abortar cancelación
+  PM --> P : Volver al listado sin cambios
+end
+
+deactivate PM
+@enduml
