@@ -1,0 +1,22 @@
+@startsalt CU09_Mockup_Busqueda
+{+
+  <b>Informes diagnósticos
+  --
+  {
+    DNI del paciente | "12345678Z   "
+    Prueba (id)      | "            "
+    Desde            | "01/11/2026  "
+    Hasta            | "30/11/2026  "
+    Estado           | ^Todos^Borrador^Finalizado^
+  }
+  [Buscar] | [Limpiar] | [Nuevo informe]
+  --
+  {#
+    Id | Prueba | Paciente | Estado | Creado
+    7  | 12     | 12345678Z | BORRADOR | 26/11/2026
+    6  | 9      | X1234567L | FINALIZADO | 25/11/2026
+  }
+  .
+  Se han encontrado 2 informes.
+}
+@endsalt

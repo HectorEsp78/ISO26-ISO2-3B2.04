@@ -1,0 +1,21 @@
+@startsalt CU09_Mockup_Visor
+{+
+  <b>Imágenes de la prueba 12
+  --
+  {
+    {+
+      ^torax_frontal.png^torax_lateral.jpg^
+      [Añadir imagen...]
+    } | {+
+      .
+      .
+      <i>  Vista de la imagen seleccionada  
+      .
+      .
+    }
+  }
+  --
+  <color:red>La imagen «torax_lateral.jpg» no está disponible.
+  [Cerrar]
+}
+@endsalt
