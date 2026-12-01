@@ -12,7 +12,14 @@ import es.uclm.esi.iso2.servidor.persistencia.FabricaConexiones;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
+import es.uclm.esi.iso2.servidor.red.OperacionesSolicitudes;
 import es.uclm.esi.iso2.servidor.red.ServidorSockets;
+import es.uclm.esi.iso2.servidor.solicitudes.CatalogoPruebas;
+import es.uclm.esi.iso2.servidor.solicitudes.CatalogoPruebasDAO;
+import es.uclm.esi.iso2.servidor.solicitudes.ICatalogoPruebas;
+import es.uclm.esi.iso2.servidor.solicitudes.ISolicitudService;
+import es.uclm.esi.iso2.servidor.solicitudes.SolicitudDAO;
+import es.uclm.esi.iso2.servidor.solicitudes.SolicitudService;
 
 import java.io.IOException;
 import java.sql.Connection;
@@ -26,10 +33,12 @@ public final class Servidor implements AutoCloseable {
 
     private final ServidorSockets sockets;
     private final IPacienteService pacientes;
+    private final ISolicitudService solicitudes;
 
-    private Servidor(ServidorSockets sockets, IPacienteService pacientes) {
+    private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes) {
         this.sockets = sockets;
         this.pacientes = pacientes;
+        this.solicitudes = solicitudes;
     }
 
     /**
@@ -50,12 +59,18 @@ public final class Servidor implements AutoCloseable {
         ICitaService citas = new CitaService(new CitaDAO(conexiones), comprobacion);
         // Al dar de baja a un paciente se cancelan sus citas pendientes (DEC-048).
         IPacienteService pacientes = new PacienteService(pacienteDao, citas::cancelarCitasPendientes);
+        // CU06 usa el catálogo de tipos de prueba y el servicio de pacientes de CU12 (DEC-082 y
+        // DEC-083). El catálogo es independiente de CitaService para no crear un ciclo (DEC-090).
+        ICatalogoPruebas catalogo = new CatalogoPruebas(new CatalogoPruebasDAO(conexiones));
+        ISolicitudService solicitudes = new SolicitudService(
+                new SolicitudDAO(conexiones), pacientes, catalogo);
 
         ManejadorPeticiones manejador = new ManejadorPeticiones();
         OperacionesPacientes.registrar(manejador, pacientes);
         OperacionesCitas.registrar(manejador, citas);
+        OperacionesSolicitudes.registrar(manejador, solicitudes, catalogo);
 
-        return new Servidor(new ServidorSockets(puerto, manejador), pacientes);
+        return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes);
     }
 
     public void arrancar() {
@@ -69,6 +84,11 @@ public final class Servidor implements AutoCloseable {
     /** Servicio de pacientes, para los casos de uso que lo necesiten en el servidor (CU13). */
     public IPacienteService pacientes() {
         return pacientes;
+    }
+
+    /** Servicio de solicitudes, para los casos de uso que lo necesiten en el servidor (CU06). */
+    public ISolicitudService solicitudes() {
+        return solicitudes;
     }
 
     @Override

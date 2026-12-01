@@ -23,13 +23,14 @@ VALUES
 -- CU13 Gestionar citas médicas: catálogo de ejemplo (DEC-047).
 -- Valores inventados para desarrollo, no son un catálogo clínico real.
 -- ---------------------------------------------------------------------
-INSERT IGNORE INTO tipo_prueba (id, nombre, duracion_minutos)
+INSERT IGNORE INTO tipo_prueba
+    (id, nombre, duracion_minutos, preparacion, requiere_contraste, requiere_consentimiento, activo)
 VALUES
-    (1, 'Radiografía de tórax', 15),
-    (2, 'Ecografía abdominal', 30),
-    (3, 'Mamografía', 20),
-    (4, 'TAC craneal', 30),
-    (5, 'Resonancia magnética de rodilla', 45);
+    (1, 'Radiografía de tórax', 15, 'No requiere preparación', FALSE, FALSE, TRUE),
+    (2, 'Ecografía abdominal', 30, 'Ayuno de 6 horas', FALSE, FALSE, TRUE),
+    (3, 'Mamografía', 20, 'No usar desodorante el día de la prueba', FALSE, FALSE, TRUE),
+    (4, 'TAC craneal', 30, 'Retirar objetos metálicos', TRUE, TRUE, TRUE),
+    (5, 'Resonancia magnética de rodilla', 45, 'Retirar objetos metálicos', FALSE, TRUE, TRUE);
 
 INSERT IGNORE INTO recurso (id, nombre)
 VALUES
