@@ -54,6 +54,19 @@ public final class MensajesPruebas {
             case CAMPO_NO_VALIDO -> etiqueta.isEmpty()
                     ? "Hay un campo con un formato no válido."
                     : "El campo «" + etiqueta + "» no es válido: debe ser " + formatoEsperado(campo) + ".";
+            default -> mensaje(codigo);
+        };
+    }
+
+    /**
+     * Mensaje de un código de error en la pantalla de pruebas. {@code PRUEBA_NO_ENCONTRADA} y
+     * {@code PRUEBA_NO_PERMITIDA} las comparte CU09, que las deja con el mensaje genérico en
+     * {@link MensajesError}; aquí tienen el texto propio de CU10.
+     */
+    public static String mensaje(CodigoError codigo) {
+        return switch (codigo) {
+            case PRUEBA_NO_ENCONTRADA -> "No existe esa prueba.";
+            case PRUEBA_NO_PERMITIDA -> "Esa prueba es de un paciente que no es tuyo.";
             default -> MensajesError.mensaje(codigo, null);
         };
     }

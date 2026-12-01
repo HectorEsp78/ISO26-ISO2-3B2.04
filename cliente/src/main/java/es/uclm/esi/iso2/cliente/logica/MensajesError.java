@@ -75,8 +75,6 @@ public final class MensajesError {
             case SOLICITUD_NO_PERMITIDA -> "Esa solicitud es de un paciente que no es tuyo.";
             case SOLICITUD_SIN_CITA -> "La solicitud no tiene una cita programada, así que no se puede registrar su prueba.";
             case PRUEBA_YA_EXISTE -> "Esa solicitud ya tiene una prueba registrada.";
-            case PRUEBA_NO_ENCONTRADA -> "No existe esa prueba.";
-            case PRUEBA_NO_PERMITIDA -> "Esa prueba es de un paciente que no es tuyo.";
             // Los códigos de otros casos de uso tienen sus propios mensajes (por ejemplo MensajesErrorInformes).
             default -> "Se ha producido un error inesperado (" + codigo.name() + ").";
         };

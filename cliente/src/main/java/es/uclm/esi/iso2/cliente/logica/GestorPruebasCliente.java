@@ -155,7 +155,7 @@ public class GestorPruebasCliente {
             T resultado = operacion.get();
             return ResultadoPruebas.correcto(resultado, mensajeExito.apply(resultado));
         } catch (ExcepcionServicioPruebas e) {
-            String mensaje = MensajesError.mensaje(e.codigo(), null);
+            String mensaje = MensajesPruebas.mensaje(e.codigo());
             if (e.codigo() == CodigoError.SIN_CONEXION) {
                 return ResultadoPruebas.sinConexion(mensaje);
             }
