@@ -103,3 +103,41 @@ CREATE TABLE IF NOT EXISTS incidencia (
     CONSTRAINT ck_incidencia_tipo CHECK (tipo IN ('TECNICA', 'PACIENTE', 'MATERIAL', 'OTRA')),
     INDEX idx_incidencia_prueba (id_prueba)
 );
+
+-- ---------------------------------------------------------------------
+-- CU09 Gestionar informes (DEC-072)
+-- id_prueba no lleva clave ajena para no atar el esquema de CU09 al de CU10: el servidor
+-- comprueba que la prueba existe y es del médico antes de guardar (DEC-069).
+-- El UNIQUE sobre id_prueba garantiza un único informe por prueba aunque dos médicos lo creen a la vez.
+-- Los ficheros de las imágenes no están en la base de datos, sino en la carpeta indicada por
+-- radiodiagnostico.imagenes (DEC-071).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS informe (
+    id                 BIGINT        NOT NULL AUTO_INCREMENT,
+    id_prueba          BIGINT        NOT NULL,
+    dni_paciente       CHAR(9)       NOT NULL,
+    id_medico          VARCHAR(20)   NOT NULL,
+    hallazgos          VARCHAR(4000) NOT NULL,
+    conclusion         VARCHAR(1000) NOT NULL,
+    estado             VARCHAR(10)   NOT NULL DEFAULT 'BORRADOR',
+    fecha_creacion     DATETIME      NOT NULL,
+    fecha_finalizacion DATETIME      NULL,
+    CONSTRAINT pk_informe PRIMARY KEY (id),
+    CONSTRAINT uk_informe_prueba UNIQUE (id_prueba),
+    CONSTRAINT ck_informe_estado CHECK (estado IN ('BORRADOR', 'FINALIZADO')),
+    INDEX idx_informe_paciente (dni_paciente),
+    INDEX idx_informe_medico (id_medico)
+);
+
+CREATE TABLE IF NOT EXISTS imagen (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    id_prueba      BIGINT       NOT NULL,
+    nombre_fichero VARCHAR(100) NOT NULL,
+    formato        VARCHAR(3)   NOT NULL,
+    tamano         INT          NOT NULL,
+    fecha_alta     DATETIME     NOT NULL,
+    CONSTRAINT pk_imagen PRIMARY KEY (id),
+    CONSTRAINT ck_imagen_formato CHECK (formato IN ('JPG', 'PNG')),
+    CONSTRAINT ck_imagen_tamano CHECK (tamano > 0),
+    INDEX idx_imagen_prueba (id_prueba)
+);

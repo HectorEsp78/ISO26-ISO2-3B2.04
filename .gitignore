@@ -38,3 +38,6 @@ target/
 
 # Preparación de reuniones (documentos de trabajo locales, no se versionan)
 docs/reuniones/
+
+# Imágenes diagnósticas guardadas por el servidor (CU09, DEC-071)
+imagenes/
