@@ -1,0 +1,24 @@
+@startuml CU09_secuencia_editar
+title CU09 - Edición de informe en borrador (flujo 6.3)
+actor Medico as M
+participant FormularioInforme as F <<boundary>>
+participant GestorInformes as G <<control>>
+participant Informe as I <<entity>>
+
+M -> F : Abre un informe y modifica hallazgos o conclusión
+F -> G : editarInforme(idInforme, hallazgos, conclusion)
+G -> G : valida hallazgos y conclusión
+G -> I : obtener el informe del médico
+I --> G : informe
+G -> I : cambiar los textos solo si sigue en BORRADOR (RN-05)
+I --> G : cambiado
+G --> F : informe actualizado
+F --> M : Cambios guardados
+
+alt el informe no existe o no es del médico
+  G --> F : INFORME_NO_ENCONTRADO
+else el informe ya está FINALIZADO
+  G --> F : INFORME_NO_EDITABLE (CA-06)
+end
+F --> M : Muestra el error
+@enduml
