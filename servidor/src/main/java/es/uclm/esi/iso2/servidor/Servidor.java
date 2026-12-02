@@ -23,7 +23,14 @@ import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
+import es.uclm.esi.iso2.servidor.red.OperacionesSolicitudes;
 import es.uclm.esi.iso2.servidor.red.ServidorSockets;
+import es.uclm.esi.iso2.servidor.solicitudes.CatalogoPruebas;
+import es.uclm.esi.iso2.servidor.solicitudes.CatalogoPruebasDAO;
+import es.uclm.esi.iso2.servidor.solicitudes.ICatalogoPruebas;
+import es.uclm.esi.iso2.servidor.solicitudes.ISolicitudService;
+import es.uclm.esi.iso2.servidor.solicitudes.SolicitudDAO;
+import es.uclm.esi.iso2.servidor.solicitudes.SolicitudService;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -39,11 +46,14 @@ public final class Servidor implements AutoCloseable {
 
     private final ServidorSockets sockets;
     private final IPacienteService pacientes;
+    private final ISolicitudService solicitudes;
     private final IConsultaPruebas consultaPruebas;
 
-    private Servidor(ServidorSockets sockets, IPacienteService pacientes, IConsultaPruebas consultaPruebas) {
+    private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes,
+            IConsultaPruebas consultaPruebas) {
         this.sockets = sockets;
         this.pacientes = pacientes;
+        this.solicitudes = solicitudes;
         this.consultaPruebas = consultaPruebas;
     }
 
@@ -74,12 +84,18 @@ public final class Servidor implements AutoCloseable {
         ICitaService citas = new CitaService(new CitaDAO(conexiones), comprobacion);
         // Al dar de baja a un paciente se cancelan sus citas pendientes (DEC-048).
         IPacienteService pacientes = new PacienteService(pacienteDao, citas::cancelarCitasPendientes);
+        // CU06 usa el catálogo de tipos de prueba y el servicio de pacientes de CU12 (DEC-082 y
+        // DEC-083). El catálogo es independiente de CitaService para no crear un ciclo (DEC-090).
+        ICatalogoPruebas catalogo = new CatalogoPruebas(new CatalogoPruebasDAO(conexiones));
+        ISolicitudService solicitudes = new SolicitudService(
+                new SolicitudDAO(conexiones), pacientes, catalogo);
 
         ManejadorPeticiones manejador = new ManejadorPeticiones();
         OperacionesPacientes.registrar(manejador, pacientes);
         OperacionesCitas.registrar(manejador, citas);
+        OperacionesSolicitudes.registrar(manejador, solicitudes, catalogo);
 
-        // CU10. Mientras CU06 no exista no hay solicitudes (SIN_CU06): cuando exista, se pasa aquí su adaptador.
+        // CU10. Mientras CU06 no exponga su adaptador de solicitudes se usa SIN_CU06.
         PruebaService pruebas = new PruebaService(new PruebaDAO(conexiones), citas, SolicitudesDePrueba.SIN_CU06,
                 pacientes, Clock.systemDefaultZone());
         OperacionesPruebas.registrar(manejador, pruebas);
@@ -89,7 +105,7 @@ public final class Servidor implements AutoCloseable {
                 new AlmacenImagenesEnDisco(directorioImagenes));
         OperacionesInformes.registrar(manejador, informes);
 
-        return new Servidor(new ServidorSockets(puerto, manejador), pacientes, pruebas);
+        return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas);
     }
 
     public void arrancar() {
@@ -103,6 +119,11 @@ public final class Servidor implements AutoCloseable {
     /** Servicio de pacientes, para los casos de uso que lo necesiten en el servidor (CU13). */
     public IPacienteService pacientes() {
         return pacientes;
+    }
+
+    /** Servicio de solicitudes, para los casos de uso que lo necesiten en el servidor (CU06). */
+    public ISolicitudService solicitudes() {
+        return solicitudes;
     }
 
     /** Consulta de pruebas de solo lectura, para CU09 (DEC-075). */

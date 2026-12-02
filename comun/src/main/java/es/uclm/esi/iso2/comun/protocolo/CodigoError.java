@@ -39,6 +39,8 @@ public enum CodigoError {
     TIPO_PRUEBA_NO_ENCONTRADO,
     /** El tipo de prueba existe pero no está activo (RN-03, CA-04). */
     TIPO_PRUEBA_INACTIVO,
+    /** No existe ninguna solicitud con ese identificador (DEC-084). */
+    SOLICITUD_NO_ENCONTRADA,
     /** La solicitud no está en un estado que permita el cambio (DEC-087). */
     SOLICITUD_NO_MODIFICABLE,
 
@@ -59,8 +61,6 @@ public enum CodigoError {
     // --- CU10 ---
     /** La fecha de realización de la prueba es posterior al momento actual (CA-09). */
     FECHA_FUTURA,
-    /** No existe ninguna solicitud con ese identificador. */
-    SOLICITUD_NO_ENCONTRADA,
     /** La solicitud es de un paciente que no es del médico (RN-02, CA-04). */
     SOLICITUD_NO_PERMITIDA,
     /** La solicitud no tiene una cita PROGRAMADA (CA-03). */
