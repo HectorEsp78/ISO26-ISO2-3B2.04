@@ -20,6 +20,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /** Pruebas de {@link InformeDAO} con H2 (DEC-072). */
@@ -133,5 +135,32 @@ class InformeDAOTest {
 
     private static List<Long> ids(List<Informe> informes) {
         return informes.stream().map(Informe::id).toList();
+    }
+
+    @Nested
+    @DisplayName("CU09 — Casos de prueba Each Use en persistencia (InformeDAO)")
+    class CasosEachUseCu09 {
+
+        @Test
+        @DisplayName("CP-CU09-15: Búsqueda por día completo inclusivo desde==hasta y estado FINALIZADO (AVL-V12, CEV-22)")
+        void cpCu0915BusquedaDiaCompletoInclusivo() {
+            Informe inf = dao.insertar(1, "12345678Z", "MEDICO1", "h", "c", T2);
+            dao.finalizarSiBorrador(inf.id(), T2);
+            LocalDate dia = T2.toLocalDate();
+
+            assertEquals(List.of(inf.id()), ids(dao.buscar("MEDICO1", null, null, dia, dia, EstadoInforme.FINALIZADO)));
+            assertTrue(dao.buscar("MEDICO1", null, null, dia.plusDays(1), null, null).isEmpty());
+        }
+
+        @Test
+        @DisplayName("CP-CU09-39: Restricción UNIQUE sobre id_prueba devuelve INFORME_YA_EXISTE con id existente (CEI-12, RN-03)")
+        void cpCu0939UnicidadEnBaseDeDatos() {
+            Informe primero = dao.insertar(10, "12345678Z", "MEDICO1", "h1", "c1", T1);
+            InformeException ex = assertThrows(InformeException.class,
+                    () -> dao.insertar(10, "12345678Z", "MEDICO2", "h2", "c2", T2));
+
+            assertEquals(CodigoError.INFORME_YA_EXISTE, ex.codigo());
+            assertEquals(String.valueOf(primero.id()), ex.detalle());
+        }
     }
 }

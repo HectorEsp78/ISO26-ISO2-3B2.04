@@ -27,6 +27,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /** Prueba el servicio por sockets contra un servidor falso que responde una línea fija. */
@@ -182,5 +184,37 @@ class ServicioInformesSocketTest {
         ServicioInformesSocket servicio = new ServicioInformesSocket("localhost", puertoLibre, "MED1");
         ExcepcionInformes e = assertThrows(ExcepcionInformes.class, () -> servicio.obtener(1));
         assertEquals(CodigoError.SIN_CONEXION, e.codigo());
+    }
+
+    @Nested
+    @DisplayName("CU09 — Casos de prueba Each Use en transporte TCP (ServicioInformesSocket)")
+    class CasosEachUseCu09 {
+
+        @Test
+        @DisplayName("CP-CU09-19: Envío y recepción correcta de imagen con contenido Base64 por socket (CEV-27, CEV-28)")
+        void cpCu0919ComunicacionPorSocket() throws Exception {
+            byte[] bytes = {1, 2, 3, 4};
+            ServicioInformesSocket servicio = servicioQueResponde(ProtocoloInformes.respuestaOk(IMAGEN, bytes));
+            ImagenConContenido leida = servicio.obtenerImagen(2);
+            assertEquals(IMAGEN, leida.imagen());
+            assertArrayEquals(bytes, leida.contenido());
+            assertEquals("OBTENER_IMAGEN;MED1;2", peticion());
+        }
+
+        @Test
+        @DisplayName("CP-CU09-58: Respuesta mal formada del servidor produce RESPUESTA_NO_VALIDA (CEI-25)")
+        void cpCu0958RespuestaMalFormada() throws Exception {
+            ServicioInformesSocket servicio = servicioQueResponde("OK;1;2");
+            ExcepcionInformes e = assertThrows(ExcepcionInformes.class, () -> servicio.obtener(1));
+            assertEquals(CodigoError.RESPUESTA_NO_VALIDA, e.codigo());
+        }
+
+        @Test
+        @DisplayName("CP-CU09-60: Servidor que cierra sin responder produce SIN_CONEXION (CEI-26, FA-12)")
+        void cpCu0960ServidorCierraSinResponder() throws Exception {
+            ServicioInformesSocket servicio = servicioQueResponde(null);
+            ExcepcionInformes e = assertThrows(ExcepcionInformes.class, () -> servicio.obtener(1));
+            assertEquals(CodigoError.SIN_CONEXION, e.codigo());
+        }
     }
 }

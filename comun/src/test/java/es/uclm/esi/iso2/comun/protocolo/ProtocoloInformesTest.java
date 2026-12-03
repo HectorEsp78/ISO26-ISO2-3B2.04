@@ -14,6 +14,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /** Formato de las peticiones y respuestas de CU09 (DEC-070). */
@@ -141,5 +143,52 @@ class ProtocoloInformesTest {
         Respuesta r = Respuesta.leer(Protocolo.respuestaErrorConDetalle(CodigoError.INFORME_YA_EXISTE, "12"));
         assertEquals(CodigoError.INFORME_YA_EXISTE, r.codigo());
         assertEquals("12", r.detalle());
+    }
+
+    @Nested
+    @DisplayName("CU09 — Casos de prueba Each Use (ProtocoloInformes)")
+    class CasosEachUseCu09 {
+
+        @Test
+        @DisplayName("CP-CU09-19: Codificación y decodificación ida y vuelta con caracteres especiales y Base64 (CEV-27)")
+        void cpCu0919ProtocoloIdaYVueltaConEscapeYBase64() {
+            Informe especial = BORRADOR.conTextos("Hallazgos; línea 1\nlínea 2", "Conclusión\\final");
+            String respuestaInforme = ProtocoloInformes.respuestaOk(especial);
+            assertEquals(especial, ProtocoloInformes.informeDesdeCampos(datos(respuestaInforme), 0));
+
+            byte[] binario = {0, 12, (byte) 200, (byte) 255};
+            String respuestaImagen = ProtocoloInformes.respuestaOk(IMAGEN, binario);
+            List<String> camposImagen = datos(respuestaImagen);
+            assertEquals(IMAGEN, ProtocoloInformes.imagenDesdeCampos(camposImagen, 0));
+            assertArrayEquals(binario, ProtocoloInformes.contenidoDesdeCampos(camposImagen));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-16 / CP-CU09-18: Listas vacías OK;0 en informes e imágenes (AVL-V14)")
+        void cpCu0916Y18ListasVacias() {
+            assertEquals("OK;0", ProtocoloInformes.respuestaOkInformes(List.of()));
+            assertEquals("OK;0", ProtocoloInformes.respuestaOkImagenes(List.of()));
+            assertEquals(List.of(), ProtocoloInformes.informesDesdeCampos(datos("OK;0")));
+            assertEquals(List.of(), ProtocoloInformes.imagenesDesdeCampos(datos("OK;0")));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-58: Contenido Base64 corrupto o índice inválido lanza IllegalArgumentException (CEI-25)")
+        void cpCu0958ContenidoBase64Corrupto() {
+            assertThrows(IllegalArgumentException.class, () -> ProtocoloInformes.contenidoDesdeCampos(
+                    List.of("1", "3", "rx.png", "PNG", "4", "2026-11-26T12:30", "###base64-invalido###")));
+            assertThrows(IllegalArgumentException.class,
+                    () -> ProtocoloInformes.informeDesdeCampos(List.of("1", "3", "d", "m", "h", "c",
+                            "BORRADOR", "2026-11-26T12:30", ""), -1));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-59: Contador de elementos negativo en respuesta de lista lanza IllegalArgumentException (AVL-I9)")
+        void cpCu0959ContadorNegativoEnLista() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> ProtocoloInformes.informesDesdeCampos(List.of("-1")));
+            assertThrows(IllegalArgumentException.class,
+                    () -> ProtocoloInformes.imagenesDesdeCampos(List.of("-1")));
+        }
     }
 }

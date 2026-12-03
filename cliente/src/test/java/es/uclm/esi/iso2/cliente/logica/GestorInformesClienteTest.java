@@ -21,6 +21,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /** La clase de control de CU09 contra el servicio en memoria y contra un servicio que falla. */
@@ -240,5 +242,99 @@ class GestorInformesClienteTest {
         assertNull(f.dni());
         assertNull(f.idPrueba());
         assertNull(f.estado());
+    }
+
+    @Nested
+    @DisplayName("CU09 — Casos de prueba Each Use (GestorInformesCliente)")
+    class CasosEachUseCu09 {
+
+        @Test
+        @DisplayName("CP-CU09-07 / CP-CU09-10 / CP-CU09-11: Ciclo crear, editar y finalizar informe desde el gestor cliente")
+        void cpCu0907Y10Y11CicloCompletoCliente() {
+            ResultadoInformes<Informe> creado = gestor.crear(" 1 ", "  Sin hallazgos; OK\nL2  ", "Normal");
+            assertTrue(creado.exito());
+            assertEquals(EstadoInforme.BORRADOR, creado.valor().estado());
+            assertEquals("Sin hallazgos; OK\nL2", creado.valor().hallazgos());
+
+            ResultadoInformes<Informe> editado = gestor.editar(creado.valor(), "  Actualizado  ", "Nueva conclusión");
+            assertTrue(editado.exito());
+            assertEquals(creado.valor().id(), editado.valor().id());
+            assertEquals("Actualizado", editado.valor().hallazgos());
+
+            assertTrue(gestor.preguntaConfirmacionFinalizar(editado.valor()).contains("prueba 1"));
+            ResultadoInformes<Informe> finalizado = gestor.finalizar(editado.valor());
+            assertTrue(finalizado.exito());
+            assertEquals(EstadoInforme.FINALIZADO, finalizado.valor().estado());
+        }
+
+        @Test
+        @DisplayName("CP-CU09-13 / CP-CU09-16: Búsqueda con resultados y sin resultados (FA-05)")
+        void cpCu0913Y16BusquedaConYSinResultados() {
+            ResultadoInformes<List<Informe>> vacio = gestor.buscar("", "", null, null, null);
+            assertTrue(vacio.exito());
+            assertTrue(vacio.valor().isEmpty());
+            assertEquals("No hay informes que cumplan los filtros.", vacio.mensaje());
+
+            gestor.crear("1", "h1", "c1");
+            gestor.crear("2", "h2", "c2");
+            ResultadoInformes<List<Informe>> todos = gestor.buscar(null, null, null, null, null);
+            assertTrue(todos.exito());
+            assertEquals(2, todos.valor().size());
+            assertEquals("2 informes encontrados.", todos.mensaje());
+        }
+
+        @Test
+        @DisplayName("CP-CU09-28 / CP-CU09-29: Subir imagen con formato no permitido o contenido nulo")
+        void cpCu0928Y29SubirImagenInvalida() {
+            ResultadoInformes<ImagenDiagnostica> formatoMal = gestor.subirImagen("1", "rx.dcm", new byte[] {1, 2});
+            assertFalse(formatoMal.exito());
+            assertEquals("El formato de la imagen no es válido: solo se admiten ficheros JPG y PNG.",
+                    formatoMal.mensaje());
+
+            ResultadoInformes<ImagenDiagnostica> contenidoNulo = gestor.subirImagen("1", "rx.png", null);
+            assertFalse(contenidoNulo.exito());
+            assertEquals(List.of("contenido"), contenidoNulo.camposConError());
+        }
+
+        @Test
+        @DisplayName("CP-CU09-34 / CP-CU09-35: Crear informe con idPrueba vacío, no numérico, 0 o negativo")
+        void cpCu0934Y35CrearIdPruebaInvalido() {
+            assertEquals(List.of("idPrueba"), gestor.crear("", "h", "c").camposConError());
+            assertEquals(List.of("idPrueba"), gestor.crear("abc", "h", "c").camposConError());
+            assertEquals(List.of("idPrueba"), gestor.crear("0", "h", "c").camposConError());
+            assertEquals(List.of("idPrueba"), gestor.crear("-4", "h", "c").camposConError());
+        }
+
+        @Test
+        @DisplayName("CP-CU09-40 / CP-CU09-43: Editar o finalizar informe null o ya FINALIZADO se rechaza en cliente")
+        void cpCu0940Y43InformeNullOFinalizado() {
+            assertFalse(gestor.editar(null, "h", "c").exito());
+            assertFalse(gestor.finalizar(null).exito());
+
+            Informe creado = gestor.crear("1", "h", "c").valor();
+            Informe finalizado = gestor.finalizar(creado).valor();
+            ResultadoInformes<Informe> editarFin = gestor.editar(finalizado, "nuevo", "nueva");
+            assertFalse(editarFin.exito());
+            assertEquals("El informe ya está finalizado y no se puede modificar.", editarFin.mensaje());
+        }
+
+        @Test
+        @DisplayName("CP-CU09-46 / CP-CU09-47 / CP-CU09-49: Buscar con DNI inválido, idPrueba inválido o rango invertido")
+        void cpCu0946Y47Y49BuscarFiltrosInvalidos() {
+            assertEquals(List.of("dni"), gestor.buscar("123", "", null, null, null).camposConError());
+            assertEquals(List.of("idPrueba"), gestor.buscar("", "abc", null, null, null).camposConError());
+            assertEquals(List.of("idPrueba"), gestor.buscar("", "0", null, null, null).camposConError());
+            LocalDate hoy = LocalDate.of(2026, 11, 26);
+            assertEquals(List.of("hasta"), gestor.buscar("", "", hoy, hoy.minusDays(1), null).camposConError());
+        }
+
+        @Test
+        @DisplayName("CP-CU09-60: Sin conexión con el servidor devuelve sinConexion=true (CEI-26, FA-12)")
+        void cpCu0960SinConexion() {
+            GestorInformesCliente sinRed = gestorQueFalla(CodigoError.SIN_CONEXION, null);
+            ResultadoInformes<Informe> r = sinRed.crear("1", "h", "c");
+            assertFalse(r.exito());
+            assertTrue(r.sinConexion());
+        }
     }
 }
