@@ -13,6 +13,8 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -78,5 +80,33 @@ class AlmacenImagenesTest {
     @Test
     void elNotificadorSimuladoNoLanzaNada() {
         new NotificadorSimulado().avisarInformeDisponible("12345678Z", 1);
+    }
+
+    @Nested
+    @DisplayName("CU09 — Casos de prueba Each Use (AlmacenImagenes)")
+    class CasosEachUseCu09 {
+
+        @Test
+        @DisplayName("CP-CU09-17: AlmacenImagenesEnDisco guarda y recupera <idImagen>.<ext> (CEV-26, DEC-071)")
+        void cpCu0917AlmacenEnDiscoGuardaYLee() {
+            Path carpeta = temporal.resolve("cu09_disco");
+            AlmacenImagenesEnDisco almacen = new AlmacenImagenesEnDisco(carpeta);
+            almacen.guardar(42, FormatoImagen.PNG, CONTENIDO);
+
+            assertTrue(Files.exists(carpeta.resolve("42.png")));
+            assertArrayEquals(CONTENIDO, almacen.leer(42, FormatoImagen.PNG));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-56: AlmacenImagenesEnDisco lanza IMAGEN_NO_DISPONIBLE si el fichero falta (CEI-23, FA-09)")
+        void cpCu0956AlmacenEnDiscoFicheroAusente() throws IOException {
+            Path carpeta = temporal.resolve("cu09_ausente");
+            AlmacenImagenesEnDisco almacen = new AlmacenImagenesEnDisco(carpeta);
+            almacen.guardar(10, FormatoImagen.JPG, CONTENIDO);
+            Files.delete(carpeta.resolve("10.jpg"));
+
+            InformeException e = assertThrows(InformeException.class, () -> almacen.leer(10, FormatoImagen.JPG));
+            assertEquals(CodigoError.IMAGEN_NO_DISPONIBLE, e.codigo());
+        }
     }
 }

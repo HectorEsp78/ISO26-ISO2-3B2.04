@@ -21,6 +21,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -152,5 +154,67 @@ class OperacionesInformesTest {
         assertTrue(atender("SUBIR_IMAGEN;MEDICO1;1;otra.jpg;jpg;AQID").startsWith("OK;"));
         assertEquals("ERROR;IMAGEN_NO_DISPONIBLE", atender(ProtocoloInformes.peticionObtenerImagen("MEDICO1", 99)));
         assertEquals("ERROR;PRUEBA_NO_PERMITIDA", atender(ProtocoloInformes.peticionListarImagenes("MEDICO1", 4)));
+    }
+
+    @Nested
+    @DisplayName("CU09 — Casos de prueba Each Use en protocolo servidor (OperacionesInformes)")
+    class CasosEachUseCu09 {
+
+        @Test
+        @DisplayName("CP-CU09-19: Operaciones de protocolo con escape de caracteres y Base64 (CEV-27)")
+        void cpCu0919ProtocoloCompletoConEscape() {
+            Informe creado = informe(atender(ProtocoloInformes.peticionCrear("MEDICO1", 1,
+                    "Hallazgos; línea 1\nlínea 2", "Conclusión\\final")));
+            assertEquals("Hallazgos; línea 1\nlínea 2", creado.hallazgos());
+            assertEquals("Conclusión\\final", creado.conclusion());
+
+            List<String> subida = Protocolo.descomponer(atender(
+                    ProtocoloInformes.peticionSubirImagen("MEDICO1", 1, "torax.jpg", FormatoImagen.JPG, PNG)));
+            assertEquals("OK", subida.get(0));
+            ImagenDiagnostica img = ProtocoloInformes.imagenDesdeCampos(subida, 1);
+            List<String> leida = Protocolo.descomponer(atender(
+                    ProtocoloInformes.peticionObtenerImagen("MEDICO1", img.id())));
+            assertArrayEquals(PNG, ProtocoloInformes.contenidoDesdeCampos(leida.subList(1, leida.size())));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-47: BUSCAR_INFORMES con idPrueba no numérico devuelve CAMPO_NO_VALIDO (idPrueba) (CEI-18)")
+        void cpCu0947BuscarIdPruebaNoNumerico() {
+            assertEquals("ERROR;CAMPO_NO_VALIDO;idPrueba", atender("BUSCAR_INFORMES;MEDICO1;;abc;;;"));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-48: BUSCAR_INFORMES con fecha desde mal formada devuelve CAMPO_NO_VALIDO (desde) (CEI-19)")
+        void cpCu0948BuscarFechaDesdeMalFormada() {
+            assertEquals("ERROR;CAMPO_NO_VALIDO;desde", atender("BUSCAR_INFORMES;MEDICO1;;;ayer;;"));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-50: BUSCAR_INFORMES con estado desconocido devuelve CAMPO_NO_VALIDO (estado) (CEI-20)")
+        void cpCu0950BuscarEstadoDesconocido() {
+            assertEquals("ERROR;CAMPO_NO_VALIDO;estado", atender("BUSCAR_INFORMES;MEDICO1;;;;;PENDIENTE"));
+        }
+
+        @ParameterizedTest(name = "CP-CU09-57: Petición con argumentos incorrectos -> {0}")
+        @ValueSource(strings = {
+                "CREAR_INFORME;MEDICO1;1;a",
+                "EDITAR_INFORME;MEDICO1;1;a",
+                "FINALIZAR_INFORME;MEDICO1",
+                "BUSCAR_INFORMES;MEDICO1;;;;",
+                "OBTENER_INFORME;MEDICO1",
+                "SUBIR_IMAGEN;MEDICO1;1;x.png;PNG",
+                "LISTAR_IMAGENES;MEDICO1",
+                "OBTENER_IMAGEN;MEDICO1"
+        })
+        @DisplayName("CP-CU09-57: Las 8 operaciones con número de argumentos incorrecto devuelven PETICION_NO_VALIDA (CEI-24)")
+        void cpCu0957NumeroCamposIncorrecto(String peticion) {
+            assertEquals(Protocolo.respuestaError(CodigoError.PETICION_NO_VALIDA, null), atender(peticion));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-58: SUBIR_IMAGEN con contenido Base64 corrupto devuelve CAMPO_NO_VALIDO (contenido) (CEI-25)")
+        void cpCu0958SubirImagenBase64Corrupto() {
+            assertEquals("ERROR;CAMPO_NO_VALIDO;contenido", atender("SUBIR_IMAGEN;MEDICO1;1;rx.png;PNG;###"));
+        }
     }
 }

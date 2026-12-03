@@ -19,6 +19,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /** Las reglas de CU09 aplicadas por el servicio en memoria (las mismas que aplica el servidor). */
@@ -245,5 +247,67 @@ class ServicioInformesEnMemoriaTest {
         ServicioInformesEnMemoria s = new ServicioInformesEnMemoria(MEDICO,
                 List.of(new PruebaSimulada(1, "12345678Z", MEDICO, true)));
         assertEquals(EstadoInforme.BORRADOR, s.crear(1, "h", "c").estado());
+    }
+
+    @Nested
+    @DisplayName("CU09 — Casos de prueba Each Use (ServicioInformesEnMemoria)")
+    class CasosEachUseCu09 {
+
+        @Test
+        @DisplayName("CP-CU09-07 / CP-CU09-14: Crear informe y buscar por DNI en minúsculas/espacios y filtros combinados")
+        void cpCu0907Y14CrearYBuscarConDniNormalizado() {
+            Informe primero = servicio.crear(1, "  Hallazgos  ", "Normal");
+            Informe segundo = servicio.crear(2, "h2", "c2");
+            servicio.finalizar(segundo.id());
+            LocalDate hoy = LocalDate.of(2026, 11, 26);
+
+            List<Informe> encontrados = servicio.buscar(new FiltroInformes(" 12345678z ", 1L,
+                    hoy.minusDays(1), hoy.plusDays(1), EstadoInforme.BORRADOR));
+            assertEquals(List.of(primero), encontrados);
+        }
+
+        @Test
+        @DisplayName("CP-CU09-36..39: Precondiciones de creación en memoria (inexistente, no realizada, ajena, duplicada)")
+        void cpCu0936A39PrecondicionesCreacionMemoria() {
+            esperarError(CodigoError.PRUEBA_NO_ENCONTRADA, null, () -> servicio.crear(99, "h", "c"));
+            esperarError(CodigoError.PRUEBA_NO_REALIZADA, null, () -> servicio.crear(3, "h", "c"));
+            esperarError(CodigoError.PRUEBA_NO_PERMITIDA, null, () -> servicio.crear(4, "h", "c"));
+
+            Informe primero = servicio.crear(1, "h", "c");
+            esperarError(CodigoError.INFORME_YA_EXISTE, String.valueOf(primero.id()),
+                    () -> servicio.crear(1, "h2", "c2"));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-44 / CP-CU09-45 / CP-CU09-46: Finalización duplicada, edición inválida sin cambios y DNI inválido")
+        void cpCu0944A46EdicionFinalizacionYBusquedaInvalidas() {
+            Informe i = servicio.crear(1, "a", "b");
+            esperarError(CodigoError.CAMPO_OBLIGATORIO, "hallazgos", () -> servicio.editar(i.id(), "", "b"));
+            esperarError(CodigoError.CAMPO_NO_VALIDO, "conclusion", () -> servicio.editar(i.id(), "a", "x".repeat(1001)));
+            assertEquals("a", servicio.obtener(i.id()).hallazgos());
+            assertEquals("b", servicio.obtener(i.id()).conclusion());
+
+            servicio.finalizar(i.id());
+            esperarError(CodigoError.INFORME_NO_EDITABLE, null, () -> servicio.finalizar(i.id()));
+
+            esperarError(CodigoError.CAMPO_NO_VALIDO, "dni",
+                    () -> servicio.buscar(new FiltroInformes("123", null, null, null, null)));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-51: Subir imagen a prueba no realizada debe rechazarse con PRUEBA_NO_REALIZADA (CEI-10, RN-01)")
+        void cpCu0951SubirImagenPruebaNoRealizada() {
+            esperarError(CodigoError.PRUEBA_NO_REALIZADA, null,
+                    () -> servicio.subirImagen(3, "rx.png", FormatoImagen.PNG, new byte[] {1, 2, 3}));
+        }
+
+        @Test
+        @DisplayName("CP-CU09-54 / CP-CU09-55: Obtener imagen inexistente o de otro médico deniega acceso")
+        void cpCu0954Y55ObtenerImagenInexistenteOAjena() {
+            esperarError(CodigoError.IMAGEN_NO_DISPONIBLE, null, () -> servicio.obtenerImagen(99));
+            ServicioInformesEnMemoria otro = new ServicioInformesEnMemoria("OTRO", List.of(
+                    new PruebaSimulada(1, "12345678Z", MEDICO, true)), RELOJ);
+            esperarError(CodigoError.IMAGEN_NO_DISPONIBLE, null, () -> otro.obtenerImagen(1));
+        }
     }
 }
