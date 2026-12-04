@@ -1,0 +1,61 @@
+@startuml CU06_Analisis_Secuencia
+title CU06 Solicitar prueba diagnóstica · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Médico" as M
+boundary "IU_SolicitudPrueba" as IU
+control "GestorSolicitudes" as GC
+entity "Paciente" as P
+entity "TipoPrueba" as TP
+entity "Solicitud" as S
+
+== Cargar el catálogo y mostrar los requisitos (paso 4, CA-07) ==
+M -> IU : pulsa «Nueva solicitud de prueba»
+IU -> GC : cargarTiposPrueba()
+GC -> TP : listarActivos()
+TP --> GC : tipos activos
+GC --> IU : tipos
+IU --> M : formulario con el selector de tipo
+M -> IU : elige un tipo de prueba
+IU -> GC : obtenerRequisitos(tipo)
+GC --> IU : preparación, contraste y consentimiento
+IU --> M : muestra los requisitos antes de confirmar
+
+== Registrar la solicitud (flujo 6.1) ==
+M -> IU : introduce DNI, indicación,\njustificación y prioridad, y confirma
+IU -> GC : crearSolicitud(datos)
+GC -> GC : validar campos obligatorios\ny longitudes (RN-04, RN-05)
+GC -> P : comprobar(dni)
+P --> GC : ACTIVO
+GC -> TP : obtener(idTipoPrueba)
+TP --> GC : tipo activo
+GC -> S : crear(PENDIENTE_DE_CITAR,\nfecha, idMedico)
+S --> GC : solicitud con id
+GC --> IU : solicitud registrada
+IU --> M : muestra el identificador
+
+alt falta un dato, prioridad no válida\no texto demasiado largo (FA-01, FA-04, FA-05)
+  GC --> IU : error con el campo afectado
+  IU --> M : marca el campo y explica el error
+else paciente no registrado o de baja (FA-02)
+  P --> GC : NO_ENCONTRADO / BAJA
+  GC --> IU : error en el DNI
+  IU --> M : no permite seleccionarlo e informa
+else tipo inactivo o inexistente (FA-03)
+  TP --> GC : INACTIVO / NO_ENCONTRADO
+  GC --> IU : error en el tipo de prueba
+  IU --> M : no permite elegirlo e informa
+else no hay conexión con el servidor (FA-07)
+  GC --> IU : error de conexión
+  IU --> M : informa y conserva lo introducido
+end
+
+== Consultar las solicitudes del médico ==
+M -> IU : introduce filtros y pulsa «Buscar»
+IU -> GC : buscarSolicitudes(filtros)
+GC -> S : buscar(filtros)
+S --> GC : lista de solicitudes
+GC --> IU : solicitudes
+IU --> M : muestra la tabla
+@enduml
