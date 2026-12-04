@@ -1,0 +1,42 @@
+@startuml CU06_Mockup
+title CU06 Solicitar prueba diagnóstica · Mockup de las pantallas
+salt
+{
+  {+
+  <b>Solicitudes de pruebas diagnósticas          | [Solicitudes registradas]
+  Médico: medico1
+  ==
+  <b>Nueva solicitud
+  ==
+  DNI/NIE del paciente * | "12345678Z o X1234567L"
+  Tipo de prueba *       | ^Elige un tipo de prueba^
+  Prioridad *            | ^URGENTE, PREFERENTE u ORDINARIO^
+  Indicación clínica *   | "Motivo clínico de la prueba (hasta 500 caracteres)"
+  Justificación *        | "Justificación de la solicitud (hasta 500 caracteres)"
+  ==
+  <b>Requisitos del tipo de prueba
+  Preparación previa: Ayuno de 6 horas
+  Requiere contraste: No
+  Requiere consentimiento informado: No
+  ==
+  [Registrar solicitud]
+  }
+  .
+  {+
+  <b>Solicitudes de pruebas diagnósticas          | [Nueva solicitud]
+  Médico: medico1
+  ==
+  <b>Solicitudes registradas
+  ==
+  { DNI/NIE | "12345678Z" | Estado | ^Todos los estados^ | Desde | "dd/mm/aaaa" | Hasta | "dd/mm/aaaa" | [Buscar] }
+  ==
+  {#
+   Solicitud | DNI/NIE   | Tipo de prueba        | Prioridad  | Fecha            | Estado             | Cita
+   1         | 12345678Z | Radiografía de tórax  | Urgente    | 04/12/2026 09:00 | Pendiente de citar | —
+   2         | X1234567L | Ecografía abdominal   | Preferente | 04/12/2026 10:30 | Citada             | 12
+  }
+  { [Ver detalle…] }
+  <i>Solicitud registrada con el identificador 1.</i>
+  }
+}
+@enduml
