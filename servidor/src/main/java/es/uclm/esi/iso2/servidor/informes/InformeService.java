@@ -6,7 +6,9 @@ import es.uclm.esi.iso2.comun.dominio.EstadoPrueba;
 import es.uclm.esi.iso2.comun.dominio.FormatoImagen;
 import es.uclm.esi.iso2.comun.dominio.ImagenDiagnostica;
 import es.uclm.esi.iso2.comun.dominio.Informe;
+import es.uclm.esi.iso2.comun.dominio.Paciente;
 import es.uclm.esi.iso2.comun.dominio.ValidadorInforme;
+import es.uclm.esi.iso2.comun.dominio.ValidadorPaciente;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 import es.uclm.esi.iso2.servidor.pruebas.DatosPrueba;
 import es.uclm.esi.iso2.servidor.pruebas.IConsultaPruebas;
@@ -38,6 +40,7 @@ public class InformeService implements IInformeService {
     private final IAlmacenImagenes almacen;
     private final Clock reloj;
     private final ValidadorInforme validador = new ValidadorInforme();
+    private final ValidadorPaciente validadorPaciente;
 
     public InformeService(InformeDAO dao, IConsultaPruebas pruebas, INotificador notificador,
             IAlmacenImagenes almacen) {
@@ -51,6 +54,7 @@ public class InformeService implements IInformeService {
         this.notificador = notificador;
         this.almacen = almacen;
         this.reloj = reloj;
+        this.validadorPaciente = new ValidadorPaciente(reloj);
     }
 
     @Override
@@ -113,6 +117,12 @@ public class InformeService implements IInformeService {
             throw new InformeException(CodigoError.CAMPO_NO_VALIDO, "hasta");
         }
         String dniLimpio = validador.normalizar(dni);
+        if (!dniLimpio.isEmpty()) {
+            validadorPaciente.validarDni(dniLimpio).ifPresent(e -> {
+                throw new InformeException(CodigoError.CAMPO_NO_VALIDO, "dni");
+            });
+            dniLimpio = Paciente.normalizarDni(dniLimpio);
+        }
         return dao.buscar(medico, dniLimpio.isEmpty() ? null : dniLimpio, idPrueba, desde, hasta, estado);
     }
 

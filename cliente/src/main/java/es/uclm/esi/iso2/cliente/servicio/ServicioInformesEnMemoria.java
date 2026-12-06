@@ -146,7 +146,10 @@ public class ServicioInformesEnMemoria implements ServicioInformes {
             byte[] contenido) {
         String n = validador.normalizar(nombre);
         lanzarSiHayError(validador.validarImagen(n, formato, contenido == null ? 0 : contenido.length));
-        pruebaDelMedico(idPrueba);
+        PruebaSimulada prueba = pruebaDelMedico(idPrueba);
+        if (!prueba.realizada()) {
+            throw new ExcepcionInformes(CodigoError.PRUEBA_NO_REALIZADA);
+        }
         ImagenDiagnostica imagen = new ImagenDiagnostica(siguienteImagen++, idPrueba, n, formato,
                 contenido.length, ahora());
         imagenes.put(imagen.id(), new ImagenConContenido(imagen, contenido.clone()));

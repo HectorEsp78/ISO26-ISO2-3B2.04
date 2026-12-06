@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,6 +30,7 @@ class ServidorInformesTest {
     Path imagenes;
 
     @Test
+    @DisplayName("CP-CU09-19 / CP-CU09-56: Integración completa CU09 por sockets TCP, H2 y disco (CEV-27, CEV-28, CEI-23)")
     void crearFinalizarYSubirUnaImagenPorSocket() throws Exception {
         FabricaConexiones conexiones = FabricaConexiones.jdbc(
                 "jdbc:h2:mem:servidorinformes;MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "");
