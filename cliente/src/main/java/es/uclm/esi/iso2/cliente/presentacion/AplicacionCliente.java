@@ -1,15 +1,19 @@
 package es.uclm.esi.iso2.cliente.presentacion;
 
 import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorInformesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitasSocket;
+import es.uclm.esi.iso2.cliente.servicio.ServicioInformes;
+import es.uclm.esi.iso2.cliente.servicio.ServicioInformesSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPacientes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPacientesSocket;
@@ -32,13 +36,15 @@ public class AplicacionCliente extends Application {
 
     /**
      * Con {@code -Dradiodiagnostico.pantalla=citas} se abre la pantalla de CU13, con
-     * {@code -Dradiodiagnostico.pantalla=pruebas} la de CU10 y con
-     * {@code -Dradiodiagnostico.pantalla=solicitudes} la de CU06, en lugar de la de pacientes.
+     * {@code -Dradiodiagnostico.pantalla=pruebas} la de CU10, con
+     * {@code -Dradiodiagnostico.pantalla=solicitudes} la de CU06 y con
+     * {@code -Dradiodiagnostico.pantalla=informes} la de CU09, en lugar de la de pacientes.
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PANTALLA_CITAS = "citas";
     public static final String PANTALLA_PRUEBAS = "pruebas";
     public static final String PANTALLA_SOLICITUDES = "solicitudes";
+    public static final String PANTALLA_INFORMES = "informes";
 
     @Override
     public void start(Stage ventana) throws IOException {
@@ -53,6 +59,10 @@ public class AplicacionCliente extends Application {
         }
         if (PANTALLA_SOLICITUDES.equals(pantalla)) {
             abrirSolicitudes(ventana);
+            return;
+        }
+        if (PANTALLA_INFORMES.equals(pantalla)) {
+            abrirInformes(ventana);
             return;
         }
         ServicioPacientes servicio;
@@ -160,6 +170,33 @@ public class AplicacionCliente extends Application {
         ventana.setTitle("Radiodiagnóstico · Solicitudes de pruebas" + donde);
         ventana.setMinWidth(820);
         ventana.setMinHeight(520);
+        ventana.setScene(escena);
+        ventana.show();
+    }
+
+    /** Pantalla de CU09, provisional hasta que CU23 ofrezca el menú principal. */
+    private void abrirInformes(Stage ventana) throws IOException {
+        ServicioInformes servicio;
+        try {
+            servicio = FabricaServicioInformes.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        GestorInformesCliente gestor = new GestorInformesCliente(servicio);
+
+        FXMLLoader cargador = new FXMLLoader(getClass().getResource("PantallaBusquedaInformes.fxml"));
+        cargador.setControllerFactory(tipo -> new PantallaBusquedaInformes(gestor));
+        Parent raiz = cargador.load();
+
+        Scene escena = new Scene(raiz, 1080, 600);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        String donde = servicio instanceof ServicioInformesSocket socket
+                ? " · servidor " + socket.host() + ":" + socket.puerto()
+                : " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
+        ventana.setTitle("Radiodiagnóstico · Informes diagnósticos" + donde);
+        ventana.setMinWidth(980);
+        ventana.setMinHeight(480);
         ventana.setScene(escena);
         ventana.show();
     }
