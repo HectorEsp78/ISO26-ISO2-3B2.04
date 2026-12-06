@@ -1,7 +1,7 @@
 # CU10 · Pruebas cruzadas (issue del CU10 de Alberto)
 
 - **Herramienta:** Claude (asistente de IA) con la skill común `Skills/pruebas-cu` (DEC-052), 06/12/2026.
-- **Responsable de las pruebas:** [Tu nombre]. Implementación del CU10: Alberto Calvo de Mora Riballo (DEC-052).
+- **Responsable de las pruebas:** Pablo Pardo Sánchez. Implementación del CU10: Alberto Calvo de Mora Riballo (DEC-052).
 
 ## Prompt
 
