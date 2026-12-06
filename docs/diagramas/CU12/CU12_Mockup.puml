@@ -1,0 +1,53 @@
+@startuml CU12_Mockup
+title CU12 Gestionar pacientes · Mockup de las pantallas
+salt
+{
+  {+
+  <b>Gestión de pacientes
+  ==
+  { DNI/NIE | "12345678Z      " | [Buscar] | [Comprobar] | . | [Nuevo paciente] }
+  <i>Busca un paciente por su DNI/NIE o da de alta uno nuevo.
+  ==
+  {
+    <b>María Pérez Gómez | . | <b>ACTIVO
+    DNI/NIE              | 12345678Z
+    Tarjeta sanitaria    | CMCM000000000004
+    Fecha de nacimiento  | 15/07/1992
+    Sexo                 | Mujer
+    Teléfono             | 611222333
+    Correo electrónico   | maria.perez@example.com
+    Dirección            | C/ Toledo 3, Ciudad Real
+  }
+  ==
+  { [Modificar datos] | [Dar de baja] }
+  <i>Mensajes de resultado o de error</i>
+  }
+  .
+  {+
+  <b>Nuevo paciente / Modificar paciente
+  <i>Los campos marcados con * son obligatorios.
+  ==
+  DNI/NIE *              | "12345678Z o X1234567L"
+  Tarjeta sanitaria *    | "16 letras o dígitos  "
+  Nombre *               | "                     "
+  Apellidos *            | "                     "
+  Fecha de nacimiento    | "dd/mm/aaaa           "
+  Sexo                   | ^Hombre / Mujer^
+  Teléfono *             | "600123456            "
+  Correo electrónico     | "usuario@dominio.es   "
+  Dirección              | {+ "                     " }
+  ==
+  <i>Mensaje de error del campo</i>
+  [Cancelar] | [Guardar]
+  }
+  .
+  {+
+  <b>Confirmar baja
+  ==
+  ¿Seguro que quieres dar de baja a María Pérez Gómez (12345678Z)?
+  Sus citas pendientes se cancelarán.
+  ==
+  { [Cancelar] | [Aceptar] }
+  }
+}
+@enduml

@@ -1,0 +1,195 @@
+@startuml CU12_Diseno_Clases
+title CU12 Gestionar pacientes · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+set separator none
+left to right direction
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  class Paciente <<DTO record>> {
+    +dni : String
+    +tarjetaSanitaria : String
+    +nombre : String
+    +apellidos : String
+    +fechaNacimiento : String
+    +sexo : String
+    +telefono : String
+    +correo : String
+    +direccion : String
+    +estado : EstadoPaciente
+    +normalizado() : Paciente
+    +conEstado(e : EstadoPaciente) : Paciente
+    +activo() : boolean
+    +nombreCompleto() : String
+    +normalizarDni(dni) : String {static}
+  }
+  enum EstadoPaciente {
+    ACTIVO
+    BAJA
+  }
+  enum CampoPaciente {
+    DNI, TARJETA_SANITARIA, NOMBRE,
+    APELLIDOS, FECHA_NACIMIENTO, SEXO,
+    TELEFONO, CORREO, DIRECCION
+    +nombreProtocolo() : String
+  }
+  class ValidadorPaciente {
+    -reloj : Clock
+    +validar(p : Paciente) : List<ErrorValidacion>
+    +primerError(p : Paciente) : Optional<ErrorValidacion>
+    +validarDni(dni) : Optional<ErrorValidacion>
+    +dniValido(dni) : boolean {static}
+  }
+  class ErrorValidacion <<DTO record>> {
+    +campo : CampoPaciente
+    +codigo : CodigoError
+  }
+  class Protocolo <<utilidad>> {
+    +ALTA_PACIENTE, BUSCAR_PACIENTE, MODIFICAR_PACIENTE,
+     BAJA_PACIENTE, COMPROBAR_PACIENTE
+    +peticionAlta(p : Paciente) : String
+    +pacienteDesdeCampos(campos, desde) : Paciente
+    +respuestaOk(p : Paciente) : String
+    +respuestaError(codigo, campo) : String
+  }
+  class Respuesta <<DTO record>> {
+    +leer(linea) : Respuesta {static}
+    +correcta() : boolean
+  }
+  enum CodigoError <<CU12>> {
+    CAMPO_OBLIGATORIO
+    CAMPO_NO_VALIDO
+    DNI_DUPLICADO
+    TARJETA_DUPLICADA
+    PACIENTE_NO_ENCONTRADO
+    PACIENTE_DE_BAJA
+    SIN_CONEXION
+    RESPUESTA_NO_VALIDA
+  }
+  Paciente --> EstadoPaciente
+  ValidadorPaciente ..> Paciente
+  ValidadorPaciente ..> ErrorValidacion : crea
+  ErrorValidacion --> CampoPaciente
+  ErrorValidacion --> CodigoError
+  Protocolo ..> Paciente
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  interface IPacienteService {
+    +alta(p : Paciente) : Paciente
+    +buscar(dni) : Paciente
+    +modificar(p : Paciente) : Paciente
+    +baja(dni) : Paciente
+    +comprobar(dni) : EstadoPaciente
+  }
+  class PacienteService {
+    -dao : PacienteDAO
+    -validador : ValidadorPaciente
+    -cancelacionCitas : CancelacionCitas
+  }
+  interface CancelacionCitas <<funcional>> {
+    +MOTIVO_BAJA = "Baja del paciente"
+    +NINGUNA : CancelacionCitas
+    +cancelarCitasPendientes(dni, motivo) : int
+  }
+  class PacienteDAO {
+    +buscar(dni) : Optional<Paciente>
+    +tarjetaUsadaPorOtro(tarjeta, dni) : boolean
+    +insertar(p : Paciente)
+    +actualizar(p : Paciente) : boolean
+    +cambiarEstado(dni, estado) : boolean
+  }
+  class PacienteException {
+    +codigo() : CodigoError
+    +campo() : CampoPaciente
+  }
+  class OperacionesPacientes <<red>> {
+    +registrar(m : ManejadorPeticiones, s : IPacienteService) {static}
+  }
+  class ManejadorPeticiones <<red>> {
+    +registrar(nombre, operacion)
+    +atender(linea : String) : String
+  }
+  class FabricaConexiones <<persistencia>>
+  interface ICitaService <<CU13>> {
+    +cancelarCitasPendientes(dni, motivo) : int
+  }
+  PacienteService ..|> IPacienteService
+  PacienteService --> PacienteDAO
+  PacienteService --> ValidadorPaciente
+  PacienteService --> CancelacionCitas
+  PacienteService ..> PacienteException : lanza
+  CancelacionCitas ..> ICitaService : se implementa con\nCitaService::cancelarCitasPendientes
+  PacienteDAO --> FabricaConexiones
+  OperacionesPacientes --> IPacienteService
+  OperacionesPacientes ..> ManejadorPeticiones : registra operaciones
+  OperacionesPacientes ..> Protocolo
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaBusquedaPacientes <<presentación JavaFX>>
+  class FormularioPaciente <<presentación JavaFX>> {
+    +abrir(ventana, gestor, original) : Optional<Resultado> {static}
+  }
+  class TareaSegundoPlano <<presentación JavaFX>>
+  class GestorPacientesCliente <<lógica / control>> {
+    -servicio : ServicioPacientes
+    -validador : ValidadorPaciente
+    +buscar(dni) : Resultado
+    +comprobar(dni) : Resultado
+    +alta(p : Paciente) : Resultado
+    +modificar(p : Paciente) : Resultado
+    +baja(p : Paciente) : Resultado
+    +puedeModificar(p : Paciente) : boolean
+    +preguntaConfirmacionBaja(p : Paciente) : String
+  }
+  class Resultado <<DTO record>> {
+    +exito : boolean
+    +paciente : Paciente
+    +mensaje : String
+    +camposConError : List<CampoPaciente>
+    +sinConexion : boolean
+  }
+  class MensajesError <<utilidad>> {
+    +mensaje(codigo, campo) : String
+    +etiqueta(campo) : String
+  }
+  interface ServicioPacientes {
+    +alta(p : Paciente) : Paciente
+    +buscar(dni) : Paciente
+    +modificar(p : Paciente) : Paciente
+    +baja(dni) : Paciente
+    +comprobar(dni) : EstadoPaciente
+  }
+  class ServicioPacientesSocket {
+    -host : String
+    -puerto : int
+    ~enviar(peticion) : String
+  }
+  class ServicioPacientesEnMemoria
+  class FabricaServicio {
+    +crear(propiedades) : ServicioPacientes {static}
+  }
+  class ExcepcionServicio {
+    +codigo() : CodigoError
+    +campo() : CampoPaciente
+  }
+  PantallaBusquedaPacientes --> GestorPacientesCliente
+  FormularioPaciente --> GestorPacientesCliente
+  PantallaBusquedaPacientes ..> FormularioPaciente : abre
+  PantallaBusquedaPacientes ..> TareaSegundoPlano : petición sin\nbloquear la pantalla
+  GestorPacientesCliente --> ServicioPacientes
+  GestorPacientesCliente --> ValidadorPaciente
+  GestorPacientesCliente ..> Resultado
+  GestorPacientesCliente ..> MensajesError
+  ServicioPacientesSocket ..|> ServicioPacientes
+  ServicioPacientesEnMemoria ..|> ServicioPacientes
+  FabricaServicio ..> ServicioPacientes : crea
+  ServicioPacientes ..> ExcepcionServicio : lanza
+  ServicioPacientesSocket ..> Protocolo
+  ServicioPacientesSocket ..> Respuesta
+}
+
+ServicioPacientesSocket ..> ManejadorPeticiones : TCP (DEC-039)\nuna línea por petición
+@enduml

@@ -1,0 +1,84 @@
+@startuml CU12_Analisis_Clases
+title CU12 Gestionar pacientes · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+actor "Personal administrativo" as PA
+
+class PantallaBusquedaPacientes <<boundary>> {
+  introducirDNI(dni)
+  mostrarDatosPaciente(paciente)
+  pedirConfirmacionBaja()
+  mostrarMensaje(mensaje)
+}
+
+class FormularioPaciente <<boundary>> {
+  mostrarFormulario(paciente)
+  introducirDatos(datos)
+  marcarCamposErroneos(campos)
+}
+
+class GestorPacientes <<control>> {
+  altaPaciente(datos)
+  buscarPaciente(dni)
+  modificarPaciente(datos)
+  bajaPaciente(dni)
+  comprobarPaciente(dni)
+  validarDatos(datos)
+  validarDNI(dni)
+}
+
+class Paciente <<entity>> {
+  dni
+  tarjetaSanitaria
+  nombre
+  apellidos
+  fechaNacimiento
+  sexo : Sexo
+  telefono
+  correo
+  direccion
+  estado : EstadoPaciente
+  estaActivo()
+  darDeBaja()
+}
+
+enum EstadoPaciente <<entity>> {
+  ACTIVO
+  BAJA
+}
+
+enum Sexo <<entity>> {
+  HOMBRE
+  MUJER
+}
+
+class Cita <<entity>> {
+  estado : PROGRAMADA | CANCELADA | REALIZADA
+  motivoCancelacion
+  cancelar(motivo)
+}
+
+class SolicitudPrueba <<entity>>
+
+PA -- PantallaBusquedaPacientes
+PA -- FormularioPaciente
+PantallaBusquedaPacientes --> GestorPacientes
+FormularioPaciente --> GestorPacientes
+PantallaBusquedaPacientes ..> FormularioPaciente : abre (alta / modificación)
+GestorPacientes --> Paciente
+GestorPacientes --> Cita : cancelar citas pendientes\nal dar de baja (RN-04, CU13)
+Paciente --> EstadoPaciente
+Paciente --> Sexo
+Cita "0..*" --> "1" Paciente : (CU13)
+SolicitudPrueba "0..*" --> "1" Paciente : (CU06)
+
+note bottom of Paciente
+  RN-01: el DNI/NIE y la tarjeta sanitaria son únicos.
+  RN-02: la baja es lógica (estado BAJA, no se borra).
+  RN-03: el DNI no se modifica una vez registrado.
+end note
+@enduml
