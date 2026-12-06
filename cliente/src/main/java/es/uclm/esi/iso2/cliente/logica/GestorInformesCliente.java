@@ -85,6 +85,16 @@ public class GestorInformesCliente {
                 i -> "Informe n.º " + i.id() + " finalizado. Se avisará al paciente.");
     }
 
+    /**
+     * Flujo 6.2 desde el formulario: guarda lo que haya escrito el médico y después finaliza el
+     * informe, para no finalizar un texto distinto del que ve en pantalla. Si falla el guardado,
+     * no se finaliza.
+     */
+    public ResultadoInformes<Informe> guardarYFinalizar(Informe informe, String hallazgos, String conclusion) {
+        ResultadoInformes<Informe> guardado = editar(informe, hallazgos, conclusion);
+        return guardado.exito() ? finalizar(guardado.valor()) : guardado;
+    }
+
     /** Flujo 6.4: busca informes. Los textos vacíos significan «sin filtro». */
     public ResultadoInformes<List<Informe>> buscar(String dni, String idPrueba, LocalDate desde, LocalDate hasta,
             EstadoInforme estado) {
