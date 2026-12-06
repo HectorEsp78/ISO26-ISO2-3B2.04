@@ -1,0 +1,68 @@
+@startuml CU12_Diseno_Secuencia
+title CU12 Gestionar pacientes · Diseño · Secuencia de «Alta de paciente»
+skinparam shadowing false
+hide footbox
+
+actor "Personal administrativo" as PA
+participant ":FormularioPaciente" as F
+participant ":GestorPacientesCliente" as G
+participant ":ValidadorPaciente\n(cliente)" as V
+participant ":ServicioPacientesSocket" as SS
+participant ":ManejadorPeticiones" as M
+participant ":OperacionesPacientes" as O
+participant ":PacienteService" as PS
+participant ":ValidadorPaciente\n(servidor)" as VS
+participant ":PacienteDAO" as DAO
+database "MySQL" as BD
+
+PA -> F : rellena el formulario y pulsa «Guardar»
+F -> G : alta(paciente : Paciente)
+G -> G : paciente.normalizado()
+G -> V : validar(p)
+V --> G : List<ErrorValidacion>
+alt hay errores de formato u obligatorios (FA-01, FA-02)
+  G -> G : MensajesError.mensaje(código, campo)
+  G --> F : Resultado.error(mensaje, camposConError)
+  F --> PA : marca los campos en rojo\n(no se llama al servidor)
+else datos correctos
+  G -> SS : alta(p : Paciente)
+  SS -> SS : Protocolo.peticionAlta(p)
+  SS -> M : "ALTA_PACIENTE;dni;tarjeta;nombre;..."  (socket TCP)
+  M -> O : operación registrada ALTA_PACIENTE(campos)
+  O -> O : Protocolo.pacienteDesdeDatos(campos)
+  O -> PS : alta(p : Paciente)
+  PS -> PS : normalizado().conEstado(ACTIVO)
+  PS -> VS : primerError(p)\n(se vuelve a validar en el servidor)
+  VS --> PS : Optional.empty()
+  PS -> DAO : buscar(dni)
+  DAO -> BD : SELECT ... FROM paciente WHERE dni = ?
+  DAO --> PS : Optional.empty()
+  PS -> DAO : tarjetaUsadaPorOtro(tarjeta, dni)
+  DAO -> BD : SELECT 1 FROM paciente\nWHERE tarjeta_sanitaria = ? AND dni <> ?
+  DAO --> PS : false
+  PS -> DAO : insertar(p)
+  DAO -> BD : INSERT INTO paciente (...)
+  PS --> O : paciente
+  O -> O : Protocolo.respuestaOk(paciente)
+  O --> M : "OK;<paciente>"
+  M --> SS : "OK;<paciente>"
+  SS -> SS : Respuesta.leer(línea)\nProtocolo.pacienteDesdeCampos()
+  SS --> G : paciente
+  G --> F : Resultado.correcto(paciente, «Paciente ... dado de alta correctamente.»)
+  F --> PA : cierra el formulario y muestra la ficha
+end
+
+alt DNI o tarjeta ya registrados (FA-03, RN-01)
+  PS --> O : PacienteException(DNI_DUPLICADO / TARJETA_DUPLICADA)
+  O --> M : "ERROR;DNI_DUPLICADO;dni"
+  M --> SS : "ERROR;..."
+  SS --> G : ExcepcionServicio(código, campo)
+  G -> G : MensajesError.mensaje(código, campo)
+  G --> F : Resultado.error(mensaje, [campo])
+  F --> PA : marca el campo y explica el error
+else servidor no disponible (FA-08)
+  SS --> G : ExcepcionServicio(SIN_CONEXION)
+  G --> F : Resultado.sinConexion(mensaje)
+  F --> PA : «No hay conexión con el servidor»\n(el formulario conserva los datos)
+end
+@enduml
