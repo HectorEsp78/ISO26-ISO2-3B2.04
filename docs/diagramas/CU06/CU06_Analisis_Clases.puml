@@ -1,0 +1,67 @@
+@startuml CU06_Analisis_Clases
+title CU06 Solicitar prueba diagnóstica · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+actor "Médico" as M
+
+class IU_SolicitudPrueba <<boundary>> {
+  mostrarFormulario()
+  mostrarTiposPrueba(tipos)
+  mostrarRequisitos(tipo)
+  mostrarSolicitud(solicitud)
+  mostrarSolicitudes(solicitudes)
+  mostrarError(mensaje, campo)
+}
+
+class GestorSolicitudes <<control>> {
+  cargarTiposPrueba()
+  crearSolicitud(datos)
+  buscarSolicitudes(filtros)
+  obtenerSolicitud(id)
+}
+
+class Solicitud <<entity>> {
+  id
+  dniPaciente
+  idMedico
+  idTipoPrueba
+  indicacionClinica
+  justificacion
+  prioridad : URGENTE | PREFERENTE | ORDINARIO
+  fechaSolicitud
+  estado : PENDIENTE_DE_CITAR | CITADA | REALIZADA | CANCELADA
+  idCita
+}
+
+class Paciente <<entity>> {
+  dni
+  estado : ACTIVO | BAJA
+}
+
+class TipoPrueba <<entity>> {
+  id
+  nombre
+  duracionMinutos
+  preparacion
+  requiereContraste
+  requiereConsentimiento
+  activo
+}
+
+note bottom of Solicitud
+  La cita (idCita) la asignan CU13 y CU15;
+  CU06 solo crea la solicitud PENDIENTE_DE_CITAR (RN-07).
+end note
+
+M -- IU_SolicitudPrueba
+IU_SolicitudPrueba --> GestorSolicitudes
+GestorSolicitudes --> Solicitud
+GestorSolicitudes --> Paciente : comprobar(dni)\n(CU12)
+GestorSolicitudes --> TipoPrueba
+Solicitud "0..*" --> "1" Paciente
+Solicitud "0..*" --> "1" TipoPrueba
+@enduml

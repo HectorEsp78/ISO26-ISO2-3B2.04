@@ -1,0 +1,231 @@
+@startuml CU06_Diseno_Clases
+title CU06 Solicitar prueba diagnóstica · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+set separator none
+left to right direction
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  class Solicitud <<DTO record>> {
+    +id : long
+    +dniPaciente : String
+    +idMedico : String
+    +idTipoPrueba : int
+    +indicacionClinica : String
+    +justificacion : String
+    +prioridad : Prioridad
+    +fechaSolicitud : LocalDateTime
+    +estado : EstadoSolicitud
+    +idCita : Long
+  }
+  class DatosSolicitud <<DTO record>> {
+    +dniPaciente : String
+    +idTipoPrueba : int
+    +indicacionClinica : String
+    +justificacion : String
+    +prioridad : Prioridad
+  }
+  class FiltroSolicitudes <<DTO record>> {
+    +dniPaciente : String
+    +estado : EstadoSolicitud
+    +desde : LocalDate
+    +hasta : LocalDate
+    {static} +SIN_FILTROS : FiltroSolicitudes
+  }
+  class TipoPrueba <<DTO record>> {
+    +id : int
+    +nombre : String
+    +duracionMinutos : int
+    +preparacion : String
+    +requiereContraste : boolean
+    +requiereConsentimiento : boolean
+    +activo : boolean
+  }
+  enum EstadoSolicitud {
+    PENDIENTE_DE_CITAR
+    CITADA
+    REALIZADA
+    CANCELADA
+  }
+  enum Prioridad {
+    URGENTE
+    PREFERENTE
+    ORDINARIO
+  }
+  class ErrorCampo <<DTO record>> {
+    +campo : String
+    +codigo : CodigoError
+  }
+  class ValidadorSolicitud <<utilidad>> {
+    +MAX_MEDICO : int = 20
+    +MAX_TEXTO : int = 500
+    +normalizar(texto : String) : String
+    +normalizar(datos : DatosSolicitud) : DatosSolicitud
+    +validar(idMedico : String, datos : DatosSolicitud) : Optional<ErrorCampo>
+    +validarMedico(idMedico : String) : Optional<ErrorCampo>
+  }
+  class ProtocoloSolicitudes <<utilidad>> {
+    +CREAR_SOLICITUD, OBTENER_SOLICITUD,
+     BUSCAR_SOLICITUDES, LISTAR_TIPOS_PRUEBA_ACTIVOS
+    +peticionCrear(idMedico, d : DatosSolicitud) : String
+    +peticionObtener(idMedico, idSolicitud) : String
+    +peticionBuscar(idMedico, filtro) : String
+    +peticionListarTiposActivos() : String
+    +respuestaOk(s : Solicitud) : String
+    +respuestaSolicitudes(l : List<Solicitud>) : String
+    +respuestaTiposActivos(l : List<TipoPrueba>) : String
+    +respuestaError(codigo, detalle) : String
+    +solicitudDesdeCampos(campos, desde) : Solicitud
+    +solicitudesDesdeCampos(campos) : List<Solicitud>
+    +tipoPruebaDesdeCampos(campos, desde) : TipoPrueba
+    +tiposActivosDesdeCampos(campos) : List<TipoPrueba>
+  }
+  enum CodigoError <<CU06>> {
+    CAMPO_OBLIGATORIO
+    CAMPO_NO_VALIDO
+    PACIENTE_NO_ENCONTRADO
+    PACIENTE_DE_BAJA
+    TIPO_PRUEBA_NO_ENCONTRADO
+    TIPO_PRUEBA_INACTIVO
+    SOLICITUD_NO_ENCONTRADA
+    SOLICITUD_NO_MODIFICABLE
+    SIN_CONEXION
+    RESPUESTA_NO_VALIDA
+  }
+  Solicitud --> EstadoSolicitud
+  Solicitud --> Prioridad
+  ErrorCampo --> CodigoError
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  interface ISolicitudService {
+    +crearSolicitud(idMedico, datos : DatosSolicitud) : Solicitud
+    +obtenerSolicitud(id) : Solicitud
+    +buscarSolicitudes(idMedico, filtro) : List<Solicitud>
+    +solicitudesConCita(idMedico, dni) : List<Solicitud>
+    +asignarCita(idSolicitud, idCita) : Solicitud
+    +marcarRealizada(idSolicitud) : Solicitud
+    +marcarCancelada(idSolicitud) : Solicitud
+    +desasignarCita(idCita) : void
+  }
+  class SolicitudService {
+    -dao : ISolicitudDAO
+    -pacientes : IPacienteService
+    -catalogo : ICatalogoPruebas
+    -reloj : Clock
+    -validador : ValidadorSolicitud
+  }
+  interface ISolicitudDAO {
+    +insertar(s : Solicitud) : Solicitud
+    +buscarPorId(id) : Optional<Solicitud>
+    +buscarPorCita(idCita) : Optional<Solicitud>
+    +buscar(idMedico, filtro) : List<Solicitud>
+    +conCita(idMedico, dni) : List<Solicitud>
+    +asignarCita(idSolicitud, idCita) : boolean
+    +marcarRealizada(idSolicitud) : boolean
+    +marcarCancelada(idSolicitud) : boolean
+    +desasignarCita(idCita) : boolean
+  }
+  class SolicitudDAO {
+    -conexiones : FabricaConexiones
+  }
+  interface ICatalogoPruebas {
+    +listarTiposPruebaActivos() : List<TipoPrueba>
+    +obtenerTipoPrueba(id) : TipoPrueba
+  }
+  class CatalogoPruebas {
+    -dao : CatalogoPruebasDAO
+  }
+  class CatalogoPruebasDAO {
+    -conexiones : FabricaConexiones
+  }
+  class SolicitudException {
+    +codigo() : CodigoError
+    +detalle() : String
+  }
+  class OperacionesSolicitudes <<red>> {
+    +registrar(m : ManejadorPeticiones, s : ISolicitudService, c : ICatalogoPruebas)
+  }
+  class ManejadorPeticiones <<CU12>> {
+    +registrar(nombre, operacion)
+    +atender(linea : String) : String
+  }
+  interface IPacienteService <<CU12>> {
+    +comprobar(dni) : EstadoPaciente
+  }
+  class FabricaConexiones <<CU12>>
+  SolicitudService ..|> ISolicitudService
+  SolicitudService --> ISolicitudDAO
+  SolicitudService --> IPacienteService
+  SolicitudService --> ICatalogoPruebas
+  SolicitudService --> ValidadorSolicitud
+  SolicitudService ..> SolicitudException : lanza
+  SolicitudDAO ..|> ISolicitudDAO
+  SolicitudDAO ..> FabricaConexiones
+  CatalogoPruebas ..|> ICatalogoPruebas
+  CatalogoPruebas --> CatalogoPruebasDAO
+  CatalogoPruebas ..> SolicitudException : lanza
+  CatalogoPruebasDAO ..> FabricaConexiones
+  OperacionesSolicitudes --> ISolicitudService
+  OperacionesSolicitudes --> ICatalogoPruebas
+  OperacionesSolicitudes ..> ManejadorPeticiones : registra operaciones
+  OperacionesSolicitudes ..> ProtocoloSolicitudes
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaSolicitudes <<presentación JavaFX>>
+  class TareaSolicitudes <<presentación JavaFX>>
+  class GestorSolicitudesCliente <<lógica / control>> {
+    -servicio : ServicioSolicitudes
+    -idMedico : String
+    -validador : ValidadorSolicitud
+    -validadorPaciente : ValidadorPaciente
+    +idMedico() : String
+    +cargarTiposPrueba() : ResultadoSolicitudes<List<TipoPrueba>>
+    +crear(dni, tipo, indicacion, justificacion, prioridad) : ResultadoSolicitudes<Solicitud>
+    +obtener(idSolicitud) : ResultadoSolicitudes<Solicitud>
+    +buscar(dni, estado, desde, hasta) : ResultadoSolicitudes<List<Solicitud>>
+  }
+  class ResultadoSolicitudes<T> <<DTO record>> {
+    +exito : boolean
+    +valor : T
+    +mensaje : String
+    +campoConError : String
+    +sinConexion : boolean
+    {static} +correcto(valor, mensaje) : ResultadoSolicitudes<T>
+    {static} +error(mensaje, campo) : ResultadoSolicitudes<T>
+    {static} +sinConexion(mensaje) : ResultadoSolicitudes<T>
+    +campo() : Optional<String>
+  }
+  class MensajesSolicitudes <<utilidad>>
+  class FormatosSolicitudes <<utilidad>>
+  interface ServicioSolicitudes {
+    +listarTiposPruebaActivos() : List<TipoPrueba>
+    +crear(idMedico, datos : DatosSolicitud) : Solicitud
+    +obtener(idMedico, idSolicitud) : Solicitud
+    +buscar(idMedico, filtro) : List<Solicitud>
+  }
+  class ServicioSolicitudesSocket
+  class ServicioSolicitudesEnMemoria
+  class FabricaServicioSolicitudes {
+    +crear(propiedades) : ServicioSolicitudes
+    +idMedico(propiedades) : String
+  }
+  class ExcepcionServicioSolicitudes
+  PantallaSolicitudes --> GestorSolicitudesCliente
+  PantallaSolicitudes ..> TareaSolicitudes : ejecuta en segundo plano
+  PantallaSolicitudes ..> FormatosSolicitudes : conversores y columnas
+  GestorSolicitudesCliente --> ServicioSolicitudes
+  GestorSolicitudesCliente ..> ResultadoSolicitudes
+  GestorSolicitudesCliente ..> MensajesSolicitudes
+  GestorSolicitudesCliente ..> FormatosSolicitudes
+  ServicioSolicitudesSocket ..|> ServicioSolicitudes
+  ServicioSolicitudesEnMemoria ..|> ServicioSolicitudes
+  FabricaServicioSolicitudes ..> ServicioSolicitudes : crea
+  ServicioSolicitudes ..> ExcepcionServicioSolicitudes : lanza
+  ServicioSolicitudesSocket ..> ProtocoloSolicitudes
+}
+
+ServicioSolicitudesSocket ..> ManejadorPeticiones : TCP (DEC-039)\nuna línea por petición
+@enduml
