@@ -12,7 +12,7 @@ Los números de versión tienen la forma `X.Y.Z`, y se leen así:
 | **Y** | Con cada **caso de uso cerrado** | Z no cambia |
 | **Z** | Con cada **hotfix** | — |
 
-Hay **una sola versión** para todo el proyecto: el producto y los módulos `padre`, `comun`, `servidor` y `cliente` llevan el mismo número. No se usa `-SNAPSHOT`.
+Hay **una sola versión** para todo el proyecto: el producto y los módulos `padre`, `comun`, `servidor` y `cliente` llevan el mismo número.
 
 ## 2. Ejemplo
 
