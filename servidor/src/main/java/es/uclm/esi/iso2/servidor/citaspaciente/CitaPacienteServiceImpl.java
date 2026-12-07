@@ -108,7 +108,7 @@ public class CitaPacienteServiceImpl implements ICitaPacienteService {
         if (!nuevaFechaHora.isAfter(ahora)) {
             throw new CitaException(CodigoError.FECHA_PASADA, ProtocoloCitasPaciente.CAMPO_NUEVA_FECHA_HORA);
         }
-        if (!dentroDeHorario(nuevaFechaHora)) {
+        if (!dentroDeHorario(nuevaFechaHora, repository.duracionMinutos(cita.getEspecialidad()))) {
             throw new CitaException(CodigoError.FUERA_DE_HORARIO, ProtocoloCitasPaciente.CAMPO_NUEVA_FECHA_HORA);
         }
         if (!repository.existeDisponibilidad(cita.getEspecialidad(), cita.getFacultativo(), nuevaFechaHora)) {
@@ -183,10 +183,13 @@ public class CitaPacienteServiceImpl implements ICitaPacienteService {
     }
 
     /** Horario provisional de atención (DEC-044): lunes a viernes de 08:00 a 20:00. */
-    static boolean dentroDeHorario(LocalDateTime fechaHora) {
-        DayOfWeek dia = fechaHora.getDayOfWeek();
-        LocalTime hora = fechaHora.toLocalTime();
+    /** DEC-044: la cita debe empezar y acabar el mismo día laborable entre las 08:00 y las 20:00. */
+    static boolean dentroDeHorario(LocalDateTime inicio, int duracionMinutos) {
+        LocalDateTime fin = inicio.plusMinutes(duracionMinutos);
+        DayOfWeek dia = inicio.getDayOfWeek();
         return dia != DayOfWeek.SATURDAY && dia != DayOfWeek.SUNDAY
-                && !hora.isBefore(APERTURA) && !hora.isAfter(CIERRE);
+                && !inicio.toLocalTime().isBefore(APERTURA)
+                && fin.toLocalDate().equals(inicio.toLocalDate())
+                && !fin.toLocalTime().isAfter(CIERRE);
     }
 }
