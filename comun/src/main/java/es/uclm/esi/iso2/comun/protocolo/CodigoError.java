@@ -93,4 +93,8 @@ public enum CodigoError {
     CITA_NO_AUTORIZADA,
     /** No hay hueco disponible para la especialidad y facultativo en la fecha y hora propuestas (FE-03). */
     SIN_DISPONIBILIDAD,
+
+    // --- CU02 ---
+    /** No existe la notificación, o no es del paciente que la consulta (FA-08, RN-07). */
+    NOTIFICACION_NO_ENCONTRADA,
 }
