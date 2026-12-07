@@ -1,6 +1,6 @@
 # CU01 · Implementación del servidor (uso de IA)
 
-- **Herramienta:** Antigravity (asistente de IA), 07/12/2026.
+- **Herramienta:** Claude (asistente de IA), 07/12/2026.
 - **Responsable:** Óscar Carrasco Ramírez.
 
 ## Prompt
