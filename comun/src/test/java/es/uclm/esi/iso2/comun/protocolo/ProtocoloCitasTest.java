@@ -73,10 +73,12 @@ class ProtocoloCitasTest {
 
     @Test
     void peticiones() {
-        assertEquals("ASIGNAR_CITA;12345678Z;1;2;2026-12-01T10:30;",
+        assertEquals("ASIGNAR_CITA;12345678Z;1;2;2026-12-01T10:30;;",
                 ProtocoloCitas.peticionAsignar(new DatosCita("12345678Z", 1, 2, INICIO, null)));
-        assertEquals("ASIGNAR_CITA;;;;;45",
+        assertEquals("ASIGNAR_CITA;;;;;45;",
                 ProtocoloCitas.peticionAsignar(new DatosCita(null, null, null, null, 45)));
+        assertEquals("ASIGNAR_CITA;12345678Z;1;2;2026-12-01T10:30;30;9",
+                ProtocoloCitas.peticionAsignar(new DatosCita("12345678Z", 1, 2, INICIO, 30, 9L)));
         assertEquals("BUSCAR_CITAS;12345678Z;2026-12-01;2026-12-31;PROGRAMADA",
                 ProtocoloCitas.peticionBuscar("12345678Z", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31),
                         EstadoCita.PROGRAMADA));

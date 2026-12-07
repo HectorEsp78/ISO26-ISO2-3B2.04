@@ -17,7 +17,7 @@ import java.util.List;
  * {@link Protocolo} (DEC-057).
  *
  * <ul>
- *   <li>{@code <datos>}: 5 campos {@code dni;idTipoPrueba;idRecurso;inicio;duracion}.</li>
+ *   <li>{@code <datos>}: 6 campos {@code dni;idTipoPrueba;idRecurso;inicio;duracion;idSolicitud} (DEC-088).</li>
  *   <li>{@code <cita>}: 9 campos {@code id;dni;idTipoPrueba;idRecurso;inicio;duracion;fin;estado;motivo}.</li>
  *   <li>Fecha y hora en ISO ({@code aaaa-mm-ddThh:mm}); fecha sola en ISO ({@code aaaa-mm-dd}).</li>
  *   <li>Un campo vacío en una petición significa «no indicado».</li>
@@ -32,8 +32,8 @@ public final class ProtocoloCitas {
     public static final String LISTAR_TIPOS_PRUEBA = "LISTAR_TIPOS_PRUEBA";
     public static final String LISTAR_RECURSOS = "LISTAR_RECURSOS";
 
-    /** Número de campos de {@code <datos>}. */
-    public static final int CAMPOS_DATOS = 5;
+    /** Número de campos de {@code <datos>} (DEC-088). */
+    public static final int CAMPOS_DATOS = 6;
     /** Número de campos de {@code <cita>}. */
     public static final int CAMPOS_CITA = 9;
 
@@ -44,6 +44,7 @@ public final class ProtocoloCitas {
     public static final String CAMPO_RECURSO = "idRecurso";
     public static final String CAMPO_INICIO = "inicio";
     public static final String CAMPO_DURACION = "duracion";
+    public static final String CAMPO_SOLICITUD = "idSolicitud";
     public static final String CAMPO_MOTIVO = "motivo";
     public static final String CAMPO_DESDE = "desde";
     public static final String CAMPO_HASTA = "hasta";
@@ -106,7 +107,7 @@ public final class ProtocoloCitas {
 
     public static String peticionAsignar(DatosCita d) {
         return Protocolo.componer(ASIGNAR_CITA, texto(d.dniPaciente()), texto(d.idTipoPrueba()), texto(d.idRecurso()),
-                texto(d.inicio()), texto(d.duracionMinutos()));
+                texto(d.inicio()), texto(d.duracionMinutos()), texto(d.idSolicitud()));
     }
 
     public static String peticionBuscar(String dni, LocalDate desde, LocalDate hasta, EstadoCita estado) {
@@ -219,6 +220,10 @@ public final class ProtocoloCitas {
     }
 
     private static String texto(Integer numero) {
+        return numero == null ? "" : numero.toString();
+    }
+
+    private static String texto(Long numero) {
         return numero == null ? "" : numero.toString();
     }
 

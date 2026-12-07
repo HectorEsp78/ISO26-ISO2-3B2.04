@@ -18,6 +18,7 @@ import es.uclm.esi.iso2.servidor.pruebas.IConsultaPruebas;
 import es.uclm.esi.iso2.servidor.pruebas.PruebaDAO;
 import es.uclm.esi.iso2.servidor.pruebas.PruebaService;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePrueba;
+import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePruebaAdapter;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
@@ -77,26 +78,27 @@ public final class Servidor implements AutoCloseable {
             // solo comprueba que la base de datos responde
         }
         PacienteDAO pacienteDao = new PacienteDAO(conexiones);
-        // CU13 comprueba los pacientes con comprobar(dni) de CU12 (DEC-064). Esa operación no usa la
-        // cancelación de citas, así que basta un PacienteService sin ella y se evita que cada
-        // servicio necesite al otro para crearse.
-        ComprobacionPaciente comprobacion = new PacienteService(pacienteDao, CancelacionCitas.NINGUNA)::comprobar;
-        ICitaService citas = new CitaService(new CitaDAO(conexiones), comprobacion);
-        // Al dar de baja a un paciente se cancelan sus citas pendientes (DEC-048).
-        IPacienteService pacientes = new PacienteService(pacienteDao, citas::cancelarCitasPendientes);
-        // CU06 usa el catálogo de tipos de prueba y el servicio de pacientes de CU12 (DEC-082 y
-        // DEC-083). El catálogo es independiente de CitaService para no crear un ciclo (DEC-090).
+        // Comprobación de pacientes sin cancelación de citas: la usan CU06 y CU13 (DEC-064 y DEC-083)
+        // sin crear ciclos entre PacienteService, SolicitudService y CitaService (DEC-088 y DEC-090).
+        IPacienteService comprobadorPacientes = new PacienteService(pacienteDao, CancelacionCitas.NINGUNA);
+        ComprobacionPaciente comprobacion = comprobadorPacientes::comprobar;
+        // CU06 usa el catálogo de tipos de prueba y la comprobación de pacientes de CU12 (DEC-082 y DEC-083).
         ICatalogoPruebas catalogo = new CatalogoPruebas(new CatalogoPruebasDAO(conexiones));
         ISolicitudService solicitudes = new SolicitudService(
-                new SolicitudDAO(conexiones), pacientes, catalogo);
+                new SolicitudDAO(conexiones), comprobadorPacientes, catalogo);
+        // CU13 comprueba pacientes (DEC-064) y enlaza/libera solicitudes de CU06 (DEC-088 y DEC-089).
+        ICitaService citas = new CitaService(new CitaDAO(conexiones), comprobacion, solicitudes);
+        // Al dar de baja a un paciente se cancelan sus citas pendientes (DEC-048).
+        IPacienteService pacientes = new PacienteService(pacienteDao, citas::cancelarCitasPendientes);
 
         ManejadorPeticiones manejador = new ManejadorPeticiones();
         OperacionesPacientes.registrar(manejador, pacientes);
         OperacionesCitas.registrar(manejador, citas);
         OperacionesSolicitudes.registrar(manejador, solicitudes, catalogo);
 
-        // CU10. Mientras CU06 no exponga su adaptador de solicitudes se usa SIN_CU06.
-        PruebaService pruebas = new PruebaService(new PruebaDAO(conexiones), citas, SolicitudesDePrueba.SIN_CU06,
+        // CU10 conectado a CU06 mediante el adaptador (DEC-090).
+        SolicitudesDePrueba adaptadorSolicitudes = new SolicitudesDePruebaAdapter(solicitudes, catalogo);
+        PruebaService pruebas = new PruebaService(new PruebaDAO(conexiones), citas, adaptadorSolicitudes,
                 pacientes, Clock.systemDefaultZone());
         OperacionesPruebas.registrar(manejador, pruebas);
         // CU09 consulta las pruebas con la interfaz de solo lectura de CU10 (DEC-075). El aviso al paciente

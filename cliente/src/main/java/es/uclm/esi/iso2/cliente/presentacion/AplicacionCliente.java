@@ -24,23 +24,33 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.util.function.Supplier;
 
 /**
- * Aplicación JavaFX del cliente. Mientras no exista CU23 arranca directamente en la pantalla de
- * pacientes (DEC-059).
+ * Aplicación JavaFX del cliente. Mientras no exista CU23, arranca en una ventana con pestañas para
+ * navegar por los casos de uso disponibles (DEC-059), o en una pantalla concreta si se indica
+ * {@link #PROPIEDAD_PANTALLA}.
  */
 public class AplicacionCliente extends Application {
 
     /**
-     * Con {@code -Dradiodiagnostico.pantalla=citas} se abre la pantalla de CU13, con
-     * {@code -Dradiodiagnostico.pantalla=pruebas} la de CU10, con
-     * {@code -Dradiodiagnostico.pantalla=solicitudes} la de CU06 y con
-     * {@code -Dradiodiagnostico.pantalla=informes} la de CU09, en lugar de la de pacientes.
+     * Con {@code -Dradiodiagnostico.pantalla=menu} (por defecto) se abre la ventana con las
+     * pestañas correspondientes al rol indicado en {@link #PROPIEDAD_ROL} ({@code administrativo}
+     * o {@code medico}). También se puede abrir una pantalla concreta: {@code pacientes} (CU12),
+     * {@code citas} (CU13), {@code solicitudes} (CU06), {@code pruebas} (CU10) o {@code informes}
+     * (CU09).
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
+    public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
+    public static final String ROL_ADMINISTRATIVO = "administrativo";
+    public static final String ROL_MEDICO = "medico";
+    public static final String PANTALLA_MENU = "menu";
+    public static final String PANTALLA_PACIENTES = "pacientes";
     public static final String PANTALLA_CITAS = "citas";
     public static final String PANTALLA_PRUEBAS = "pruebas";
     public static final String PANTALLA_SOLICITUDES = "solicitudes";
@@ -49,6 +59,10 @@ public class AplicacionCliente extends Application {
     @Override
     public void start(Stage ventana) throws IOException {
         String pantalla = System.getProperty(PROPIEDAD_PANTALLA);
+        if (PANTALLA_PACIENTES.equals(pantalla)) {
+            abrirPacientes(ventana);
+            return;
+        }
         if (PANTALLA_CITAS.equals(pantalla)) {
             abrirCitas(ventana);
             return;
@@ -65,6 +79,148 @@ public class AplicacionCliente extends Application {
             abrirInformes(ventana);
             return;
         }
+        abrirMenuPorRol(ventana);
+    }
+
+    /** Ventana con las pestañas correspondientes al rol de lanzamiento (provisional hasta CU23/CU18). */
+    private void abrirMenuPorRol(Stage ventana) {
+        String rol = System.getProperty(PROPIEDAD_ROL, ROL_ADMINISTRATIVO).strip().toLowerCase();
+        if (ROL_ADMINISTRATIVO.equals(rol)) {
+            abrirMenuAdministrativo(ventana);
+            return;
+        }
+        if (ROL_MEDICO.equals(rol)) {
+            abrirMenuMedico(ventana);
+            return;
+        }
+        new Alert(Alert.AlertType.ERROR,
+                "Rol no válido en -D" + PROPIEDAD_ROL + ": '" + rol
+                        + "'. Valores permitidos: administrativo, medico.")
+                .showAndWait();
+    }
+
+    private void abrirMenuAdministrativo(Stage ventana) {
+        ServicioPacientes servicioPacientes;
+        try {
+            servicioPacientes = FabricaServicio.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+
+        TabPane pestanas = new TabPane();
+        pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+
+        Tab tabPacientes = crearPestana("Pacientes (CU12)", () -> cargarPacientes(servicioPacientes));
+        Tab tabCitas = crearPestana("Citas médicas (CU13)", this::cargarCitas);
+
+        pestanas.getTabs().addAll(tabPacientes, tabCitas);
+        cargarContenidoSiVacio(tabPacientes, () -> cargarPacientes(servicioPacientes));
+
+        mostrarVentanaPestanas(ventana, pestanas,
+                "Radiodiagnóstico · Personal Administrativo" + descripcion(servicioPacientes));
+    }
+
+    private void abrirMenuMedico(Stage ventana) {
+        ServicioSolicitudes servicioSolicitudes;
+        try {
+            servicioSolicitudes = FabricaServicioSolicitudes.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+
+        TabPane pestanas = new TabPane();
+        pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+
+        Tab tabSolicitudes = crearPestana("Solicitudes (CU06)", () -> cargarSolicitudes(servicioSolicitudes));
+        Tab tabPruebas = crearPestana("Pruebas (CU10)", this::cargarPruebas);
+        Tab tabInformes = crearPestana("Informes (CU09)", this::cargarInformes);
+
+        pestanas.getTabs().addAll(tabSolicitudes, tabPruebas, tabInformes);
+        cargarContenidoSiVacio(tabSolicitudes, () -> cargarSolicitudes(servicioSolicitudes));
+
+        String donde = servicioSolicitudes instanceof ServicioSolicitudesSocket socket
+                ? " · servidor " + socket.host() + ":" + socket.puerto()
+                : " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
+        mostrarVentanaPestanas(ventana, pestanas, "Radiodiagnóstico · Médico" + donde);
+    }
+
+    private void mostrarVentanaPestanas(Stage ventana, TabPane pestanas, String titulo) {
+        Scene escena = new Scene(pestanas, 1100, 660);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        ventana.setTitle(titulo);
+        ventana.setMinWidth(980);
+        ventana.setMinHeight(540);
+        ventana.setScene(escena);
+        ventana.show();
+    }
+
+    private Tab crearPestana(String titulo, Supplier<Parent> cargador) {
+        Tab tab = new Tab(titulo);
+        tab.setClosable(false);
+        tab.setOnSelectionChanged(evento -> {
+            if (tab.isSelected()) {
+                cargarContenidoSiVacio(tab, cargador);
+            }
+        });
+        return tab;
+    }
+
+    private void cargarContenidoSiVacio(Tab tab, Supplier<Parent> cargador) {
+        if (tab.getContent() != null) {
+            return;
+        }
+        try {
+            tab.setContent(cargador.get());
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+        } catch (RuntimeException e) {
+            new Alert(Alert.AlertType.ERROR, "No se pudo cargar la pantalla: " + e.getMessage()).showAndWait();
+        }
+    }
+
+    private Parent cargarPacientes(ServicioPacientes servicio) {
+        GestorPacientesCliente gestor = new GestorPacientesCliente(servicio);
+        return cargarFxml("PantallaBusquedaPacientes.fxml", () -> new PantallaBusquedaPacientes(gestor));
+    }
+
+    private Parent cargarCitas() {
+        ServicioCitas servicio = FabricaServicioCitas.crear(System::getProperty);
+        GestorCitasCliente gestor = new GestorCitasCliente(servicio);
+        return cargarFxml("PantallaBusquedaCitas.fxml", () -> new PantallaBusquedaCitas(gestor));
+    }
+
+    private Parent cargarSolicitudes(ServicioSolicitudes servicio) {
+        GestorSolicitudesCliente gestor = new GestorSolicitudesCliente(servicio,
+                FabricaServicioSolicitudes.idMedico(System::getProperty));
+        return cargarFxml("PantallaSolicitudes.fxml", () -> new PantallaSolicitudes(gestor));
+    }
+
+    private Parent cargarPruebas() {
+        ServicioPruebas servicio = FabricaServicioPruebas.crear(System::getProperty);
+        GestorPruebasCliente gestor = new GestorPruebasCliente(servicio,
+                FabricaServicioPruebas.idMedico(System::getProperty));
+        return cargarFxml("PantallaPruebas.fxml", () -> new PantallaPruebas(gestor));
+    }
+
+    private Parent cargarInformes() {
+        ServicioInformes servicio = FabricaServicioInformes.crear(System::getProperty);
+        GestorInformesCliente gestor = new GestorInformesCliente(servicio);
+        return cargarFxml("PantallaBusquedaInformes.fxml", () -> new PantallaBusquedaInformes(gestor));
+    }
+
+    private Parent cargarFxml(String recurso, Supplier<Object> fabricaControlador) {
+        try {
+            FXMLLoader cargador = new FXMLLoader(getClass().getResource(recurso));
+            cargador.setControllerFactory(tipo -> fabricaControlador.get());
+            return cargador.load();
+        } catch (IOException e) {
+            throw new IllegalStateException("Error al cargar " + recurso, e);
+        }
+    }
+
+    private void abrirPacientes(Stage ventana) throws IOException {
         ServicioPacientes servicio;
         try {
             servicio = FabricaServicio.crear(System::getProperty);

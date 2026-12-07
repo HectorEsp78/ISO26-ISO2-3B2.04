@@ -4,13 +4,17 @@ import es.uclm.esi.iso2.comun.dominio.Cita;
 import es.uclm.esi.iso2.comun.dominio.DatosCita;
 import es.uclm.esi.iso2.comun.dominio.EstadoCita;
 import es.uclm.esi.iso2.comun.dominio.EstadoPaciente;
+import es.uclm.esi.iso2.comun.dominio.EstadoSolicitud;
 import es.uclm.esi.iso2.comun.dominio.Paciente;
 import es.uclm.esi.iso2.comun.dominio.Recurso;
+import es.uclm.esi.iso2.comun.dominio.Solicitud;
 import es.uclm.esi.iso2.comun.dominio.TipoPrueba;
 import es.uclm.esi.iso2.comun.dominio.ValidadorPaciente;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 import es.uclm.esi.iso2.comun.protocolo.ProtocoloCitas;
 import es.uclm.esi.iso2.servidor.pacientes.PacienteException;
+import es.uclm.esi.iso2.servidor.solicitudes.ISolicitudService;
+import es.uclm.esi.iso2.servidor.solicitudes.SolicitudException;
 
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -34,19 +38,33 @@ public class CitaService implements ICitaService {
     /** Longitud máxima del motivo de cancelación (DEC-046). */
     public static final int MAX_MOTIVO = 255;
 
+    private static final System.Logger LOG = System.getLogger(CitaService.class.getName());
+
     private final CitaDAO dao;
     private final ComprobacionPaciente pacientes;
     private final Clock reloj;
+    private final ISolicitudService solicitudes;
 
     public CitaService(CitaDAO dao, ComprobacionPaciente pacientes) {
-        this(dao, pacientes, Clock.systemDefaultZone());
+        this(dao, pacientes, Clock.systemDefaultZone(), null);
+    }
+
+    /** Constructor con enlace al servicio de solicitudes de CU06 (DEC-088 y DEC-089). */
+    public CitaService(CitaDAO dao, ComprobacionPaciente pacientes, ISolicitudService solicitudes) {
+        this(dao, pacientes, Clock.systemDefaultZone(), solicitudes);
     }
 
     /** Permite fijar el momento actual en las pruebas. */
     public CitaService(CitaDAO dao, ComprobacionPaciente pacientes, Clock reloj) {
+        this(dao, pacientes, reloj, null);
+    }
+
+    /** Permite fijar el momento actual y el servicio de solicitudes en las pruebas. */
+    public CitaService(CitaDAO dao, ComprobacionPaciente pacientes, Clock reloj, ISolicitudService solicitudes) {
         this.dao = dao;
         this.pacientes = pacientes;
         this.reloj = reloj;
+        this.solicitudes = solicitudes;
     }
 
     // ---- CU13 ----
@@ -65,7 +83,15 @@ public class CitaService implements ICitaService {
 
         Cita nueva = new Cita(0, dni, idTipo, idRecurso, inicio, duracion, EstadoCita.PROGRAMADA, "");
         comprobarCita(nueva);
-        return dao.guardarSinSolapes(nueva);
+        Long idSolicitud = datos.idSolicitud();
+        if (idSolicitud != null && solicitudes != null) {
+            comprobarSolicitudPendiente(idSolicitud);
+        }
+        Cita creada = dao.guardarSinSolapes(nueva);
+        if (idSolicitud != null && solicitudes != null) {
+            enlazarSolicitud(idSolicitud, creada.id());
+        }
+        return creada;
     }
 
     @Override
@@ -96,7 +122,57 @@ public class CitaService implements ICitaService {
     public Cita cancelarCita(long id, String motivo) {
         String m = motivoValido(motivo);
         modificable(id);
-        return cambiarEstado(id, EstadoCita.CANCELADA, m);
+        Cita cancelada = cambiarEstado(id, EstadoCita.CANCELADA, m);
+        if (solicitudes != null) {
+            try {
+                solicitudes.desasignarCita(id);
+            } catch (RuntimeException e) {
+                LOG.log(System.Logger.Level.WARNING,
+                        "Cita " + id + " cancelada, pero no se pudo liberar su solicitud", e);
+            }
+        }
+        return cancelada;
+    }
+
+    private void comprobarSolicitudPendiente(long idSolicitud) {
+        Solicitud solicitud;
+        try {
+            solicitud = solicitudes.obtenerSolicitud(idSolicitud);
+        } catch (SolicitudException e) {
+            throw new CitaException(e.codigo(), e.detalle());
+        }
+        if (solicitud.estado() != EstadoSolicitud.PENDIENTE_DE_CITAR) {
+            throw new CitaException(CodigoError.SOLICITUD_NO_MODIFICABLE);
+        }
+    }
+
+    private void enlazarSolicitud(long idSolicitud, long idCita) {
+        try {
+            solicitudes.asignarCita(idSolicitud, idCita);
+        } catch (SolicitudException e) {
+            compensarCita(idCita);
+            throw new CitaException(e.codigo(), e.detalle());
+        } catch (RuntimeException e) {
+            compensarCita(idCita);
+            throw e;
+        }
+    }
+
+    private void compensarCita(long idCita) {
+        try {
+            if (!dao.borrar(idCita)) {
+                dao.cambiarEstadoSiProgramada(idCita, EstadoCita.CANCELADA, "Error al enlazar con solicitud");
+            }
+        } catch (RuntimeException e) {
+            LOG.log(System.Logger.Level.WARNING,
+                    "No se pudo borrar la cita " + idCita + " tras fallar el enlace con la solicitud", e);
+            try {
+                dao.cambiarEstadoSiProgramada(idCita, EstadoCita.CANCELADA, "Error al enlazar con solicitud");
+            } catch (RuntimeException ex) {
+                LOG.log(System.Logger.Level.WARNING,
+                        "No se pudo cancelar la cita " + idCita + " durante la compensación", ex);
+            }
+        }
     }
 
     @Override
