@@ -1,0 +1,95 @@
+@startuml CU06_Diseno_Secuencia
+title CU06 Solicitar prueba diagnóstica · Diseño · Secuencia de «Crear solicitud»
+skinparam shadowing false
+hide footbox
+
+actor "Médico" as M
+participant ":PantallaSolicitudes" as P
+participant ":TareaSolicitudes" as T
+participant ":GestorSolicitudesCliente" as G
+participant ":ServicioSolicitudesSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesSolicitudes" as O
+participant ":SolicitudService" as SVC
+participant ":ValidadorSolicitud" as V
+participant ":IPacienteService\n(PacienteService de CU12)" as PS
+participant ":ICatalogoPruebas\n(CatalogoPruebas)" as CAT
+participant ":ISolicitudDAO\n(SolicitudDAO)" as DAO
+database "MySQL" as BD
+
+== Cargar el catálogo (paso 4, CA-07) ==
+P -> T : ejecutar(gestor::cargarTiposPrueba, ...)
+T -> G : cargarTiposPrueba()
+G -> SS : listarTiposPruebaActivos()
+SS -> SS : ProtocoloSolicitudes.peticionListarTiposActivos()
+SS -> MP : "LISTAR_TIPOS_PRUEBA_ACTIVOS"  (socket TCP)
+MP -> O : operación registrada
+O -> CAT : listarTiposPruebaActivos()
+CAT -> DAO : listarActivos()
+DAO -> BD : SELECT tipo_prueba WHERE activo = TRUE
+BD --> DAO : filas
+DAO --> CAT : List<TipoPrueba>
+CAT --> O : tipos activos
+O -> O : ProtocoloSolicitudes.respuestaTiposActivos(tipos)
+O --> MP : "OK;<n>;<tipo>…"
+MP --> SS : "OK;<n>;<tipo>…"
+SS -> SS : ProtocoloSolicitudes.tiposActivosDesdeCampos()
+SS --> G : List<TipoPrueba>
+G --> T : ResultadoSolicitudes.correcto(tipos, ...)
+T --> P : resultado (hilo JavaFX)
+P --> M : rellena el desplegable y muestra los requisitos
+
+== Registrar la solicitud (flujo 6.1) ==
+M -> P : rellena DNI, tipo, prioridad,\nindicación y justificación, y pulsa «Registrar»
+P -> T : ejecutar(() -> gestor.crear(...), ...)
+T -> G : crear(dni, tipo, indicacion, justificacion, prioridad)
+G -> G : ValidadorSolicitud.validar(idMedico, datos)\n(RN-04, RN-05)
+alt validación del cliente incorrecta
+  G --> T : ResultadoSolicitudes.error(mensaje, campo)
+  T --> P : resultado
+  P --> M : marca el campo y explica el error
+else datos válidos
+  G -> SS : crear(idMedico, datos normalizados)
+  SS -> SS : ProtocoloSolicitudes.peticionCrear(idMedico, datos)
+  SS -> MP : "CREAR_SOLICITUD;idMedico;dni;idTipo;indicacion;justificacion;prioridad"  (socket TCP)
+  MP -> O : operación registrada CREAR_SOLICITUD(campos)
+  O -> SVC : crearSolicitud(idMedico, datos : DatosSolicitud)
+  SVC -> V : validar(idMedico, datos)
+  V --> SVC : Optional<ErrorCampo> vacío
+  SVC -> PS : comprobar(dni)
+  PS --> SVC : EstadoPaciente.ACTIVO
+  SVC -> CAT : obtenerTipoPrueba(idTipo)
+  CAT --> SVC : TipoPrueba
+  SVC -> SVC : comprobar tipo.activo() (RN-03)
+  SVC -> DAO : insertar(nueva : PENDIENTE_DE_CITAR,\nfecha = LocalDateTime.now(reloj))
+  DAO -> BD : INSERT INTO solicitud ...
+  BD --> DAO : id generado
+  DAO --> SVC : Solicitud con id
+  SVC --> O : Solicitud
+  O -> O : ProtocoloSolicitudes.respuestaOk(solicitud)
+  O --> MP : "OK;<solicitud>"
+  MP --> SS : "OK;<solicitud>"
+  SS -> SS : ProtocoloSolicitudes.solicitudDesdeCampos(campos, 0)
+  SS --> G : Solicitud
+  G --> T : ResultadoSolicitudes.correcto(solicitud, mensaje)
+  T --> P : resultado (hilo JavaFX)
+  P --> M : muestra el identificador y limpia el formulario
+end
+
+alt error de negocio (FA-01 a FA-05)
+  SVC --> O : SolicitudException(código, detalle)
+  O -> O : ProtocoloSolicitudes.respuestaError(código, detalle)
+  O --> MP : "ERROR;<código>;<detalle>"
+  MP --> SS : "ERROR;<código>;<detalle>"
+  SS --> G : ExcepcionServicioSolicitudes(código, detalle)
+  G -> G : MensajesSolicitudes.mensajeDeCampo(...)\no mensaje(código)
+  G --> T : ResultadoSolicitudes.error(mensaje, campo)
+  T --> P : resultado
+  P --> M : muestra el mensaje y conserva lo introducido
+else sin conexión con el servidor (FA-07)
+  SS --> G : ExcepcionServicioSolicitudes(SIN_CONEXION)
+  G --> T : ResultadoSolicitudes.sinConexion(mensaje)
+  T --> P : resultado
+  P --> M : «No hay conexión con el servidor»\ny conserva lo introducido
+end
+@enduml

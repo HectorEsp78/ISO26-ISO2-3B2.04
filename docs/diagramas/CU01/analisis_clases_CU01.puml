@@ -1,0 +1,79 @@
+@startuml analisis_clases_CU01
+skinparam style strictuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+title Diagrama de Clases de Análisis - CU01: Gestionar citas del paciente
+
+actor "Paciente" as P
+
+class "PantallaMisCitas" <<boundary>> {
+  + mostrarListadoCitas(citas)
+  + mostrarSinCitas()
+  + mostrarDialogoConfirmacionCancelacion()
+  + mostrarMensajeExito(mensaje)
+  + mostrarMensajeError(mensaje)
+}
+
+class "FormularioCambioCita" <<boundary>> {
+  + mostrarFormulario(cita)
+  + recogerPropuestaCambio()
+  + mostrarErrorValidacion(campo, mensaje)
+}
+
+class "GestorCitasPaciente" <<control>> {
+  + consultarCitasPaciente(dniPaciente)
+  + confirmarCita(idCita, dniPaciente)
+  + solicitarCambioCita(idCita, dniPaciente, nuevaFechaHora, motivo)
+  + cancelarCita(idCita, dniPaciente)
+  + validarPropiedadYEstado(cita, dniPaciente)
+}
+
+class "Cita" <<entity>> {
+  - idCita: Long
+  - dniPaciente: String
+  - fechaHora: DateTime
+  - especialidad: String
+  - facultativo: String
+  - estado: PENDIENTE | CONFIRMADA | CAMBIO_SOLICITADO | CANCELADA | FINALIZADA
+  + esActiva(): boolean
+  + esFutura(): boolean
+  + confirmar()
+  + marcarCambioSolicitado()
+  + cancelar()
+}
+
+class "SolicitudCambioCita" <<entity>> {
+  - idSolicitud: Long
+  - idCita: Long
+  - nuevaFechaHora: DateTime
+  - motivoCambio: String
+  - fechaSolicitud: DateTime
+}
+
+class "Paciente (CU12)" as EntPaciente <<entity>> {
+  - dni: String
+  - estado: ACTIVO | BAJA
+}
+
+class "AgendaMedica (CU13)" as Agenda <<entity>> {
+  + verificarHorarioYDisponibilidad(especialidad, facultativo, fechaHora): boolean
+  + liberarHueco(cita)
+}
+
+P -- "PantallaMisCitas" : consulta y gestiona citas
+P -- "FormularioCambioCita" : propone nueva fecha/hora
+"PantallaMisCitas" ..> "FormularioCambioCita" : abre (FA-02)
+"PantallaMisCitas" ..> "GestorCitasPaciente" : solicita operaciones
+"FormularioCambioCita" ..> "GestorCitasPaciente" : envía solicitud cambio
+"GestorCitasPaciente" --> "Cita" : consulta y actualiza estado
+"GestorCitasPaciente" --> "SolicitudCambioCita" : registra (FA-02)
+"GestorCitasPaciente" --> EntPaciente : verifica activo y titularidad (RN-01)
+"GestorCitasPaciente" --> Agenda : comprueba hueco / libera hueco
+"Cita" "0..*" --> "1" EntPaciente : pertenece a
+"Cita" "1" *-- "0..*" "SolicitudCambioCita" : tiene solicitudes
+
+@enduml

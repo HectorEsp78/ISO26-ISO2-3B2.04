@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaBusquedaInformes (diseño de CU09): búsqueda de informes y acceso al formulario -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaBusquedaInformes"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="10">
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Informes diagnósticos" styleClass="titulo"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="botonNuevo" text="Nuevo informe" onAction="#nuevoInforme" styleClass="boton-principal"/>
+            </HBox>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="DNI/NIE" labelFor="$filtroDni"/>
+                <TextField fx:id="filtroDni" promptText="Todos" prefColumnCount="10" onAction="#buscar"/>
+                <Label text="Prueba" labelFor="$filtroPrueba"/>
+                <TextField fx:id="filtroPrueba" promptText="Nº" prefColumnCount="5" onAction="#buscar"/>
+                <Label text="Desde" labelFor="$filtroDesde"/>
+                <DatePicker fx:id="filtroDesde" promptText="dd/mm/aaaa" prefWidth="130"/>
+                <Label text="Hasta" labelFor="$filtroHasta"/>
+                <DatePicker fx:id="filtroHasta" promptText="dd/mm/aaaa" prefWidth="130"/>
+                <Label text="Estado" labelFor="$filtroEstado"/>
+                <ComboBox fx:id="filtroEstado"/>
+                <Button fx:id="botonBuscar" text="Buscar" defaultButton="true" onAction="#buscar"/>
+                <Button fx:id="botonLimpiar" text="Limpiar" onAction="#limpiar"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="12" right="20" bottom="12" left="20"/></padding>
+            <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+                <placeholder><Label text="Pulsa «Buscar» para ver los informes, o crea uno nuevo." wrapText="true"/></placeholder>
+                <columns>
+                    <TableColumn fx:id="columnaId" text="Nº" prefWidth="60"/>
+                    <TableColumn fx:id="columnaPrueba" text="Prueba" prefWidth="80"/>
+                    <TableColumn fx:id="columnaPaciente" text="Paciente" prefWidth="130"/>
+                    <TableColumn fx:id="columnaEstado" text="Estado" prefWidth="110"/>
+                    <TableColumn fx:id="columnaCreado" text="Creado" prefWidth="160"/>
+                    <TableColumn fx:id="columnaFinalizado" text="Finalizado" prefWidth="160"/>
+                </columns>
+            </TableView>
+            <HBox spacing="8">
+                <Button fx:id="botonAbrir" text="Abrir informe" onAction="#abrir" disable="true"/>
+                <Label text="También puedes abrir un informe con doble clic." styleClass="nota"/>
+            </HBox>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>

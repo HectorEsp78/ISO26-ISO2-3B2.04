@@ -1,0 +1,63 @@
+@startuml CU09_Diseno_Secuencia_imagen
+title CU09 - Diseño: subir y ver una imagen diagnóstica
+actor Medico as M
+participant VisorImagenes as V <<presentacion>>
+participant GestorInformesCliente as G <<logica>>
+participant ServicioInformesSocket as S <<servicio>>
+participant OperacionesInformes as O <<servidor.red>>
+participant InformeService as IS <<servidor>>
+participant IConsultaPruebas as CP <<CU10>>
+participant InformeDAO as D <<servidor>>
+participant IAlmacenImagenes as A
+database BD
+
+== Subir ==
+M -> V : elige un fichero JPG o PNG
+V -> G : subirImagen(idPrueba, nombreFichero, bytes)
+G -> G : deduce el formato por la extensión\ny valida con ValidadorInforme
+G -> S : subirImagen(idPrueba, nombre, formato, bytes)
+S -> O : SUBIR_IMAGEN;idMedico;idPrueba;nombre;formato;contenido en base64
+O -> IS : adjuntarImagen(idMedico, idPrueba, nombre, formato, bytes)
+IS -> IS : validarImagen (formato, 5 MB máximo, RN-07)
+IS -> CP : obtenerPrueba(idPrueba)
+CP --> IS : DatosPrueba (REALIZADA y del médico)
+IS -> D : insertarImagen(...)
+D -> BD : INSERT INTO imagen
+D --> IS : ImagenDiagnostica con id
+IS -> A : guardar(id, formato, bytes)
+alt el almacén falla
+  A --> IS : excepción
+  IS -> D : borrarImagen(id)
+  D -> BD : DELETE FROM imagen
+end
+IS --> O : ImagenDiagnostica
+O --> S : OK;<imagen>
+S --> G : ImagenDiagnostica
+G --> V : ResultadoInformes.correcto(imagen)
+V --> M : imagen añadida
+
+== Ver ==
+M -> V : abre el informe de una prueba
+V -> G : listarImagenes(idPrueba)
+G -> S : listarImagenes(idPrueba)
+S -> O : LISTAR_IMAGENES;idMedico;idPrueba
+O -> IS : listarImagenes(idMedico, idPrueba)
+IS -> D : listarImagenes(idPrueba)
+D --> IS : datos de las imágenes
+IS --> V : (respuesta OK;n;<imagen>...)
+M -> V : elige una imagen
+V -> G : obtenerImagen(idImagen)
+G -> S : obtenerImagen(idImagen)
+S -> O : OBTENER_IMAGEN;idMedico;idImagen
+O -> IS : obtenerImagen(idMedico, idImagen)
+IS -> A : leer(id, formato)
+alt el fichero no existe (FA-09)
+  A --> IS : IMAGEN_NO_DISPONIBLE
+  IS --> V : ERROR;IMAGEN_NO_DISPONIBLE
+  V --> M : avisa de que la imagen no está disponible\ny sigue mostrando el informe
+else existe
+  A --> IS : bytes
+  IS --> V : imagen con su contenido
+  V --> M : muestra la imagen
+end
+@enduml

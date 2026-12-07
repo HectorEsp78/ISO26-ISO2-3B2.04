@@ -1,0 +1,271 @@
+@startuml diseno_clases_CU01
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+!pragma layout smetana
+set separator none
+left to right direction
+
+title Diagrama de Clases de Diseño - CU01: Gestionar citas del paciente
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  enum EstadoCitaPaciente {
+    PENDIENTE
+    CONFIRMADA
+    CAMBIO_SOLICITADO
+    CANCELADA
+    FINALIZADA
+  }
+
+  class CitaPacienteDTO <<DTO>> {
+    + idCita: long
+    + dniPaciente: String
+    + fechaHora: LocalDateTime
+    + especialidad: String
+    + facultativo: String
+    + estado: EstadoCitaPaciente
+    + esActiva(): boolean
+  }
+
+  class ConfirmarCitaRequestDTO <<DTO>> {
+    + idCita: long
+    + dniPaciente: String
+  }
+
+  class SolicitudCambioRequestDTO <<DTO>> {
+    + idCita: long
+    + dniPaciente: String
+    + nuevaFechaHora: LocalDateTime
+    + motivoCambio: String
+  }
+
+  class CancelarCitaRequestDTO <<DTO>> {
+    + idCita: long
+    + dniPaciente: String
+  }
+
+  class RespuestaCitaDTO <<DTO>> {
+    + cita: CitaPacienteDTO
+    + mensaje: String
+    + codigoError: CodigoError
+  }
+
+  class ProtocoloCitasPaciente <<utilidad>> {
+    + LISTAR_MIS_CITAS: String
+    + CONFIRMAR_CITA: String
+    + SOLICITAR_CAMBIO_CITA: String
+    + CANCELAR_CITA_PACIENTE: String
+    + peticionListar(dni: String): String
+    + peticionConfirmar(req: ConfirmarCitaRequestDTO): String
+    + peticionSolicitarCambio(req: SolicitudCambioRequestDTO): String
+    + peticionCancelar(req: CancelarCitaRequestDTO): String
+    + respuestaCitas(citas: List<CitaPacienteDTO>): String
+    + respuestaOk(cita: CitaPacienteDTO): String
+    + respuestaError(codigo: CodigoError, detalle: String): String
+  }
+
+  enum CodigoError <<CU01>> {
+    CITA_NO_ENCONTRADA
+    CITA_NO_AUTORIZADA
+    CITA_NO_MODIFICABLE
+    FECHA_PASADA
+    FUERA_DE_HORARIO
+    SIN_DISPONIBILIDAD
+    CAMPO_OBLIGATORIO
+    SIN_CONEXION
+  }
+
+  CitaPacienteDTO --> EstadoCitaPaciente
+  RespuestaCitaDTO --> CitaPacienteDTO
+  RespuestaCitaDTO --> CodigoError
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  class OperacionesCitasPaciente <<red>> {
+    - service: ICitaPacienteService
+    + registrar(m: ManejadorPeticiones, s: ICitaPacienteService): void
+    - responder(args: List<String>, op: Supplier<String>): String
+  }
+
+  class ManejadorPeticiones <<CU12>> {
+    + registrar(nombre: String, operacion: Function<List<String>, String>): void
+    + atender(linea: String): String
+  }
+
+  interface ICitaPacienteService {
+    + listarCitasPaciente(dniPaciente: String): List<CitaPacienteDTO>
+    + confirmarCita(req: ConfirmarCitaRequestDTO): RespuestaCitaDTO
+    + solicitarCambio(req: SolicitudCambioRequestDTO): RespuestaCitaDTO
+    + cancelarCita(req: CancelarCitaRequestDTO): RespuestaCitaDTO
+  }
+
+  class CitaPacienteServiceImpl {
+    - repository: ICitaPacienteRepository
+    - pacienteService: IPacienteService
+    - citaService: ICitaService
+    - reloj: Clock
+    + listarCitasPaciente(dniPaciente: String): List<CitaPacienteDTO>
+    + confirmarCita(req: ConfirmarCitaRequestDTO): RespuestaCitaDTO
+    + solicitarCambio(req: SolicitudCambioRequestDTO): RespuestaCitaDTO
+    + cancelarCita(req: CancelarCitaRequestDTO): RespuestaCitaDTO
+    - validarTitularidadYEstado(cita: CitaEntity, dni: String): void
+  }
+
+  interface IPacienteService <<CU12>> {
+    + comprobar(dni: String): EstadoPaciente
+  }
+
+  interface ICitaService <<CU13>> {
+    + obtenerCita(id: long): Cita
+  }
+
+  interface ICitaPacienteRepository {
+    + findByDniPacienteOrderByFechaHora(dni: String): List<CitaEntity>
+    + findById(idCita: long): Optional<CitaEntity>
+    + actualizarEstado(idCita: long, nuevoEstado: EstadoCitaPaciente): boolean
+    + existeDisponibilidad(especialidad: String, facultativo: String, fechaHora: LocalDateTime): boolean
+    + guardarSolicitudCambio(solicitud: SolicitudCambioEntity): SolicitudCambioEntity
+    + liberarHueco(idCita: long): void
+  }
+
+  class CitaPacienteDAO {
+    - conexiones: FabricaConexiones
+    + findByDniPacienteOrderByFechaHora(dni: String): List<CitaEntity>
+    + findById(idCita: long): Optional<CitaEntity>
+    + actualizarEstado(idCita: long, nuevoEstado: EstadoCitaPaciente): boolean
+    + existeDisponibilidad(especialidad: String, facultativo: String, fechaHora: LocalDateTime): boolean
+    + guardarSolicitudCambio(solicitud: SolicitudCambioEntity): SolicitudCambioEntity
+    + liberarHueco(idCita: long): void
+  }
+
+  class CitaEntity <<entity>> {
+    - idCita: long
+    - dniPaciente: String
+    - fechaHora: LocalDateTime
+    - especialidad: String
+    - facultativo: String
+    - estado: EstadoCitaPaciente
+    + toDTO(): CitaPacienteDTO
+  }
+
+  class SolicitudCambioEntity <<entity>> {
+    - idSolicitud: long
+    - idCita: long
+    - nuevaFechaHora: LocalDateTime
+    - motivoCambio: String
+    - fechaSolicitud: LocalDateTime
+  }
+
+  class CitaException {
+    - codigo: CodigoError
+    - detalle: String
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+
+  class FabricaConexiones <<CU12>> {
+    + abrir(): Connection
+  }
+
+  CitaPacienteServiceImpl ..|> ICitaPacienteService
+  CitaPacienteDAO ..|> ICitaPacienteRepository
+  OperacionesCitasPaciente --> ICitaPacienteService : delega
+  OperacionesCitasPaciente ..> ManejadorPeticiones : registra
+  OperacionesCitasPaciente ..> ProtocoloCitasPaciente : codifica/decodifica
+  CitaPacienteServiceImpl --> ICitaPacienteRepository : accede
+  CitaPacienteServiceImpl --> IPacienteService : verifica paciente activo
+  CitaPacienteServiceImpl --> ICitaService : coordina agenda
+  CitaPacienteServiceImpl ..> CitaException : lanza
+  CitaPacienteServiceImpl ..> CitaEntity : manipula
+  CitaPacienteServiceImpl ..> SolicitudCambioEntity : crea
+  CitaPacienteDAO --> FabricaConexiones : JDBC MySQL
+  CitaPacienteDAO ..> CitaEntity
+  CitaPacienteDAO ..> SolicitudCambioEntity
+  CitaEntity "1" *-- "0..*" SolicitudCambioEntity
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaMisCitas <<presentación JavaFX>> {
+    - gestor: GestorCitasPacienteCliente
+    - tablaCitas: TableView<CitaPacienteDTO>
+    + cargarCitas(): void
+    + onConfirmarCita(): void
+    + onSolicitarCambio(): void
+    + onCancelarCita(): void
+  }
+
+  class FormularioCambioCita <<presentación JavaFX>> {
+    - gestor: GestorCitasPacienteCliente
+    - dpNuevaFecha: DatePicker
+    - txtNuevaHora: TextField
+    - txtMotivo: TextArea
+    + mostrar(cita: CitaPacienteDTO): Optional<CitaPacienteDTO>
+    + onEnviarSolicitud(): void
+  }
+
+  class GestorCitasPacienteCliente <<control>> {
+    - servicio: IServicioCitasPaciente
+    - dniAutenticado: String
+    + consultarMisCitas(): ResultadoCitas<List<CitaPacienteDTO>>
+    + confirmar(cita: CitaPacienteDTO): ResultadoCitas<CitaPacienteDTO>
+    + solicitarCambio(cita: CitaPacienteDTO, fecha: String, hora: String, motivo: String): ResultadoCitas<CitaPacienteDTO>
+    + cancelar(cita: CitaPacienteDTO): ResultadoCitas<CitaPacienteDTO>
+  }
+
+  class ResultadoCitas<T> <<DTO>> {
+    + exito: boolean
+    + valor: T
+    + mensaje: String
+    + camposConError: List<String>
+  }
+
+  interface IServicioCitasPaciente {
+    + listarMisCitas(dni: String): List<CitaPacienteDTO>
+    + confirmarCita(req: ConfirmarCitaRequestDTO): RespuestaCitaDTO
+    + solicitarCambio(req: SolicitudCambioRequestDTO): RespuestaCitaDTO
+    + cancelarCita(req: CancelarCitaRequestDTO): RespuestaCitaDTO
+  }
+
+  class ServicioCitasPacienteSocket {
+    - host: String
+    - puerto: int
+    + listarMisCitas(dni: String): List<CitaPacienteDTO>
+    + confirmarCita(req: ConfirmarCitaRequestDTO): RespuestaCitaDTO
+    + solicitarCambio(req: SolicitudCambioRequestDTO): RespuestaCitaDTO
+    + cancelarCita(req: CancelarCitaRequestDTO): RespuestaCitaDTO
+  }
+
+  class ServicioCitasPacienteEnMemoria {
+    + listarMisCitas(dni: String): List<CitaPacienteDTO>
+    + confirmarCita(req: ConfirmarCitaRequestDTO): RespuestaCitaDTO
+    + solicitarCambio(req: SolicitudCambioRequestDTO): RespuestaCitaDTO
+    + cancelarCita(req: CancelarCitaRequestDTO): RespuestaCitaDTO
+  }
+
+  class FabricaServicioCitasPaciente {
+    + crear(propiedades: Properties): IServicioCitasPaciente
+  }
+
+  class ExcepcionServicioCitas {
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+
+  PantallaMisCitas --> GestorCitasPacienteCliente
+  FormularioCambioCita --> GestorCitasPacienteCliente
+  PantallaMisCitas ..> FormularioCambioCita : abre
+  GestorCitasPacienteCliente --> IServicioCitasPaciente : utiliza
+  GestorCitasPacienteCliente ..> ResultadoCitas : retorna
+  ServicioCitasPacienteSocket ..|> IServicioCitasPaciente
+  ServicioCitasPacienteEnMemoria ..|> IServicioCitasPaciente
+  FabricaServicioCitasPaciente ..> IServicioCitasPaciente : crea
+  IServicioCitasPaciente ..> ExcepcionServicioCitas : lanza
+  ServicioCitasPacienteSocket ..> ProtocoloCitasPaciente
+}
+
+ServicioCitasPacienteSocket ..> ManejadorPeticiones : TCP (DEC-039)\nuna línea por petición
+GestorCitasPacienteCliente ..> SolicitudCambioRequestDTO : construye
+GestorCitasPacienteCliente ..> ConfirmarCitaRequestDTO : construye
+GestorCitasPacienteCliente ..> CancelarCitaRequestDTO : construye
+ICitaPacienteService ..> RespuestaCitaDTO : retorna
+
+@enduml

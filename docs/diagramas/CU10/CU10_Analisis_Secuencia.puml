@@ -1,0 +1,87 @@
+@startuml CU10_Analisis_Secuencia
+title CU10 Registrar realización de prueba · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Médico" as M
+boundary "IU_RegistroPruebas" as IU
+control "GestorPruebas" as GP
+entity "Solicitud" as S
+entity "Cita" as C
+entity "Prueba" as P
+entity "Incidencia" as I
+
+== Registrar la realización (flujo principal) ==
+M -> IU : selecciona «Registrar prueba»
+IU -> GP : listarSolicitudesPendientes(dni)
+GP -> S : buscar solicitudes del médico\ncon cita PROGRAMADA y sin prueba
+S --> GP : solicitudes
+GP --> IU : solicitudes pendientes
+IU --> M : muestra la lista
+M -> IU : elige una solicitud, escribe fecha y hora,\nobservaciones e incidencias y guarda
+IU -> GP : registrarRealizacion(idSolicitud, fechaHora,\nobservaciones, incidencias)
+GP -> GP : validar datos (fecha no futura,\nlongitudes, tipo de incidencia)
+GP -> S : comprobar que existe y es de un\npaciente del médico (RN-02)
+GP -> P : comprobar que no tiene prueba (RN-05)
+GP -> C : comprobar que está PROGRAMADA
+GP -> P : crear(REALIZADA, fechaHora, observaciones)
+GP -> I : crear(tipo, descripcion) por cada incidencia
+GP -> C : cambiarEstado(REALIZADA)
+GP -> S : cambiarEstado(REALIZADA)
+GP --> IU : prueba registrada
+IU --> M : confirma el registro
+
+alt datos no válidos (FA)
+  GP --> IU : error con el campo afectado
+  IU --> M : marca el campo y explica el error
+else solicitud inexistente o de otro médico (FA)
+  GP --> IU : error
+  IU --> M : muestra el motivo
+else solicitud sin cita programada (FA)
+  GP --> IU : error
+  IU --> M : muestra el motivo
+else la solicitud ya tiene prueba (FA)
+  GP --> IU : error con el identificador de la prueba
+  IU --> M : muestra el motivo
+else falla el cambio de estado de la cita o de la solicitud (RN-07)
+  GP -> P : eliminar()
+  GP --> IU : error interno
+  IU --> M : informa de que no se ha registrado nada
+end
+
+== Registrar una prueba cancelada ==
+M -> IU : elige una solicitud y pulsa «Cancelar prueba»
+IU --> M : pide el motivo
+M -> IU : escribe el motivo y confirma
+IU -> GP : registrarCancelacion(idSolicitud, motivo)
+GP -> GP : validar motivo (1 a 255 caracteres)
+GP -> S : comprobar solicitud, médico y cita PROGRAMADA
+GP -> P : crear(CANCELADA, motivo)
+GP -> C : cambiarEstado(CANCELADA, motivo)
+GP -> S : cambiarEstado(CANCELADA)
+GP --> IU : prueba cancelada
+IU --> M : confirma la cancelación
+
+== Añadir una incidencia ==
+M -> IU : abre una prueba y pulsa «Añadir incidencia»
+M -> IU : elige el tipo y escribe la descripción
+IU -> GP : anadirIncidencia(idPrueba, tipo, descripcion)
+GP -> P : comprobar que existe y es de un paciente del médico
+GP -> I : crear(tipo, descripcion)
+GP --> IU : incidencia guardada
+IU --> M : la muestra en la lista de incidencias
+
+== Buscar y consultar pruebas ==
+M -> IU : introduce filtros (DNI, solicitud, desde, hasta, estado)
+IU -> GP : buscarPruebas(filtros)
+GP -> P : buscar(filtros) del médico
+P --> GP : pruebas
+GP --> IU : resumen de las pruebas
+IU --> M : muestra la tabla
+M -> IU : elige una prueba y pulsa «Ver detalle»
+IU -> GP : consultarPrueba(idPrueba)
+GP -> P : obtener(idPrueba)
+P -> I : listar()
+GP --> IU : prueba con sus incidencias
+IU --> M : muestra el detalle
+@enduml

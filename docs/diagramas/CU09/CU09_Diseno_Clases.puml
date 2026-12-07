@@ -1,0 +1,164 @@
+@startuml CU09_Diseno_Clases
+title CU09 Gestionar informes - Diagrama de clases de diseño
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "comun" {
+  class Informe <<record>>
+  class ImagenDiagnostica <<record>>
+  enum EstadoInforme {
+    BORRADOR
+    FINALIZADO
+  }
+  enum FormatoImagen {
+    JPG
+    PNG
+  }
+  class ValidadorInforme {
+    +validarTextos(hallazgos, conclusion)
+    +validarImagen(nombre, formato, tamano)
+    +normalizar(texto)
+  }
+  class ErrorInforme <<record>>
+  class ProtocoloInformes {
+    +peticionXxx(...)
+    +respuestaOkXxx(...)
+    +informeDesdeCampos(...)
+  }
+  enum CodigoError
+}
+
+package "cliente.presentacion (sin lógica, DEC-073)" {
+  class PantallaBusquedaInformes <<pendiente>>
+  class FormularioInforme <<pendiente>>
+  class VisorImagenes <<pendiente>>
+}
+
+package "cliente.logica" {
+  class GestorInformesCliente {
+    +crear(idPrueba, hallazgos, conclusion)
+    +editar(informe, hallazgos, conclusion)
+    +finalizar(informe)
+    +buscar(dni, idPrueba, desde, hasta, estado)
+    +obtener(idInforme)
+    +subirImagen(idPrueba, nombreFichero, contenido)
+    +listarImagenes(idPrueba)
+    +obtenerImagen(idImagen)
+    +puedeEditar(informe)
+  }
+  class ResultadoInformes<T> <<record>>
+  class MensajesErrorInformes
+}
+
+package "cliente.servicio" {
+  interface ServicioInformes {
+    +crear()
+    +editar()
+    +finalizar()
+    +buscar(filtro)
+    +obtener()
+    +subirImagen()
+    +listarImagenes()
+    +obtenerImagen()
+  }
+  class ServicioInformesSocket
+  class ServicioInformesEnMemoria
+  class FabricaServicioInformes
+  class FiltroInformes <<record>>
+  class ExcepcionInformes
+}
+
+package "servidor.red" {
+  class ServidorSockets
+  class ManejadorPeticiones
+  class OperacionesInformes {
+    +registrar(manejador, servicio)
+  }
+}
+
+package "servidor.informes" {
+  interface IInformeService {
+    +crearInforme()
+    +editarInforme()
+    +finalizarInforme()
+    +buscarInformes()
+    +obtenerInforme()
+    +adjuntarImagen()
+    +listarImagenes()
+    +obtenerImagen()
+  }
+  class InformeService
+  class InformeDAO
+  class InformeException
+  interface IConsultaPruebas <<CU10>> {
+    +obtenerPrueba(idPrueba)
+  }
+  class DatosPrueba <<record>> <<CU10>>
+  class PruebaException <<CU10>>
+  interface INotificador {
+    +avisarInformeDisponible(dni, idInforme)
+  }
+  class NotificadorSimulado
+  interface IAlmacenImagenes {
+    +guardar(idImagen, formato, contenido)
+    +leer(idImagen, formato)
+  }
+  class AlmacenImagenesEnDisco
+  class AlmacenImagenesEnMemoria
+}
+
+package "Otros casos de uso (colaboradores)" {
+  class PruebaService <<CU10>>
+  class "Servicio de notificaciones" as CU02 <<CU02>>
+}
+
+class "MySQL\n(tablas informe e imagen)" as BD <<base de datos>>
+
+PantallaBusquedaInformes --> GestorInformesCliente
+FormularioInforme --> GestorInformesCliente
+VisorImagenes --> GestorInformesCliente
+GestorInformesCliente --> ServicioInformes
+GestorInformesCliente ..> ValidadorInforme
+GestorInformesCliente ..> ResultadoInformes
+GestorInformesCliente ..> MensajesErrorInformes
+ServicioInformes <|.. ServicioInformesSocket
+ServicioInformes <|.. ServicioInformesEnMemoria
+FabricaServicioInformes ..> ServicioInformes : crea
+ServicioInformes ..> FiltroInformes
+ServicioInformes ..> ExcepcionInformes
+ServicioInformesSocket ..> ProtocoloInformes : sockets\ntexto (DEC-070)
+
+ProtocoloInformes ..> Informe
+ProtocoloInformes ..> ImagenDiagnostica
+ProtocoloInformes ..> CodigoError
+Informe --> EstadoInforme
+ImagenDiagnostica --> FormatoImagen
+ValidadorInforme ..> ErrorInforme
+
+ServidorSockets --> ManejadorPeticiones
+ManejadorPeticiones --> OperacionesInformes
+OperacionesInformes --> IInformeService
+OperacionesInformes ..> ProtocoloInformes
+
+IInformeService <|.. InformeService
+InformeService --> InformeDAO
+InformeService --> IConsultaPruebas
+InformeService ..> PruebaException : traduce a InformeException
+InformeService --> INotificador
+InformeService --> IAlmacenImagenes
+InformeService ..> ValidadorInforme
+InformeService ..> InformeException
+IConsultaPruebas ..> DatosPrueba
+IConsultaPruebas <|.. PruebaService
+INotificador <|.. NotificadorSimulado
+IAlmacenImagenes <|.. AlmacenImagenesEnDisco
+IAlmacenImagenes <|.. AlmacenImagenesEnMemoria
+InformeDAO --> BD
+
+INotificador ..> CU02 : sustituirá al simulado
+
+note right of IConsultaPruebas
+  Interfaz de solo lectura de CU10 (DEC-075).
+  CU09 la usa dentro del servidor, sin sockets.
+end note
+@enduml

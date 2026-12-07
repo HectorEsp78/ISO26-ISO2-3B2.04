@@ -1,0 +1,44 @@
+@startsalt diseno_mockup_CU01
+{
+  {+
+    {* Sistema de Radiodiagnóstico - CU01: Mis Citas }
+    { <i>Paciente autenticado: Ana Pérez Gil (12345678Z)</i> | [ Actualizar ] }
+    ==
+    {
+      {#
+        <b>Código</b> | <b>Fecha</b> | <b>Hora</b> | <b>Especialidad</b> | <b>Facultativo</b> | <b>Estado</b>
+        C-1042 | 12/12/2026 | 09:30 | Radiodiagnóstico | Dr. Carlos Ruiz | Pendiente
+        C-1051 | 18/12/2026 | 11:00 | Ecografía        | Dra. Laura Gómez | Confirmada
+        C-1060 | 22/12/2026 | 16:15 | Resonancia       | Dr. Miguel Torres | Cambio solicitado
+        C-0988 | 10/11/2026 | 10:00 | Radiodiagnóstico | Dr. Carlos Ruiz | Finalizada
+      }
+    }
+    --
+    { [  Confirmar cita  ] | [  Solicitar cambio  ] | [  Cancelar cita  ] }
+    <i>Estado: Seleccione una cita activa para gestionar. (Si no hay citas: «No tiene citas programadas actualmente»)</i>
+  }
+  .
+  {+
+    {* FA-02: Solicitar cambio de fecha u hora }
+    ==
+    {
+      <b>Cita seleccionada:</b> | C-1042 · Radiodiagnóstico · Dr. Carlos Ruiz (12/12/2026 09:30)
+      <b>Nueva fecha propuesta *:</b> | " 15/12/2026        "
+      <b>Nueva hora propuesta *:</b>  | ^10:00 (08:00 - 20:00)^
+      <b>Motivo (opcional):</b>       | " Incompatibilidad laboral               "
+    }
+    --
+    <i>Mensaje de validación / disponibilidad (FE-03)</i>
+    { [  Enviar solicitud  ] | [  Cancelar  ] }
+  }
+  .
+  {+
+    {* FA-03: Confirmar cancelación de cita }
+    ==
+    ¿Está seguro de que desea cancelar la cita <b>C-1042</b> del <b>12/12/2026 a las 09:30</b>?
+    <i>Esta acción liberará el hueco en la agenda y no podrá deshacerse.</i>
+    --
+    { [  Sí, cancelar cita  ] | [  Volver  ] }
+  }
+}
+@endsalt

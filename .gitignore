@@ -22,3 +22,22 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+target/
+
+# Ficheros temporales de editores de documentos
+# LibreOffice (bloqueo mientras el documento está abierto)
+.~lock.*#
+# Microsoft Office
+~$*
+# Sistemas de ficheros FUSE (ficheros borrados que siguen abiertos)
+.fuse_hidden*
+
+# Copias de seguridad automáticas de Visual Paradigm
+*.vpp.bak_*
+
+# Preparación de reuniones (documentos de trabajo locales, no se versionan)
+docs/reuniones/
+
+# Imágenes diagnósticas guardadas por el servidor (CU09, DEC-071)
+imagenes/

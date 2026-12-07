@@ -1,0 +1,95 @@
+@startuml CU12_Analisis_Secuencia
+title CU12 Gestionar pacientes · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Personal administrativo" as PA
+boundary "PantallaBusquedaPacientes" as PB
+boundary "FormularioPaciente" as F
+control "GestorPacientes" as GP
+entity "Paciente" as P
+entity "Cita\n(CU13)" as C
+
+== Alta de paciente (flujo 6.1) ==
+PA -> PB : pulsa «Nuevo paciente»
+PB -> F : mostrarFormulario()
+PA -> F : introducirDatos(datos) y confirma
+F -> GP : altaPaciente(datos)
+GP -> GP : validarDatos(datos)\n(obligatorios y formatos, apartado 8)
+GP -> P : existePaciente(dni)
+P --> GP : no existe
+GP -> P : crear(datos, ACTIVO)
+P --> GP : paciente
+GP --> F : paciente registrado
+F --> PA : confirma el alta
+
+alt falta un dato obligatorio (FA-01)
+  GP --> F : error(campo que falta)
+  F --> PA : marca el campo y no registra
+else DNI no válido (FA-02)
+  GP --> F : error(DNI no válido)
+  F --> PA : marca el DNI y no registra
+else DNI ya registrado (FA-03, RN-01)
+  P --> GP : ya existe
+  GP --> F : error(paciente duplicado)
+  F --> PA : informa de que el paciente ya existe
+end
+
+== Búsqueda y consulta (flujo 6.2) ==
+PA -> PB : introducirDNI(dni) y pulsa «Buscar»
+PB -> GP : buscarPaciente(dni)
+GP -> GP : validarDNI(dni)
+GP -> P : buscar(dni)
+P --> GP : paciente
+GP --> PB : paciente
+PB --> PA : mostrarDatosPaciente(paciente)\n(datos y estado)
+
+alt no hay ningún paciente con ese DNI (FA-04)
+  P --> GP : no encontrado
+  GP --> PB : error(paciente no encontrado)
+  PB --> PA : informa de que no existe
+end
+
+== Modificación (flujo 6.3) ==
+PA -> PB : busca el paciente (flujo 6.2)\ny pulsa «Modificar datos»
+PB -> F : mostrarFormulario(paciente)
+PA -> F : modifica los datos y confirma
+F -> GP : modificarPaciente(datos)
+GP -> P : buscar(dni)
+P --> GP : paciente ACTIVO
+GP -> GP : validarDatos(datos)
+GP -> P : actualizar(datos)\n(el DNI no cambia, RN-03)
+P --> GP : paciente actualizado
+GP --> F : paciente actualizado
+F --> PA : confirma los cambios
+
+alt datos no válidos (FA-05)
+  GP --> F : error(campo)
+  F --> PA : marca el campo y no guarda
+else el paciente está de baja (CA-07)
+  GP --> F : error(paciente no modificable)
+  F --> PA : informa del error
+end
+
+== Baja (flujo 6.4) ==
+PA -> PB : busca el paciente (flujo 6.2)\ny pulsa «Dar de baja»
+PB --> PA : pedirConfirmacionBaja()
+alt el actor cancela (FA-06)
+  PA -> PB : cancela
+  PB --> PA : no se realiza ningún cambio
+else el actor confirma
+  PA -> PB : confirma
+  PB -> GP : bajaPaciente(dni)
+  GP -> P : buscar(dni)
+  P --> GP : paciente ACTIVO
+  GP -> C : cancelarCitasPendientes(dni,\n«Baja del paciente») (FA-07, RN-04)
+  C --> GP : nº de citas canceladas
+  GP -> P : darDeBaja()\n(baja lógica, RN-02)
+  GP --> PB : paciente de baja
+  PB --> PA : muestra el paciente con estado BAJA
+end
+
+note over PA, C
+  FA-08: si no hay conexión con el servidor, se informa del error y no se pierde lo introducido.
+end note
+@enduml
