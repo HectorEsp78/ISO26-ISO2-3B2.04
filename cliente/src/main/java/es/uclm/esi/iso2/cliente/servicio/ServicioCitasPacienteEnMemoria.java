@@ -209,6 +209,6 @@ public class ServicioCitasPacienteEnMemoria implements IServicioCitasPaciente {
         DayOfWeek dia = fechaHora.getDayOfWeek();
         LocalTime hora = fechaHora.toLocalTime();
         return dia != DayOfWeek.SATURDAY && dia != DayOfWeek.SUNDAY
-                && !hora.isBefore(APERTURA) && !hora.isAfter(CIERRE);
+                && !hora.isBefore(APERTURA) && hora.isBefore(CIERRE);
     }
 }

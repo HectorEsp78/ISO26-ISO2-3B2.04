@@ -218,6 +218,15 @@ public class CitaPacienteDAO implements ICitaPacienteRepository {
         }
     }
 
+    @Override
+    public int duracionMinutos(String especialidad) {
+        try (Connection c = conexiones.abrir()) {
+            return duracionEspecialidad(c, especialidad);
+        } catch (SQLException e) {
+            throw new ErrorPersistencia("No se pudo leer la duración de la prueba", e);
+        }
+    }
+
     private static int duracionEspecialidad(Connection c, String especialidad) throws SQLException {
         if (especialidad == null || especialidad.isBlank()) {
             return DURACION_POR_DEFECTO_MINUTOS;

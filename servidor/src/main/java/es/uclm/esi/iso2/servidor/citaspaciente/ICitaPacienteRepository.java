@@ -23,6 +23,11 @@ public interface ICitaPacienteRepository {
     /** Comprueba si existe hueco disponible para la especialidad/facultativo en la fecha y hora propuestas. */
     boolean existeDisponibilidad(String especialidad, String facultativo, LocalDateTime fechaHora);
 
+    /** Duración en minutos de la prueba de la especialidad (30 si no se conoce). */
+    default int duracionMinutos(String especialidad) {
+        return 30;
+    }
+
     /** Persiste una solicitud de cambio de fecha u hora (FA-02). */
     SolicitudCambioEntity guardarSolicitudCambio(SolicitudCambioEntity solicitud);
 
