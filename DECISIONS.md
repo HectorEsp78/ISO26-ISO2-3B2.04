@@ -2337,6 +2337,97 @@ Cumple con los criterios de gestión de configuración y entregas incrementales 
 
 ---
 
+## DEC-099: Identificación provisional del paciente por DNI en CU03
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Mientras no exista CU23 (autenticación), el paciente que consulta su historial se identifica con su DNI/NIE. El cliente lo toma de la propiedad `-Dradiodiagnostico.paciente` o de un campo de la pantalla, y lo envía como primer campo de cada petición de CU03. El servidor valida el formato (mismas reglas que CU12) y comprueba con `IPacienteService::comprobar` que el paciente existe y está activo, igual que CU13 (DEC-064). Cuando exista CU23, el DNI saldrá de la sesión y el campo de la pantalla desaparecerá; el protocolo no cambia.
+
+### Alternativas consideradas
+
+Esperar a CU23 para hacer CU03. Se descarta porque CU23 está planificado más tarde y bloquearía la iteración.
+
+### Justificación
+
+Es la misma solución provisional que usan CU06, CU10 y CU09 con el identificador del médico (DEC-072) y que propone CU01 para el paciente.
+
+### Estado
+
+🟡 Propuesta (pendiente de aprobación)
+
+---
+
+## DEC-100: Consulta de solo lectura propia para el historial (CU03)
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+CU03 tiene su propio servicio (`IHistorialService` / `HistorialService`) y su propio DAO (`HistorialDAO`) en el paquete `servidor.historial`. El DAO hace una única consulta `SELECT` que une `prueba` (CU10), `solicitud` y `tipo_prueba` (CU06) e `informe` (CU09) filtrando por el DNI del paciente. No escribe en ninguna tabla ni cambia el código de CU06, CU09 ni CU10. Del resto del servidor solo usa `ComprobacionPaciente` (CU13/CU12).
+
+### Alternativas consideradas
+
+Ampliar `IConsultaPruebas` (CU10) con una búsqueda por paciente y crear una interfaz de consulta de informes en CU09. Se descarta en esta iteración porque obliga a cambiar código de otros compañeros mientras sus casos de uso siguen abiertos (DEC-095), y haría una consulta por prueba en lugar de una sola.
+
+### Justificación
+
+Las búsquedas de CU10 y CU09 van siempre por médico, y CU03 necesita buscar por paciente. Una consulta de solo lectura no puede romper las reglas de los otros casos de uso. A cambio, si cambian esas tablas, hay que revisar `HistorialDAO`.
+
+### Estado
+
+🟡 Propuesta (pendiente de aprobación)
+
+---
+
+## DEC-101: Operaciones del protocolo de sockets para CU03
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Se añaden dos operaciones en `ProtocoloHistorial` (módulo `comun`), con el formato y escape de DEC-057:
+
+- `CONSULTAR_HISTORIAL;dni;desde;hasta` → `OK;n;<prueba>…`. Fechas `aaaa-mm-dd`, opcionales.
+- `OBTENER_PRUEBA_HISTORIAL;dni;idPrueba` → `OK;<detalle>`.
+- `<prueba>` = `idPrueba;tipoPrueba;fechaHoraRealizacion;idMedico;informeDisponible` (5 campos).
+- `<detalle>` = los 5 de `<prueba>` + `observaciones;hallazgos;conclusion;fechaInforme` (9 campos).
+
+No se crean códigos de error nuevos: se reutilizan `CAMPO_OBLIGATORIO`, `CAMPO_NO_VALIDO` (con el campo), `PACIENTE_NO_ENCONTRADO`, `PACIENTE_DE_BAJA` (CU12) y `PRUEBA_NO_ENCONTRADA` (CU09).
+
+### Justificación
+
+Mantiene la forma del resto de protocolos y evita tocar `CodigoError`, que comparten todos.
+
+### Estado
+
+🟡 Propuesta (pendiente de aprobación)
+
+---
+
+## DEC-102: Qué ve el paciente en su historial
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+- Solo pruebas `REALIZADA`; las `CANCELADA` no forman parte del historial.
+- El informe solo se muestra si está `FINALIZADO`; un `BORRADOR` cuenta como «Pendiente».
+- No se muestran las incidencias internas de CU10 ni las imágenes de CU09 en esta iteración.
+- Una prueba de otro paciente, cancelada o inexistente responde siempre `PRUEBA_NO_ENCONTRADA`, para no revelar que existe.
+- El paciente dado de baja no puede consultar su historial (`PACIENTE_DE_BAJA`).
+
+### Justificación
+
+RF03 habla de pruebas «realizadas». Un borrador puede cambiar y no debe llegar al paciente. Mostrar pruebas ajenas, aunque sea su existencia, sería un problema de privacidad de datos de salud.
+
+### Estado
+
+🟡 Propuesta (pendiente de aprobación)
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -2359,3 +2450,4 @@ Cumple con los criterios de gestión de configuración y entregas incrementales 
 | 27/11/2026 | Incorporadas las decisiones DEC-088 a DEC-090 (enlace de la cita con la solicitud, liberación al cancelar la cita y adaptador de CU10), pendientes de aprobación. |
 | 30/11/2026 | Incorporada la decisión DEC-094 (diagramas de análisis BCE y secuencia en PlantUML por caso de uso). |
 | 01/12/2026 | Aprobada la decisión DEC-094 (sustituyendo a DEC-051) e incorporadas las decisiones DEC-095 a DEC-097 derivadas de la séptima reunión de seguimiento (orden secuencial de bloques/PR, reparto cruzado de pruebas y versionado de la primera *release*). |
+| 07/12/2026 | Incorporadas las decisiones DEC-099 a DEC-102 derivadas del análisis y diseño de CU03 (identificación provisional del paciente, consulta de solo lectura, protocolo y datos visibles), pendientes de aprobación. |

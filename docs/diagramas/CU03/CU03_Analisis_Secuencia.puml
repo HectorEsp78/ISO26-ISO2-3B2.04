@@ -1,0 +1,56 @@
+@startuml CU03_Analisis_Secuencia
+title CU03 Consultar historial de pruebas · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Paciente" as PAC
+boundary "IU_HistorialPruebas" as IU
+control "GestorHistorial" as G
+entity "Paciente (CU12)" as P
+entity "Prueba (CU10)" as PR
+entity "TipoPrueba (CU06)" as TP
+entity "Informe (CU09)" as INF
+
+== 6.1 Consultar historial (flujo principal) ==
+PAC -> IU : abre «Mi historial de pruebas»\ne indica su DNI/NIE [y fechas]
+IU -> G : consultarHistorial(dni, desde, hasta)
+G -> G : validar DNI/NIE y rango de fechas
+G -> P : comprobar(dni)
+P --> G : ACTIVO
+G -> PR : pruebas REALIZADAS del paciente\nentre las fechas (RN-01, RN-02)
+loop por cada prueba
+  G -> TP : nombre del tipo de prueba
+  G -> INF : ¿tiene informe FINALIZADO? (RN-03)
+end
+G --> IU : lista de pruebas (más reciente primero)
+IU --> PAC : tabla: fecha, prueba, médico, informe\n(Disponible / Pendiente)
+
+alt FA-01 no tiene pruebas (o ninguna entre las fechas)
+  G --> IU : lista vacía
+  IU --> PAC : «No tienes pruebas realizadas»
+else FA-02 DNI/NIE vacío o no válido / FA-04 «hasta» antes de «desde»
+  G --> IU : error con el campo
+  IU --> PAC : marca el campo y explica el formato
+else FA-03 paciente no registrado o de baja
+  P --> G : NO_ENCONTRADO / BAJA
+  G --> IU : error
+  IU --> PAC : muestra el motivo
+end
+
+== 6.2 Ver el detalle de una prueba ==
+PAC -> IU : selecciona una prueba\ny pulsa «Ver detalle e informe»
+IU -> G : consultarPrueba(dni, idPrueba)
+G -> P : comprobar(dni)
+G -> PR : prueba REALIZADA del paciente
+G -> INF : informe FINALIZADO de la prueba
+G --> IU : datos de la prueba [+ informe]
+alt informe FINALIZADO
+  IU --> PAC : tipo, fecha, médico, observaciones,\nhallazgos y conclusión
+else sin informe o en BORRADOR
+  IU --> PAC : datos de la prueba y aviso\n«El informe todavía no está disponible»
+end
+alt FA-05 la prueba no existe, no está realizada o es de otro paciente
+  G --> IU : PRUEBA_NO_ENCONTRADA
+  IU --> PAC : «Esa prueba no está en tu historial»
+end
+@enduml

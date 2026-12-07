@@ -1,0 +1,114 @@
+@startuml CU03_Diseno_Clases
+!pragma layout smetana
+title CU03 Consultar historial de pruebas · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "comun" {
+  class PruebaHistorial <<record, DTO>> {
+    idPrueba: long
+    tipoPrueba: String
+    fechaHoraRealizacion: LocalDateTime
+    idMedico: String
+    informeDisponible: boolean
+  }
+  class DetallePruebaHistorial <<record, DTO>> {
+    prueba: PruebaHistorial
+    observaciones: String
+    hallazgos: String
+    conclusion: String
+    fechaInforme: LocalDateTime
+    + informeDisponible(): boolean
+  }
+  class ValidadorHistorial <<utility>> {
+    + {static} validarDni(dni): Optional<ErrorCampo>
+    + {static} validarRango(desde, hasta): Optional<ErrorCampo>
+  }
+  class ProtocoloHistorial <<utility>> {
+    + {static} CONSULTAR_HISTORIAL
+    + {static} OBTENER_PRUEBA_HISTORIAL
+    + {static} peticionConsultar(dni, desde, hasta): String
+    + {static} peticionObtener(dni, idPrueba): String
+    + {static} respuestaHistorial(lista): String
+    + {static} respuestaDetalle(detalle): String
+    + {static} historialDesdeCampos(campos): List<PruebaHistorial>
+    + {static} detalleDesdeCampos(campos): DetallePruebaHistorial
+  }
+  DetallePruebaHistorial *-- PruebaHistorial
+}
+
+package "servidor" {
+  interface IHistorialService {
+    + consultarHistorial(dni, desde, hasta): List<PruebaHistorial>
+    + consultarPrueba(dni, idPrueba): DetallePruebaHistorial
+  }
+  class HistorialService {
+    - dao: HistorialDAO
+    - pacientes: ComprobacionPaciente
+  }
+  class HistorialDAO {
+    + buscarPorPaciente(dni, desde, hasta): List<PruebaHistorial>
+    + buscarDetalle(dni, idPrueba): Optional<DetallePruebaHistorial>
+  }
+  class HistorialException {
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+  class OperacionesHistorial <<utility>> {
+    + {static} registrar(manejador, servicio)
+  }
+  interface "ComprobacionPaciente (CU13)" as CP {
+    + comprobar(dni): EstadoPaciente
+  }
+  class "ManejadorPeticiones" as MP
+  IHistorialService <|.. HistorialService
+  HistorialService --> HistorialDAO
+  HistorialService --> CP : CU12 IPacienteService::comprobar
+  HistorialService ..> HistorialException : lanza
+  OperacionesHistorial ..> IHistorialService
+  OperacionesHistorial ..> MP : registra operaciones
+  note right of HistorialDAO
+    Solo SELECT sobre prueba (CU10),
+    solicitud y tipo_prueba (CU06)
+    e informe (CU09) (DEC-100)
+  end note
+}
+
+package "cliente" {
+  interface ServicioHistorial {
+    + consultar(dni, desde, hasta): List<PruebaHistorial>
+    + obtener(dni, idPrueba): DetallePruebaHistorial
+  }
+  class ServicioHistorialSocket
+  class ServicioHistorialEnMemoria
+  class FabricaServicioHistorial <<utility>> {
+    + {static} crear(propiedades): ServicioHistorial
+    + {static} dniPaciente(propiedades): String
+  }
+  class ExcepcionServicioHistorial
+  class GestorHistorialCliente {
+    + consultar(dni, desdeTexto, hastaTexto): ResultadoHistorial<List<PruebaHistorial>>
+    + obtener(dni, idPrueba): ResultadoHistorial<DetallePruebaHistorial>
+  }
+  class "ResultadoHistorial<T>" as RH <<record>>
+  class MensajesHistorial <<utility>>
+  class FormatosHistorial <<utility>>
+  class PantallaHistorial <<JavaFX controller>>
+  ServicioHistorial <|.. ServicioHistorialSocket
+  ServicioHistorial <|.. ServicioHistorialEnMemoria
+  FabricaServicioHistorial ..> ServicioHistorial : crea
+  PantallaHistorial --> GestorHistorialCliente
+  GestorHistorialCliente --> ServicioHistorial
+  GestorHistorialCliente ..> RH
+  GestorHistorialCliente ..> MensajesHistorial
+  GestorHistorialCliente ..> FormatosHistorial
+  ServicioHistorialSocket ..> ExcepcionServicioHistorial : lanza
+}
+
+ServicioHistorialSocket ..> ProtocoloHistorial
+OperacionesHistorial ..> ProtocoloHistorial
+GestorHistorialCliente ..> ValidadorHistorial
+HistorialService ..> ValidadorHistorial
+ServicioHistorialSocket ..> MP : socket TCP (DEC-039)
+@enduml
