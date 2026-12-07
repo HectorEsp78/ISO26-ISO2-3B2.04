@@ -10,7 +10,10 @@ import es.uclm.esi.iso2.servidor.informes.AlmacenImagenesEnDisco;
 import es.uclm.esi.iso2.servidor.informes.IInformeService;
 import es.uclm.esi.iso2.servidor.informes.InformeDAO;
 import es.uclm.esi.iso2.servidor.informes.InformeService;
-import es.uclm.esi.iso2.servidor.informes.NotificadorSimulado;
+import es.uclm.esi.iso2.servidor.notificaciones.CanalNotificacionSimulado;
+import es.uclm.esi.iso2.servidor.notificaciones.NotificacionDAO;
+import es.uclm.esi.iso2.servidor.notificaciones.NotificacionService;
+import es.uclm.esi.iso2.servidor.notificaciones.PlanificadorAvisos;
 import es.uclm.esi.iso2.servidor.pacientes.CancelacionCitas;
 import es.uclm.esi.iso2.servidor.pacientes.IPacienteService;
 import es.uclm.esi.iso2.servidor.pacientes.PacienteDAO;
@@ -25,6 +28,7 @@ import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
+import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
 import es.uclm.esi.iso2.servidor.red.OperacionesSolicitudes;
@@ -52,13 +56,15 @@ public final class Servidor implements AutoCloseable {
     private final IPacienteService pacientes;
     private final ISolicitudService solicitudes;
     private final IConsultaPruebas consultaPruebas;
+    private final PlanificadorAvisos planificador;
 
     private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes,
-            IConsultaPruebas consultaPruebas) {
+            IConsultaPruebas consultaPruebas, PlanificadorAvisos planificador) {
         this.sockets = sockets;
         this.pacientes = pacientes;
         this.solicitudes = solicitudes;
         this.consultaPruebas = consultaPruebas;
+        this.planificador = planificador;
     }
 
     /**
@@ -104,20 +110,28 @@ public final class Servidor implements AutoCloseable {
         PruebaService pruebas = new PruebaService(new PruebaDAO(conexiones), citas, adaptadorSolicitudes,
                 pacientes, Clock.systemDefaultZone());
         OperacionesPruebas.registrar(manejador, pruebas);
+        // CU02 envía los avisos a los pacientes con el canal simulado hasta que exista un servicio real (DEC-104).
+        // Comprueba pacientes con CU12, busca citas con CU13 y lee la preparación del catálogo de CU06, sin cambiar ninguno.
+        NotificacionService notificaciones = new NotificacionService(new NotificacionDAO(conexiones), citas,
+                catalogo, comprobacion, new CanalNotificacionSimulado(), Clock.systemDefaultZone());
+        OperacionesNotificaciones.registrar(manejador, notificaciones);
         // CU09 consulta las pruebas con la interfaz de solo lectura de CU10 (DEC-075). El aviso al paciente
-        // es una versión simulada hasta que exista CU02 (DEC-069): solo cambia esta línea cuando exista.
-        IInformeService informes = new InformeService(new InformeDAO(conexiones), pruebas, new NotificadorSimulado(),
+        // lo envía CU02 a través de INotificador (DEC-069 y DEC-104): es la línea que DEC-069 dejó prevista.
+        IInformeService informes = new InformeService(new InformeDAO(conexiones), pruebas, notificaciones,
                 new AlmacenImagenesEnDisco(directorioImagenes));
         OperacionesInformes.registrar(manejador, informes);
         // CU03: el paciente consulta su historial con una consulta de solo lectura (DEC-100); se identifica
         // por DNI hasta que exista CU23 (DEC-099) y se comprueba con CU12 como en CU13 (DEC-064).
         OperacionesHistorial.registrar(manejador, new HistorialService(new HistorialDAO(conexiones), comprobacion));
 
-        return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas);
+        // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
+        return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
+                new PlanificadorAvisos(notificaciones));
     }
 
     public void arrancar() {
         sockets.arrancar();
+        planificador.arrancar();
     }
 
     public int puerto() {
@@ -141,6 +155,7 @@ public final class Servidor implements AutoCloseable {
 
     @Override
     public void close() throws IOException {
+        planificador.close();
         sockets.close();
     }
 }
