@@ -16,7 +16,7 @@ UI -> G : listar()
 G -> SC : listar(dni)
 SC -> OP : LISTAR_NOTIFICACIONES;dni
 OP -> NS : listarNotificaciones(dni)
-NS -> DAO : listarPorPaciente(dni)
+NS -> DAO : buscarDelPaciente(dni)
 DAO --> NS : notificaciones (más reciente primero)
 NS --> OP : lista
 OP --> SC : OK;<notificación>;…
@@ -29,9 +29,9 @@ UI -> G : abrir(id)
 G -> SC : abrir(dni, id)
 SC -> OP : ABRIR_NOTIFICACION;dni;id
 OP -> NS : abrirNotificacion(dni, id)
-NS -> DAO : buscarDelPaciente(dni, id)
+NS -> DAO : buscarPorId(id)
 alt no existe o es de otro paciente (FA-08)
-  DAO --> NS : vacío
+  DAO --> NS : vacío, o con otro paciente
   NS --> OP : NotificacionException(NOTIFICACION_NO_ENCONTRADA)
   OP --> SC : ERROR;NOTIFICACION_NO_ENCONTRADA
   SC --> G : ExcepcionNotificaciones

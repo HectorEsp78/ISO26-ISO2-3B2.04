@@ -6,6 +6,7 @@ hide footbox
 participant "PlanificadorAvisos" as PA
 participant "NotificacionService" as NS
 participant "ICitaService\n(CU13)" as CS
+participant "ICatalogoPruebas\n(CU06)" as CAT
 participant "NotificacionDAO" as DAO
 participant "PlantillasNotificacion" as PL
 participant "ICanalNotificacion" as CN
@@ -13,28 +14,28 @@ participant "ICanalNotificacion" as CN
 PA -> NS : revisarAvisos() [cada hora]
 NS -> CS : buscarCitas(null, hoy, hoy + 2 días, PROGRAMADA)
 CS --> NS : citas
-NS -> CS : listarTiposPrueba()
-CS --> NS : tipos (con su preparación)
 loop por cada cita cuyo inicio está en la ventana
+  NS -> CAT : obtenerTipoPrueba(idTipoPrueba)
+  CAT --> NS : tipo (nombre y preparación)
   alt inicio dentro de 24 h
-    NS -> DAO : insertarSiNoExiste(RECORDATORIO_CITA, idCita)
+    NS -> DAO : obtenerOCrear(RECORDATORIO_CITA, idCita)
     DAO --> NS : nueva o ya existía (RN-03)
   end
   alt tipo con preparación real (no vacía ni «No requiere preparación») y dentro de 48 h
-    NS -> DAO : insertarSiNoExiste(PREPARACION_PRUEBA, idCita)
+    NS -> DAO : obtenerOCrear(PREPARACION_PRUEBA, idCita)
     DAO --> NS : nueva o ya existía (RN-03)
   end
 end
-NS -> DAO : listarPendientes(máx. 3 intentos)
+NS -> DAO : buscarPendientes(máx. 3 intentos)
 DAO --> NS : nuevas y pendientes de reintento
 loop por cada notificación a enviar
   NS -> CN : enviar(notificación)
   alt envío correcto
     CN --> NS : ok
-    NS -> DAO : marcarEnviada(id, ahora)
+    NS -> DAO : registrarEnvio(id, ahora)
   else falla (FA-03)
     CN --> NS : excepción
-    NS -> DAO : sumarIntento(id)
+    NS -> DAO : registrarIntentoFallido(id)
   end
 end
 NS --> PA : número de notificaciones enviadas

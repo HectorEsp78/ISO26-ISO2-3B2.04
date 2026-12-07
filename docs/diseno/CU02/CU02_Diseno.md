@@ -27,7 +27,7 @@ El cliente no accede nunca a la base de datos: todo pasa por el protocolo de soc
 | **O** · Abierto/cerrado | Un servicio de notificaciones real (correo, SMS de CU20) es una nueva clase que implementa `ICanalNotificacion`. Un cuarto tipo de aviso es un valor más de `TipoNotificacion` y una plantilla. | Modificar `NotificacionService` cada vez que cambia el canal. |
 | **L** · Sustitución de Liskov | `ServicioNotificacionesSocket` y `ServicioNotificacionesEnMemoria` se pueden intercambiar en `GestorNotificacionesCliente`; `CanalNotificacionSimulado` sustituye a cualquier `ICanalNotificacion`. | Que el gestor sepa con cuál habla. |
 | **I** · Segregación de interfaces | `INotificador` (1 método) lo ve CU09; `INotificacionService` (3) lo ven la red y el planificador; `ICanalNotificacion` (1). `ComprobacionPaciente` (1) e `ICitaService` se usan solo por lo que se necesita. | Que `InformeService` dependa de operaciones de lectura que no usa. |
-| **D** · Inversión de dependencias | `NotificacionService` recibe `NotificacionDAO`, `ICitaService`, `ComprobacionPaciente`, `ICanalNotificacion` y `Clock` en el constructor; `Servidor.crear` es el único sitio que elige las implementaciones. | Dependencias ocultas y pruebas que necesiten base de datos real o esperar una hora. |
+| **D** · Inversión de dependencias | `NotificacionService` recibe `NotificacionDAO`, `ICitaService`, `ICatalogoPruebas`, `ComprobacionPaciente`, `ICanalNotificacion` y `Clock` en el constructor; `Servidor.crear` es el único sitio que elige las implementaciones. | Dependencias ocultas y pruebas que necesiten base de datos real o esperar una hora. |
 
 ## 3. Reutilización
 
@@ -36,9 +36,9 @@ El cliente no accede nunca a la base de datos: todo pasa por el protocolo de soc
 | Reutilizado de | Qué |
 |---|---|
 | CU09 | `INotificador` y `InformeService`, sin cambios. CU02 es la implementación real de esa interfaz. |
-| CU13 | `ICitaService.buscarCitas` y `listarTiposPrueba` (sin añadir ningún método). Fechas del protocolo con `ProtocoloCitas.texto(...)`. `FormatosCitas` para formatear fechas en el cliente. Patrón `Clock` para fijar la hora en las pruebas. |
+| CU13 | `ICitaService.buscarCitas` y `obtenerCita` (sin añadir ningún método). Fechas del protocolo con `ProtocoloCitas.texto(...)`. `FormatosCitas` para formatear fechas en el cliente. Patrón `Clock` para fijar la hora en las pruebas. |
 | CU12 | `ComprobacionPaciente` (la comprobación de paciente activo, DEC-061 y DEC-064). |
-| CU06 | `TipoPrueba.preparacion` del catálogo: es el texto que se envía. |
+| CU06 | `ICatalogoPruebas.obtenerTipoPrueba`: nombre y `TipoPrueba.preparacion` del catálogo, que es el texto que se envía. No se usa `ICitaService.listarTiposPrueba` porque no devuelve la preparación. |
 | Protocolo y `comun` | Formato `OPERACION;arg…` / `OK;…` / `ERROR;código[;detalle]`, `Protocolo.componer`, `descomponer`, `respuestaError*` y `Respuesta.leer`. |
 | Servidor | `ManejadorPeticiones`, `FabricaConexiones`, `01_esquema.sql`, `System.Logger`, el patrón `I…Service` + `…Service` + `…DAO` + `…Exception`, pruebas con H2 (DEC-093). |
 | Cliente | `FabricaServicio` (propiedades `modo`, `host`, `puerto`), el patrón `Servicio…` (interfaz, socket, en memoria, fábrica) y `Resultado…`, y el arranque por rol de `AplicacionCliente`. |

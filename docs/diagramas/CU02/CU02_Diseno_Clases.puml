@@ -88,7 +88,10 @@ package "servidor · otros casos de uso" {
   class NotificadorSimulado <<reutilizado>>
   interface ICitaService <<reutilizado>> {
     buscarCitas(...)
-    listarTiposPrueba()
+    obtenerCita(id)
+  }
+  interface ICatalogoPruebas <<reutilizado>> {
+    obtenerTipoPrueba(id)
   }
   interface ComprobacionPaciente <<reutilizado>>
   class InformeService <<reutilizado>>
@@ -121,6 +124,7 @@ NotificacionService ..|> INotificador
 NotificacionService --> NotificacionDAO
 NotificacionService --> ICanalNotificacion
 NotificacionService --> ICitaService
+NotificacionService --> ICatalogoPruebas
 NotificacionService --> ComprobacionPaciente
 NotificacionService ..> PlantillasNotificacion
 NotificacionService ..> NotificacionException
