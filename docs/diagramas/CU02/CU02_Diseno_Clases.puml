@@ -1,0 +1,139 @@
+@startuml CU02_Diseno_Clases
+title CU02 Enviar notificación · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<nuevo>> #E8F5E9
+  BackgroundColor<<reutilizado>> #F5F5F5
+}
+!pragma layout smetana
+left to right direction
+allowmixing
+
+package "cliente · presentacion" {
+  class PantallaNotificaciones <<nuevo>>
+  class TareaNotificaciones <<nuevo>>
+}
+package "cliente · logica" {
+  class GestorNotificacionesCliente <<nuevo>> {
+    listar()
+    abrir(idNotificacion)
+  }
+  class ResultadoNotificaciones<T> <<nuevo>>
+  class MensajesNotificaciones <<nuevo>>
+  class FormatosNotificaciones <<nuevo>>
+  class FormatosCitas <<reutilizado>>
+}
+package "cliente · servicio" {
+  interface ServicioNotificaciones <<nuevo>> {
+    listar(dni)
+    abrir(dni, id)
+  }
+  class ServicioNotificacionesSocket <<nuevo>>
+  class ServicioNotificacionesEnMemoria <<nuevo>>
+  class FabricaServicioNotificaciones <<nuevo>>
+  class ExcepcionNotificaciones <<nuevo>>
+  class FabricaServicio <<reutilizado>>
+}
+package "comun" {
+  class Notificacion <<nuevo>> {
+    id, dniPaciente, tipo, idOrigen
+    asunto, mensaje, estado, intentos
+    fechaCreacion, fechaEnvio, fechaLectura
+  }
+  enum TipoNotificacion <<nuevo>> {
+    INFORME_DISPONIBLE
+    RECORDATORIO_CITA
+    PREPARACION_PRUEBA
+  }
+  enum EstadoNotificacion <<nuevo>> {
+    PENDIENTE
+    ENVIADA
+    LEIDA
+  }
+  class ProtocoloNotificaciones <<nuevo>> {
+    LISTAR_NOTIFICACIONES
+    ABRIR_NOTIFICACION
+  }
+  class CodigoError <<reutilizado>> {
+    + NOTIFICACION_NO_ENCONTRADA
+  }
+  class Protocolo <<reutilizado>>
+  class Respuesta <<reutilizado>>
+}
+package "servidor · red" {
+  class OperacionesNotificaciones <<nuevo>>
+  class ManejadorPeticiones <<reutilizado>>
+}
+package "servidor · notificaciones" {
+  interface INotificacionService <<nuevo>> {
+    listarNotificaciones(dni)
+    abrirNotificacion(dni, id)
+    revisarAvisos()
+  }
+  class NotificacionService <<nuevo>>
+  class NotificacionDAO <<nuevo>>
+  class NotificacionException <<nuevo>>
+  interface ICanalNotificacion <<nuevo>> {
+    enviar(notificacion)
+  }
+  class CanalNotificacionSimulado <<nuevo>>
+  class PlantillasNotificacion <<nuevo>>
+  class PlanificadorAvisos <<nuevo>>
+}
+package "servidor · otros casos de uso" {
+  interface INotificador <<reutilizado>> {
+    avisarInformeDisponible(dni, idInforme)
+  }
+  class NotificadorSimulado <<reutilizado>>
+  interface ICitaService <<reutilizado>> {
+    buscarCitas(...)
+    listarTiposPrueba()
+  }
+  interface ComprobacionPaciente <<reutilizado>>
+  class InformeService <<reutilizado>>
+  class FabricaConexiones <<reutilizado>>
+}
+
+PantallaNotificaciones --> GestorNotificacionesCliente
+PantallaNotificaciones ..> TareaNotificaciones
+GestorNotificacionesCliente --> ServicioNotificaciones
+GestorNotificacionesCliente ..> ResultadoNotificaciones
+GestorNotificacionesCliente ..> MensajesNotificaciones
+GestorNotificacionesCliente ..> FormatosNotificaciones
+FormatosNotificaciones ..> FormatosCitas
+ServicioNotificacionesSocket ..|> ServicioNotificaciones
+ServicioNotificacionesEnMemoria ..|> ServicioNotificaciones
+ServicioNotificacionesSocket ..> ProtocoloNotificaciones
+ServicioNotificacionesSocket ..> Respuesta
+ServicioNotificacionesSocket ..> ExcepcionNotificaciones
+FabricaServicioNotificaciones ..> FabricaServicio
+FabricaServicioNotificaciones ..> ServicioNotificaciones
+
+OperacionesNotificaciones --> INotificacionService
+OperacionesNotificaciones ..> ManejadorPeticiones
+OperacionesNotificaciones ..> ProtocoloNotificaciones
+ProtocoloNotificaciones ..> Protocolo
+ProtocoloNotificaciones ..> Notificacion
+
+NotificacionService ..|> INotificacionService
+NotificacionService ..|> INotificador
+NotificacionService --> NotificacionDAO
+NotificacionService --> ICanalNotificacion
+NotificacionService --> ICitaService
+NotificacionService --> ComprobacionPaciente
+NotificacionService ..> PlantillasNotificacion
+NotificacionService ..> NotificacionException
+NotificacionDAO ..> FabricaConexiones
+CanalNotificacionSimulado ..|> ICanalNotificacion
+PlanificadorAvisos --> INotificacionService
+InformeService --> INotificador
+NotificadorSimulado ..|> INotificador
+
+Notificacion --> TipoNotificacion
+Notificacion --> EstadoNotificacion
+note bottom of NotificadorSimulado
+  Se sustituye en Servidor.crear
+  por NotificacionService
+end note
+@enduml

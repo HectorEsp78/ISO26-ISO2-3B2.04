@@ -1,0 +1,40 @@
+@startuml CU02_Diseno_Secuencia_aviso
+title CU02 · Diseño · Aviso de informe disponible (flujo 6.1)
+skinparam shadowing false
+hide footbox
+
+participant "InformeService\n(CU09)" as IS
+participant "NotificacionService" as NS
+participant "ComprobacionPaciente\n(CU12)" as CP
+participant "NotificacionDAO" as DAO
+participant "PlantillasNotificacion" as PL
+participant "ICanalNotificacion" as CN
+
+IS -> NS : avisarInformeDisponible(dni, idInforme)
+NS -> CP : comprobar(dni)
+alt paciente no existe o de baja (FA-01)
+  CP --> NS : PacienteException
+  NS --> IS : NotificacionException (el informe sigue FINALIZADO)
+else paciente activo
+  CP --> NS : estado ACTIVO
+  NS -> PL : informeDisponible(idInforme)
+  PL --> NS : asunto y mensaje sin datos clínicos (RN-08)
+  NS -> DAO : insertar(INFORME_DISPONIBLE, idInforme, PENDIENTE)
+  alt ya existe (UNIQUE tipo + origen, FA-02)
+    DAO --> NS : duplicado
+    NS --> IS : no crea otra, sin error
+  else nueva
+    DAO --> NS : notificación con id
+    NS -> CN : enviar(notificación)
+    alt el canal responde
+      CN --> NS : ok
+      NS -> DAO : marcarEnviada(id, ahora)
+    else el canal falla (FA-03)
+      CN --> NS : excepción
+      NS -> DAO : sumarIntento(id)
+      note right of NS : queda PENDIENTE y se registra\nel fallo; no se propaga a CU09
+    end
+    NS --> IS : (sin valor)
+  end
+end
+@enduml
