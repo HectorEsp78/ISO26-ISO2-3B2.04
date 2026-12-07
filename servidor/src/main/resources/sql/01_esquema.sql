@@ -178,3 +178,30 @@ CREATE TABLE IF NOT EXISTS imagen (
     CONSTRAINT ck_imagen_tamano CHECK (tamano > 0),
     INDEX idx_imagen_prueba (id_prueba)
 );
+
+-- ---------------------------------------------------------------------
+-- CU02 Enviar notificación (DEC-106)
+-- dni_paciente no lleva clave ajena, como cita y solicitud: el servidor comprueba que el paciente
+-- existe y está activo antes de guardar (DEC-064). id_origen es el informe (CU09) o la cita (CU13).
+-- El UNIQUE sobre (tipo, id_origen) impide guardar dos veces el mismo aviso aunque dos revisiones
+-- coincidan (RN-03).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS notificacion (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    dni_paciente   CHAR(9)      NOT NULL,
+    tipo           VARCHAR(20)  NOT NULL,
+    id_origen      BIGINT       NOT NULL,
+    asunto         VARCHAR(100) NOT NULL,
+    mensaje        VARCHAR(500) NOT NULL,
+    estado         VARCHAR(10)  NOT NULL DEFAULT 'PENDIENTE',
+    intentos       INT          NOT NULL DEFAULT 0,
+    fecha_creacion DATETIME     NOT NULL,
+    fecha_envio    DATETIME     NULL,
+    fecha_lectura  DATETIME     NULL,
+    CONSTRAINT pk_notificacion PRIMARY KEY (id),
+    CONSTRAINT uk_notificacion_origen UNIQUE (tipo, id_origen),
+    CONSTRAINT ck_notificacion_tipo CHECK (tipo IN ('INFORME_DISPONIBLE', 'RECORDATORIO_CITA', 'PREPARACION_PRUEBA')),
+    CONSTRAINT ck_notificacion_estado CHECK (estado IN ('PENDIENTE', 'ENVIADA', 'LEIDA')),
+    CONSTRAINT ck_notificacion_intentos CHECK (intentos >= 0),
+    INDEX idx_notificacion_paciente (dni_paciente, fecha_creacion)
+);
