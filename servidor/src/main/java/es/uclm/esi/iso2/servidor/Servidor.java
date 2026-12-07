@@ -4,6 +4,8 @@ import es.uclm.esi.iso2.servidor.citas.CitaDAO;
 import es.uclm.esi.iso2.servidor.citas.CitaService;
 import es.uclm.esi.iso2.servidor.citas.ComprobacionPaciente;
 import es.uclm.esi.iso2.servidor.citas.ICitaService;
+import es.uclm.esi.iso2.servidor.historial.HistorialDAO;
+import es.uclm.esi.iso2.servidor.historial.HistorialService;
 import es.uclm.esi.iso2.servidor.informes.AlmacenImagenesEnDisco;
 import es.uclm.esi.iso2.servidor.informes.IInformeService;
 import es.uclm.esi.iso2.servidor.informes.InformeDAO;
@@ -21,6 +23,7 @@ import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePrueba;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePruebaAdapter;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
+import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
@@ -106,6 +109,9 @@ public final class Servidor implements AutoCloseable {
         IInformeService informes = new InformeService(new InformeDAO(conexiones), pruebas, new NotificadorSimulado(),
                 new AlmacenImagenesEnDisco(directorioImagenes));
         OperacionesInformes.registrar(manejador, informes);
+        // CU03: el paciente consulta su historial con una consulta de solo lectura (DEC-100); se identifica
+        // por DNI hasta que exista CU23 (DEC-099) y se comprueba con CU12 como en CU13 (DEC-064).
+        OperacionesHistorial.registrar(manejador, new HistorialService(new HistorialDAO(conexiones), comprobacion));
 
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas);
     }
