@@ -184,6 +184,21 @@ public class CitaDAO {
     }
 
     /**
+     * Borra una cita recién creada al compensar un error al enlazarla con una solicitud (DEC-088).
+     *
+     * @return {@code true} si se ha borrado
+     */
+    public boolean borrar(long id) {
+        String sql = "DELETE FROM cita WHERE id = ?";
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new ErrorPersistencia("Error al borrar la cita", e);
+        }
+    }
+
+    /**
      * Pasa a {@code CANCELADA} todas las citas {@code PROGRAMADA} del paciente (DEC-048).
      *
      * @return cuántas se han cancelado

@@ -4,19 +4,21 @@
     <parent>
         <groupId>es.uclm.esi.iso2</groupId>
         <artifactId>radiodiagnostico</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>1.0.0</version>
     </parent>
 
     <artifactId>cliente</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.4.0</version>
 
     <properties>
         <!-- Servicio que usa el cliente al arrancar: socket (servidor real) o memoria (sin servidor). DEC-059 -->
         <radiodiagnostico.modo>socket</radiodiagnostico.modo>
         <radiodiagnostico.host>localhost</radiodiagnostico.host>
         <radiodiagnostico.puerto>5050</radiodiagnostico.puerto>
-        <!-- Pantalla que se abre al arrancar: pacientes (CU12) o citas (CU13) -->
-        <radiodiagnostico.pantalla>pacientes</radiodiagnostico.pantalla>
+        <!-- Pantalla que se abre al arrancar: menu (pestañas según rol), pacientes (CU12), citas (CU13), solicitudes (CU06), pruebas (CU10) o informes (CU09) -->
+        <radiodiagnostico.pantalla>menu</radiodiagnostico.pantalla>
+        <!-- Rol de lanzamiento para el menú (provisional hasta CU23/CU18): administrativo o medico -->
+        <radiodiagnostico.rol>administrativo</radiodiagnostico.rol>
     </properties>
 
     <dependencies>
@@ -54,6 +56,7 @@
                         <option>-Dradiodiagnostico.host=${radiodiagnostico.host}</option>
                         <option>-Dradiodiagnostico.puerto=${radiodiagnostico.puerto}</option>
                         <option>-Dradiodiagnostico.pantalla=${radiodiagnostico.pantalla}</option>
+                        <option>-Dradiodiagnostico.rol=${radiodiagnostico.rol}</option>
                     </options>
                 </configuration>
             </plugin>

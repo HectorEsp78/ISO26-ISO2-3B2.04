@@ -50,7 +50,7 @@ class OperacionesCitasTest {
     }
 
     private String asignar(String inicio) {
-        return manejador.atender("ASIGNAR_CITA;12345678Z;1;1;" + inicio + ";");
+        return manejador.atender("ASIGNAR_CITA;12345678Z;1;1;" + inicio + ";;");
     }
 
     @Test
@@ -65,16 +65,18 @@ class OperacionesCitasTest {
         assertEquals("ERROR;SOLAPE_RECURSO;1", asignar("2026-12-01T10:05"));
         assertEquals("ERROR;CAMPO_OBLIGATORIO;inicio", asignar(""));
         assertEquals("ERROR;PACIENTE_NO_ENCONTRADO",
-                manejador.atender("ASIGNAR_CITA;11111111H;1;1;2026-12-02T10:00;"));
+                manejador.atender("ASIGNAR_CITA;11111111H;1;1;2026-12-02T10:00;;"));
     }
 
     @Test
     void camposConFormatoIncorrecto() {
         assertEquals("ERROR;CAMPO_NO_VALIDO;idTipoPrueba",
-                manejador.atender("ASIGNAR_CITA;12345678Z;uno;1;2026-12-01T10:00;"));
+                manejador.atender("ASIGNAR_CITA;12345678Z;uno;1;2026-12-01T10:00;;"));
         assertEquals("ERROR;CAMPO_NO_VALIDO;inicio", asignar("01/12/2026 10:00"));
         assertEquals("ERROR;CAMPO_NO_VALIDO;duracion",
-                manejador.atender("ASIGNAR_CITA;12345678Z;1;1;2026-12-01T10:00;media hora"));
+                manejador.atender("ASIGNAR_CITA;12345678Z;1;1;2026-12-01T10:00;media hora;"));
+        assertEquals("ERROR;CAMPO_NO_VALIDO;idSolicitud",
+                manejador.atender("ASIGNAR_CITA;12345678Z;1;1;2026-12-01T10:00;;abc"));
         assertEquals("ERROR;CAMPO_NO_VALIDO;desde", manejador.atender("BUSCAR_CITAS;;ayer;;"));
         assertEquals("ERROR;CAMPO_NO_VALIDO;estado", manejador.atender("BUSCAR_CITAS;;;;PENDIENTE"));
         assertEquals("ERROR;CAMPO_NO_VALIDO;id", manejador.atender("CANCELAR_CITA;abc;Motivo"));
@@ -83,7 +85,7 @@ class OperacionesCitasTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "ASIGNAR_CITA;12345678Z;1;1;2026-12-01T10:00",
+            "ASIGNAR_CITA;12345678Z;1;1;2026-12-01T10:00;",
             "BUSCAR_CITAS;;;",
             "REPROGRAMAR_CITA;1;;",
             "CANCELAR_CITA;1",

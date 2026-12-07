@@ -35,7 +35,8 @@ public final class OperacionesCitas {
                         entero(a.get(1), ProtocoloCitas.CAMPO_TIPO_PRUEBA),
                         entero(a.get(2), ProtocoloCitas.CAMPO_RECURSO),
                         fechaHora(a.get(3)),
-                        entero(a.get(4), ProtocoloCitas.CAMPO_DURACION))))));
+                        entero(a.get(4), ProtocoloCitas.CAMPO_DURACION),
+                        largo(a.get(5), ProtocoloCitas.CAMPO_SOLICITUD))))));
 
         manejador.registrar(ProtocoloCitas.BUSCAR_CITAS, a -> responder(4, a,
                 () -> ProtocoloCitas.respuestaCitas(servicio.buscarCitas(
@@ -83,6 +84,10 @@ public final class OperacionesCitas {
 
     private static Integer entero(String texto, String campo) {
         return convertir(texto, campo, Integer::valueOf);
+    }
+
+    private static Long largo(String texto, String campo) {
+        return convertir(texto, campo, Long::valueOf);
     }
 
     private static long id(String texto) {
