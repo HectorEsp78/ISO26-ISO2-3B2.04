@@ -707,7 +707,7 @@ Limita el modelo a lo que cubre RF13 y evita sobreingeniería. Los estados poste
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -727,7 +727,7 @@ Evita las dobles reservas, que es el principal riesgo de la iteración 2 según 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -749,7 +749,7 @@ CU13 se desarrolla antes que CU14 y necesita una regla temporal. Se sustituirá 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -767,7 +767,7 @@ Simplicidad y trazabilidad de la cita. RF13 no exige historial de cambios y se p
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -785,7 +785,7 @@ Conserva el histórico para la auditoría (CU19), los informes de cancelaciones 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -803,7 +803,7 @@ La configuración del sistema llega en una iteración posterior y CU13 necesita 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -825,7 +825,7 @@ Mantiene una única forma de tratar las citas y conserva el histórico que neces
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con el responsable de CU12)
+✅ Aprobada
 
 ---
 
@@ -965,7 +965,7 @@ La especificación dejaba estos formatos sin concretar y sin ellos no se pueden 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -983,7 +983,7 @@ Los criterios de aceptación de CU12 solo exigen la búsqueda por DNI (CA-01 y C
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1017,7 +1017,7 @@ El cliente y el servidor se desarrollan por separado y necesitan un contrato cer
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1043,7 +1043,7 @@ Garantiza que el cliente y el servidor validan igual y hablan el mismo protocolo
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1066,7 +1066,7 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1086,7 +1086,7 @@ Alinea la configuración con la Definition of Done y evita que se integre códig
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1117,7 +1117,7 @@ Da a CU13, y a cualquier otro caso de uso que trabaje con pacientes, una forma �
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1155,7 +1155,7 @@ La especificación dejaba sin concretar los tipos y el lugar de las clases, y si
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1193,7 +1193,7 @@ Una sola interfaz para todas las operaciones sobre citas evita que otros casos d
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1223,7 +1223,7 @@ Reutiliza la operación que CU12 ya ofrece para este fin y permite desarrollar y
 
 ### Estado
 
-⏳ Pendiente de aprobación (falta confirmar con el responsable de CU12 el nombre de la interfaz en el servidor)
+✅ Aprobada
 
 ---
 
@@ -1268,7 +1268,7 @@ Mantiene un único formato de protocolo en todo el sistema y deja a CU13 un cont
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1292,7 +1292,7 @@ Garantiza RN-04 y RN-05 aunque dos administrativos asignen citas al mismo tiempo
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1314,7 +1314,7 @@ Mantiene la cita tal y como está especificada en CU13 y deja el enlace en el ca
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU06 y CU10)
+✅ Aprobada
 
 ---
 
@@ -1366,7 +1366,7 @@ La especificación dejaba estos formatos y longitudes entre corchetes y sin ello
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1407,7 +1407,7 @@ Una sola interfaz por caso de uso evita que otros modifiquen el código de CU09 
 
 ### Estado
 
-⏳ Pendiente de aprobación (falta acordar con el responsable de CU10 la interfaz `IConsultaPruebas`)
+✅ Aprobada
 
 ---
 
@@ -1459,7 +1459,7 @@ El cliente y el servidor se desarrollan por separado y necesitan un contrato cer
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1486,7 +1486,7 @@ Es lo habitual con imágenes médicas y deja preparada la integración con DICOM
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1518,7 +1518,7 @@ Garantiza una única versión de cada informe sin depender del código de la apl
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1543,7 +1543,7 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1593,7 +1593,7 @@ La especificación dejaba sin concretar los tipos, las longitudes y el lugar de 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1638,7 +1638,7 @@ Una interfaz mínima y de solo lectura deja a CU09 un contrato estable y evita q
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con la responsable de CU09; sus nombres de la DEC-069 se mantienen)
+✅ Aprobada
 
 ---
 
@@ -1669,7 +1669,7 @@ Garantiza que nunca queda una prueba sin su cita y su solicitud actualizadas, co
 
 ### Estado
 
-⏳ Pendiente de aprobación (falta confirmar con los responsables de CU12 y CU13 si se puede compartir la transacción)
+✅ Aprobada
 
 ---
 
@@ -1695,7 +1695,7 @@ Deja claro qué cambia cada caso de uso y que CU10 solo llama a operaciones que 
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU06 y CU13)
+✅ Aprobada
 
 ---
 
@@ -1746,7 +1746,7 @@ Mantiene un único formato de protocolo en todo el sistema y deja a CU10 un cont
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1773,7 +1773,7 @@ La restricción `UNIQUE` garantiza una sola prueba por solicitud (RN-05, CA-05) 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1797,7 +1797,7 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1837,7 +1837,7 @@ La especificación deja entre corchetes los tipos y las longitudes, y sin ellos 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1875,7 +1875,7 @@ El catálogo es el mismo para citas y solicitudes, y ampliarlo en un solo sitio 
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con el responsable de CU13)
+✅ Aprobada
 
 ---
 
@@ -1895,7 +1895,7 @@ Las reglas de negocio de CU06 están en `SolicitudService` (módulo `servidor`, 
 | `solicitudesConCita(idMedico, dni)` | CU10 | Devuelve las solicitudes del médico con cita asignada; `dni` vacío significa «todas». | — |
 | `asignarCita(idSolicitud, idCita)` | CU13, CU15 | Pasa una solicitud `PENDIENTE_DE_CITAR` a `CITADA` y guarda el identificador de su cita (DEC-067). | `SOLICITUD_NO_MODIFICABLE` si ya no está pendiente. |
 | `marcarRealizada(idSolicitud)` | CU10 | Pasa una solicitud `CITADA` a `REALIZADA` (DEC-077). | `SOLICITUD_NO_MODIFICABLE`. |
-| `marcarCancelada(idSolicitud)` | CU10 | Pasa una solicitud `PENDIENTE_DE_CITAR` o `CITADA` a `CANCELADA` (DEC-077). | `SOLICITUD_NO_MODIFICABLE`. |
+| `marcarCancelada(idSolicitud)` | CU10, CU08 | Pasa una solicitud `PENDIENTE_DE_CITAR` o `CITADA` a `CANCELADA` (DEC-077). | `SOLICITUD_NO_MODIFICABLE`. |
 
 - `datos` es un `DatosSolicitud` (DEC-081); `idMedico` viaja aparte, como primer campo de la petición (DEC-072).
 - Los errores se lanzan como `SolicitudException` con un código de la DEC-084.
@@ -1913,7 +1913,7 @@ Una sola interfaz para todas las operaciones sobre solicitudes evita que CU07, C
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU10 y CU13)
+✅ Aprobada
 
 ---
 
@@ -1959,7 +1959,7 @@ Mantiene un único formato de protocolo en todo el sistema y deja a CU06 un cont
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2003,7 +2003,7 @@ La restricción `UNIQUE` sobre `id_cita` y las actualizaciones condicionadas gar
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2029,7 +2029,7 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2064,7 +2064,7 @@ Deja claro qué caso de uso cambia cada estado y evita que dos personas modifiqu
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU08, CU10, CU12, CU13 y CU15)
+✅ Aprobada
 
 ---
 
@@ -2100,7 +2100,7 @@ Sin este campo, `ISolicitudService.asignarCita(idSolicitud, idCita)` no se puede
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU10, CU13 y CU15)
+✅ Aprobada
 
 ---
 
@@ -2134,7 +2134,7 @@ Cierra el caso que la DEC-087 dejaba abierto y evita solicitudes bloqueadas en `
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU08, CU12, CU13 y CU15)
+✅ Aprobada
 
 ---
 
@@ -2168,7 +2168,7 @@ Deja cerrado el contrato que hoy no funciona con `SIN_CU06` y evita que CU10 y C
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU10 y CU13)
+✅ Aprobada
 
 ---
 
@@ -2191,7 +2191,7 @@ Permite que CU13 y los demás casos de uso usen los pacientes y añadan sus oper
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2221,7 +2221,7 @@ Es la forma más sencilla de cumplir la DEC-030 (MySQL) y la DEC-031 (script en 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2244,7 +2244,7 @@ Las pruebas no necesitan instalar ni configurar nada, la CI funciona sin cambios
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2367,7 +2367,7 @@ Es la regla acordada por el equipo: cada release suma al primer número, cada CU
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2389,7 +2389,7 @@ Es la misma solución provisional que usan CU06, CU10 y CU09 con el identificado
 
 ### Estado
 
-🟡 Propuesta (pendiente de aprobación)
+✅ Aprobada
 
 ---
 
@@ -2411,7 +2411,7 @@ Las búsquedas de CU10 y CU09 van siempre por médico, y CU03 necesita buscar po
 
 ### Estado
 
-🟡 Propuesta (pendiente de aprobación)
+✅ Aprobada
 
 ---
 
@@ -2436,7 +2436,7 @@ Mantiene la forma del resto de protocolos y evita tocar `CodigoError`, que compa
 
 ### Estado
 
-🟡 Propuesta (pendiente de aprobación)
+✅ Aprobada
 
 ---
 
@@ -2458,7 +2458,7 @@ RF03 habla de pruebas «realizadas». Un borrador puede cambiar y no debe llegar
 
 ### Estado
 
-🟡 Propuesta (pendiente de aprobación)
+✅ Aprobada
 
 ---
 ## DEC-103: Modelo de la notificación
@@ -2499,7 +2499,7 @@ El apartado 8 de la especificación dejaba los límites entre corchetes y sin el
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2549,7 +2549,7 @@ Mantiene CU09 intacto, no toca CU13 ni CU12 y permite probar `NotificacionServic
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2589,7 +2589,7 @@ La descripción del PUD pide «generación automática de recordatorios» y no d
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2638,7 +2638,7 @@ Solo se añade lo que la consulta del paciente necesita (CA-07), con el mismo pa
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2672,7 +2672,77 @@ Mantiene la coherencia con los otros casos de uso y no crea nada que CU02 no nec
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
+
+---
+
+## DEC-108: Consulta de las agendas de realización aplazada a CU14
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+RF08 pide que el médico pueda consultar «las agendas de realización disponibles», pero las agendas las crea CU14 (iteración 10), que se desarrolla después de CU08 (iteración 9).
+
+- La consulta de las agendas de realización disponibles queda fuera del alcance de CU08 en esta iteración y se incorporará cuando exista CU14 (RN-07 de la especificación de CU08).
+- Mientras tanto, CU08 solo muestra la cita de cada solicitud `CITADA` (fecha, hora y recurso), que ya existe gracias a CU13.
+- CU08 no implementa ninguna agenda provisional: la regla horaria de la DEC-044 la sigue usando solo CU13.
+
+### Alternativas consideradas
+
+Calcular huecos libres a partir del horario provisional de la DEC-044 y de las citas ya programadas. Se descarta porque sería una agenda que CU14 tendría que sustituir enseguida, y CU08 quedaría acoplado a reglas de citación que no son suyas.
+
+Mostrar solo las citas ya programadas del tipo de prueba. Se descarta porque no responde a lo que pide RF08 (agendas *disponibles*) y daría una información engañosa.
+
+### Justificación
+
+Respeta el orden secuencial de las iteraciones (DEC-095): CU08 no puede depender de un caso de uso posterior. Evita escribir código provisional que se tiraría en la iteración 10.
+
+### Consecuencias
+
+- El criterio de aceptación de las agendas se retira de las issues #114, #115 y #116.
+- El responsable de CU14 deberá añadir la consulta de agendas para el médico, reutilizando la pantalla de solicitudes de CU08 si le resulta útil.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-109: Cancelación de una solicitud desde CU08
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Según el enunciado, el médico gestiona el estado de sus solicitudes; asignar, reprogramar y cancelar citas, y gestionar las prioridades y las listas de espera, corresponde al personal administrativo. Por eso la única transición de estado que hace CU08 es la cancelación (DEC-087):
+
+- El médico puede cancelar una solicitud suya en estado `PENDIENTE_DE_CITAR` o `CITADA`. `REALIZADA` y `CANCELADA` son estados finales y se rechazan con `SOLICITUD_NO_MODIFICABLE` (DEC-084).
+- Si la solicitud está `CITADA`, primero se cancela su cita `PROGRAMADA` con el motivo «Solicitud cancelada por el médico» y después la solicitud pasa a `CANCELADA`. La cita no se elimina (DEC-046). La operación concreta de `ICitaService` que se usa se fija en el diseño de CU08.
+- Si no se puede cancelar la cita, la solicitud no se cancela y se informa del error.
+- La cancelación de la solicitud no guarda motivo (DEC-087): el motivo solo queda en la cita, si la había.
+- Una solicitud de otro médico se trata como inexistente (`SOLICITUD_NO_ENCONTRADA`), igual que los informes de CU09 y las notificaciones de CU02. Así no se revela que existe.
+- CU08 no modifica los datos de la solicitud (RN-09 de CU06).
+- `ISolicitudService.marcarCancelada` (DEC-083) pasa a usarla también CU08.
+- La operación de sockets para cancelar se define en el diseño de CU08, con el mismo formato que la DEC-084.
+
+### Alternativas consideradas
+
+Cancelar solo la solicitud y dejar la cita como está. Se descarta porque dejaría una cita `PROGRAMADA` de una prueba que ya no se va a hacer, ocupando un hueco del recurso.
+
+Permitir cancelar solo solicitudes `PENDIENTE_DE_CITAR`. Se descarta porque obligaría al médico a pedir al personal administrativo que cancele antes la cita.
+
+Añadir un motivo obligatorio a la solicitud. Se descarta porque la especificación no lo pide y obligaría a cambiar el modelo y la tabla de CU06 (DEC-081 y DEC-085).
+
+Permitir al médico cambiar la prioridad o los datos de una solicitud pendiente. Se descarta porque la gestión de prioridades es del personal administrativo (CU15) y CU06 no permite modificar una solicitud registrada.
+
+### Justificación
+
+Mantiene coherentes la solicitud y su cita, y se limita a lo que el enunciado atribuye al médico. Reutiliza las operaciones ya definidas en `ISolicitudService` sin modificar el código de CU06.
+
+### Estado
+
+✅ Aprobada
 
 ---
 
@@ -2701,3 +2771,4 @@ Mantiene la coherencia con los otros casos de uso y no crea nada que CU02 no nec
 | 07/12/2026 | Incorporadas las decisiones DEC-099 a DEC-102 derivadas del análisis y diseño de CU03 (identificación provisional del paciente, consulta de solo lectura, protocolo y datos visibles), pendientes de aprobación. |
 | 07/12/2026 | Incorporada la decisión DEC-098 con la guía de versionado (X por release, Y por caso de uso cerrado, Z por hotfix; una sola versión para todo el proyecto), pendiente de aprobación. |
 | 07/12/2026 | Incorporadas las decisiones DEC-103 a DEC-107 derivadas del diseño de CU02 (modelo de la notificación, interfaces, generación de avisos y reintentos, protocolo y tabla, y cliente), pendientes de aprobación. |
+| 07/12/2026 | Incorporadas las decisiones DEC-108 y DEC-109 derivadas de la especificación de CU08 (agendas aplazadas a CU14 y cancelación de la solicitud y de su cita). Aprobadas todas las decisiones que estaban pendientes de aprobación o propuestas; en la DEC-083, `marcarCancelada` la usa también CU08. |
