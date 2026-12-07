@@ -15,11 +15,11 @@
         <radiodiagnostico.modo>socket</radiodiagnostico.modo>
         <radiodiagnostico.host>localhost</radiodiagnostico.host>
         <radiodiagnostico.puerto>5050</radiodiagnostico.puerto>
-        <!-- Pantalla que se abre al arrancar: menu (pestañas según rol), pacientes (CU12), citas (CU13), miscitas (CU01), historial (CU03), solicitudes (CU06), pruebas (CU10) o informes (CU09) -->
+        <!-- Pantalla que se abre al arrancar: menu (pestañas según rol), pacientes (CU12), citas (CU13), miscitas (CU01), historial (CU03), notificaciones (CU02), solicitudes (CU06), pruebas (CU10) o informes (CU09) -->
         <radiodiagnostico.pantalla>menu</radiodiagnostico.pantalla>
         <!-- Rol de lanzamiento para el menú (provisional hasta CU23/CU18): administrativo, medico o paciente -->
         <radiodiagnostico.rol>administrativo</radiodiagnostico.rol>
-        <!-- DNI/NIE del paciente con rol paciente (provisional hasta CU23, DEC-099); vacío = se escribe en la pantalla -->
+        <!-- DNI/NIE del paciente con rol paciente (provisional hasta CU23, DEC-099 y DEC-107); vacío = se escribe en la pantalla (CU03) o se usa 12345678Z (CU02) -->
         <radiodiagnostico.paciente></radiodiagnostico.paciente>
     </properties>
 
