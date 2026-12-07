@@ -87,4 +87,10 @@ public enum CodigoError {
     IMAGEN_DEMASIADO_GRANDE,
     /** La imagen está registrada, pero su fichero no existe. */
     IMAGEN_NO_DISPONIBLE,
+
+    // --- CU01 ---
+    /** La cita no pertenece al paciente autenticado (RN-01). */
+    CITA_NO_AUTORIZADA,
+    /** No hay hueco disponible para la especialidad y facultativo en la fecha y hora propuestas (FE-03). */
+    SIN_DISPONIBILIDAD,
 }

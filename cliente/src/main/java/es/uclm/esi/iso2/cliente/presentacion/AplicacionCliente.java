@@ -1,6 +1,7 @@
 package es.uclm.esi.iso2.cliente.presentacion;
 
 import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
@@ -8,11 +9,14 @@ import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitasPaciente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioHistorial;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
+import es.uclm.esi.iso2.cliente.servicio.IServicioCitasPaciente;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitas;
+import es.uclm.esi.iso2.cliente.servicio.ServicioCitasPacienteSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitasSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioHistorial;
 import es.uclm.esi.iso2.cliente.servicio.ServicioHistorialSocket;
@@ -46,8 +50,9 @@ public class AplicacionCliente extends Application {
      * Con {@code -Dradiodiagnostico.pantalla=menu} (por defecto) se abre la ventana con las
      * pestañas correspondientes al rol indicado en {@link #PROPIEDAD_ROL} ({@code administrativo},
      * {@code medico} o {@code paciente}). También se puede abrir una pantalla concreta:
-     * {@code pacientes} (CU12), {@code citas} (CU13), {@code solicitudes} (CU06), {@code pruebas}
-     * (CU10), {@code informes} (CU09) o {@code historial} (CU03).
+     * {@code pacientes} (CU12), {@code citas} (CU13), {@code miscitas} (CU01),
+     * {@code historial} (CU03), {@code solicitudes} (CU06), {@code pruebas} (CU10) o
+     * {@code informes} (CU09).
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
@@ -57,6 +62,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_MENU = "menu";
     public static final String PANTALLA_PACIENTES = "pacientes";
     public static final String PANTALLA_CITAS = "citas";
+    public static final String PANTALLA_MIS_CITAS = "miscitas";
     public static final String PANTALLA_PRUEBAS = "pruebas";
     public static final String PANTALLA_SOLICITUDES = "solicitudes";
     public static final String PANTALLA_INFORMES = "informes";
@@ -73,6 +79,10 @@ public class AplicacionCliente extends Application {
             abrirCitas(ventana);
             return;
         }
+        if (PANTALLA_MIS_CITAS.equals(pantalla)) {
+            abrirMisCitas(ventana);
+            return;
+        }
         if (PANTALLA_PRUEBAS.equals(pantalla)) {
             abrirPruebas(ventana);
             return;
@@ -86,7 +96,7 @@ public class AplicacionCliente extends Application {
             return;
         }
         if (PANTALLA_HISTORIAL.equals(pantalla)) {
-            abrirMenuPaciente(ventana);
+            abrirMenuPaciente(ventana, true);
             return;
         }
         abrirMenuPorRol(ventana);
@@ -161,13 +171,19 @@ public class AplicacionCliente extends Application {
     }
 
     /**
-     * Ventana del paciente (provisional hasta CU23). De momento solo tiene CU03; CU01 añadirá aquí
-     * su pestaña de citas. El paciente se identifica con {@code -Dradiodiagnostico.paciente} o
-     * escribiendo su DNI/NIE en la pantalla (DEC-099).
+     * Ventana del paciente (provisional hasta CU23) con las pestañas de CU01 (Mis Citas) y CU03
+     * (Mi historial de pruebas). El paciente se identifica con {@code -Dradiodiagnostico.paciente}
+     * o escribiendo su DNI/NIE en la pantalla (DEC-099).
      */
     private void abrirMenuPaciente(Stage ventana) {
+        abrirMenuPaciente(ventana, false);
+    }
+
+    private void abrirMenuPaciente(Stage ventana, boolean abrirHistorial) {
+        IServicioCitasPaciente servicioCitasPaciente;
         ServicioHistorial servicioHistorial;
         try {
+            servicioCitasPaciente = FabricaServicioCitasPaciente.crear(System::getProperty);
             servicioHistorial = FabricaServicioHistorial.crear(System::getProperty);
         } catch (IllegalArgumentException e) {
             new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
@@ -176,13 +192,21 @@ public class AplicacionCliente extends Application {
 
         TabPane pestanas = new TabPane();
         pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+
+        Tab tabMisCitas = crearPestana("Mis Citas (CU01)", () -> cargarMisCitas(servicioCitasPaciente));
         Tab tabHistorial = crearPestana("Mi historial de pruebas (CU03)", () -> cargarHistorial(servicioHistorial));
-        pestanas.getTabs().add(tabHistorial);
-        cargarContenidoSiVacio(tabHistorial, () -> cargarHistorial(servicioHistorial));
+        pestanas.getTabs().addAll(tabMisCitas, tabHistorial);
+
+        if (abrirHistorial) {
+            pestanas.getSelectionModel().select(tabHistorial);
+            cargarContenidoSiVacio(tabHistorial, () -> cargarHistorial(servicioHistorial));
+        } else {
+            cargarContenidoSiVacio(tabMisCitas, () -> cargarMisCitas(servicioCitasPaciente));
+        }
 
         String donde = servicioHistorial instanceof ServicioHistorialSocket socket
                 ? " · servidor " + socket.host() + ":" + socket.puerto()
-                : " · MODO SIN SERVIDOR (datos de ejemplo)";
+                : " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
         mostrarVentanaPestanas(ventana, pestanas, "Radiodiagnóstico · Paciente" + donde);
     }
 
@@ -254,6 +278,12 @@ public class AplicacionCliente extends Application {
         GestorHistorialCliente gestor = new GestorHistorialCliente(servicio);
         String dni = FabricaServicioHistorial.dniPaciente(System::getProperty);
         return cargarFxml("PantallaHistorial.fxml", () -> new PantallaHistorial(gestor, dni));
+    }
+
+    private Parent cargarMisCitas(IServicioCitasPaciente servicio) {
+        GestorCitasPacienteCliente gestor = new GestorCitasPacienteCliente(servicio,
+                FabricaServicioCitasPaciente.dniPaciente(System::getProperty));
+        return cargarFxml("PantallaMisCitas.fxml", () -> new PantallaMisCitas(gestor));
     }
 
     private Parent cargarFxml(String recurso, Supplier<Object> fabricaControlador) {
@@ -401,5 +431,37 @@ public class AplicacionCliente extends Application {
         ventana.setMinHeight(480);
         ventana.setScene(escena);
         ventana.show();
+    }
+
+    /** Pantalla de CU01, provisional hasta que CU23 ofrezca el menú principal. */
+    private void abrirMisCitas(Stage ventana) throws IOException {
+        IServicioCitasPaciente servicio;
+        try {
+            servicio = FabricaServicioCitasPaciente.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        GestorCitasPacienteCliente gestor = new GestorCitasPacienteCliente(servicio,
+                FabricaServicioCitasPaciente.dniPaciente(System::getProperty));
+
+        FXMLLoader cargador = new FXMLLoader(getClass().getResource("PantallaMisCitas.fxml"));
+        cargador.setControllerFactory(tipo -> new PantallaMisCitas(gestor));
+        Parent raiz = cargador.load();
+
+        Scene escena = new Scene(raiz, 1020, 600);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        ventana.setTitle("Radiodiagnóstico · Mis Citas" + descripcionCitasPaciente(servicio));
+        ventana.setMinWidth(900);
+        ventana.setMinHeight(480);
+        ventana.setScene(escena);
+        ventana.show();
+    }
+
+    private static String descripcionCitasPaciente(IServicioCitasPaciente servicio) {
+        if (servicio instanceof ServicioCitasPacienteSocket socket) {
+            return " · servidor " + socket.host() + ":" + socket.puerto();
+        }
+        return " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
     }
 }
