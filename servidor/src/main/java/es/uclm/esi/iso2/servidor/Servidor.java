@@ -4,6 +4,9 @@ import es.uclm.esi.iso2.servidor.citas.CitaDAO;
 import es.uclm.esi.iso2.servidor.citas.CitaService;
 import es.uclm.esi.iso2.servidor.citas.ComprobacionPaciente;
 import es.uclm.esi.iso2.servidor.citas.ICitaService;
+import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteDAO;
+import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteServiceImpl;
+import es.uclm.esi.iso2.servidor.citaspaciente.ICitaPacienteService;
 import es.uclm.esi.iso2.servidor.historial.HistorialDAO;
 import es.uclm.esi.iso2.servidor.historial.HistorialService;
 import es.uclm.esi.iso2.servidor.informes.AlmacenImagenesEnDisco;
@@ -26,6 +29,7 @@ import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePrueba;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePruebaAdapter;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
+import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
 import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
@@ -56,14 +60,16 @@ public final class Servidor implements AutoCloseable {
     private final IPacienteService pacientes;
     private final ISolicitudService solicitudes;
     private final IConsultaPruebas consultaPruebas;
+    private final ICitaPacienteService citasPaciente;
     private final PlanificadorAvisos planificador;
 
     private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes,
-            IConsultaPruebas consultaPruebas, PlanificadorAvisos planificador) {
+            IConsultaPruebas consultaPruebas, ICitaPacienteService citasPaciente, PlanificadorAvisos planificador) {
         this.sockets = sockets;
         this.pacientes = pacientes;
         this.solicitudes = solicitudes;
         this.consultaPruebas = consultaPruebas;
+        this.citasPaciente = citasPaciente;
         this.planificador = planificador;
     }
 
@@ -123,10 +129,14 @@ public final class Servidor implements AutoCloseable {
         // CU03: el paciente consulta su historial con una consulta de solo lectura (DEC-100); se identifica
         // por DNI hasta que exista CU23 (DEC-099) y se comprueba con CU12 como en CU13 (DEC-064).
         OperacionesHistorial.registrar(manejador, new HistorialService(new HistorialDAO(conexiones), comprobacion));
+        // CU01: el paciente consulta y gestiona sus citas integrándose sobre la tabla cita de CU13.
+        ICitaPacienteService citasPaciente = new CitaPacienteServiceImpl(
+                new CitaPacienteDAO(conexiones), comprobadorPacientes, citas, Clock.systemDefaultZone());
+        OperacionesCitasPaciente.registrar(manejador, citasPaciente);
 
         // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
-                new PlanificadorAvisos(notificaciones));
+                citasPaciente, new PlanificadorAvisos(notificaciones));
     }
 
     public void arrancar() {
@@ -151,6 +161,11 @@ public final class Servidor implements AutoCloseable {
     /** Consulta de pruebas de solo lectura, para CU09 (DEC-075). */
     public IConsultaPruebas consultaPruebas() {
         return consultaPruebas;
+    }
+
+    /** Servicio de gestión de citas del paciente (CU01). */
+    public ICitaPacienteService citasPaciente() {
+        return citasPaciente;
     }
 
     @Override
