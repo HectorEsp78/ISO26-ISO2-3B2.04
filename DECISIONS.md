@@ -2525,7 +2525,8 @@ Las reglas de negocio de CU02 están en `NotificacionService` (módulo `servidor
 
 `NotificacionService` recibe en su constructor las interfaces de las que depende:
 
-- `ICitaService` (CU13, sin cambios): usa `buscarCitas(null, desde, hasta, PROGRAMADA)` y `listarTiposPrueba()`. No se añade ningún método a CU13.
+- `ICitaService` (CU13, sin cambios): usa `buscarCitas(null, desde, hasta, PROGRAMADA)` para las citas próximas y `obtenerCita(id)` para comprobar que un aviso pendiente sigue vigente. No se añade ningún método a CU13.
+- `ICatalogoPruebas` (CU06, sin cambios): `obtenerTipoPrueba(id)` da el nombre y la preparación del tipo de prueba. No se usa `ICitaService.listarTiposPrueba()` porque devuelve el tipo sin la preparación.
 - `ComprobacionPaciente` (CU12, sin cambios): comprueba que el paciente existe y está activo.
 - `ICanalNotificacion` (nueva, un método `enviar(Notificacion)`): es el Servicio de Notificaciones, actor secundario. `CanalNotificacionSimulado` solo escribe en el registro, igual que `NotificadorSimulado` (DEC-069), hasta que CU20 aporte un servicio real.
 - `NotificacionDAO` (nuevo, JDBC) y `Clock` (para fijar la hora en las pruebas, como `CitaService`).

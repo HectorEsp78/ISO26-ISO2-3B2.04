@@ -19,19 +19,19 @@ else paciente activo
   CP --> NS : estado ACTIVO
   NS -> PL : informeDisponible(idInforme)
   PL --> NS : asunto y mensaje sin datos clínicos (RN-08)
-  NS -> DAO : insertar(INFORME_DISPONIBLE, idInforme, PENDIENTE)
-  alt ya existe (UNIQUE tipo + origen, FA-02)
-    DAO --> NS : duplicado
-    NS --> IS : no crea otra, sin error
-  else nueva
+  NS -> DAO : obtenerOCrear(INFORME_DISPONIBLE, idInforme)
+  alt ya existe y ya no está pendiente (UNIQUE tipo + origen, FA-02)
+    DAO --> NS : la existente
+    NS --> IS : no crea ni envía otra, sin error
+  else nueva o pendiente con intentos
     DAO --> NS : notificación con id
     NS -> CN : enviar(notificación)
     alt el canal responde
       CN --> NS : ok
-      NS -> DAO : marcarEnviada(id, ahora)
+      NS -> DAO : registrarEnvio(id, ahora)
     else el canal falla (FA-03)
       CN --> NS : excepción
-      NS -> DAO : sumarIntento(id)
+      NS -> DAO : registrarIntentoFallido(id)
       note right of NS : queda PENDIENTE y se registra\nel fallo; no se propaga a CU09
     end
     NS --> IS : (sin valor)
