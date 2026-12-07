@@ -1,0 +1,83 @@
+@startuml CU02_Analisis_Secuencia
+title CU02 Enviar notificación · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Paciente" as P
+boundary "IU_Notificaciones" as IU
+boundary "Temporizador" as T
+participant "CU09 Gestionar informes" as C9
+control "GestorNotificaciones" as G
+entity "Paciente" as PA
+entity "Cita" as C
+entity "TipoPrueba" as TP
+entity "Notificacion" as N
+participant "Servicio de Notificaciones" as SN
+
+== Aviso de informe disponible (flujo 6.1) ==
+C9 -> G : avisarInformeDisponible(dniPaciente, idInforme)
+G -> PA : comprobar que existe y está activo
+PA --> G : paciente válido
+G -> N : ¿existe aviso del informe? (RN-03)
+N --> G : no
+G -> N : crear(INFORME_DISPONIBLE, idInforme)\nsin datos clínicos (RN-08)
+G -> SN : enviar(notificación)
+SN --> G : enviada
+G -> N : marcar ENVIADA y fecha de envío
+
+alt el paciente no existe o está de baja (FA-01)
+  G --> C9 : fallo registrado, sin afectar al informe
+else ya existe aviso del informe (FA-02)
+  G --> C9 : no crea otra
+else el servicio no responde (FA-03)
+  G -> N : dejar PENDIENTE (intentos + 1)
+  G --> C9 : fallo registrado, el informe sigue FINALIZADO
+end
+
+== Recordatorio y preparación (flujos 6.2 y 6.3) ==
+T -> G : revisarCitasProximas()
+G -> C : buscar citas PROGRAMADA próximas\n[24 h recordatorio / 48 h preparación]
+C --> G : citas
+loop por cada cita
+  G -> N : ¿existe aviso de ese tipo para la cita? (RN-03)
+  N --> G : no
+  G -> TP : obtener preparación del tipo de prueba
+  TP --> G : instrucciones
+  G -> N : crear(RECORDATORIO_CITA y, si hay\ninstrucciones, PREPARACION_PRUEBA)
+  G -> SN : enviar(notificación)
+  SN --> G : enviada
+  G -> N : marcar ENVIADA y fecha de envío
+end
+
+alt no hay citas que cumplan (FA-04)
+  G --> T : nada que enviar
+else la cita se canceló o realizó (FA-05)
+  G --> T : omite esa cita
+else el tipo de prueba no tiene preparación (FA-06)
+  G --> T : no crea aviso de preparación
+else el servicio no responde (FA-03)
+  G -> N : dejar PENDIENTE; se reintenta en la\nsiguiente revisión
+end
+
+== Consulta de notificaciones (flujo 6.4) ==
+P -> IU : selecciona «Mis notificaciones»
+IU -> G : listarNotificaciones(dniPaciente)
+G -> N : buscar las del paciente, de más reciente a más antigua
+N --> G : notificaciones
+G --> IU : lista
+IU --> P : muestra la lista, destacando las no leídas
+P -> IU : selecciona una notificación
+IU -> G : abrirNotificacion(dniPaciente, idNotificacion)
+G -> N : comprobar que es del paciente (RN-07)
+G -> N : marcar LEIDA y fecha de lectura
+G --> IU : contenido
+IU --> P : muestra la notificación
+
+alt el paciente no tiene notificaciones (FA-07)
+  G --> IU : lista vacía
+  IU --> P : informa de que no hay notificaciones
+else no existe o no es del paciente (FA-08)
+  G --> IU : error
+  IU --> P : muestra el motivo sin revelar datos
+end
+@enduml
