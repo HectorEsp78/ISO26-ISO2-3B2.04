@@ -1,17 +1,21 @@
 package es.uclm.esi.iso2.cliente.presentacion;
 
 import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioHistorial;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitasSocket;
+import es.uclm.esi.iso2.cliente.servicio.ServicioHistorial;
+import es.uclm.esi.iso2.cliente.servicio.ServicioHistorialSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioInformesSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPruebas;
@@ -40,21 +44,23 @@ public class AplicacionCliente extends Application {
 
     /**
      * Con {@code -Dradiodiagnostico.pantalla=menu} (por defecto) se abre la ventana con las
-     * pestañas correspondientes al rol indicado en {@link #PROPIEDAD_ROL} ({@code administrativo}
-     * o {@code medico}). También se puede abrir una pantalla concreta: {@code pacientes} (CU12),
-     * {@code citas} (CU13), {@code solicitudes} (CU06), {@code pruebas} (CU10) o {@code informes}
-     * (CU09).
+     * pestañas correspondientes al rol indicado en {@link #PROPIEDAD_ROL} ({@code administrativo},
+     * {@code medico} o {@code paciente}). También se puede abrir una pantalla concreta:
+     * {@code pacientes} (CU12), {@code citas} (CU13), {@code solicitudes} (CU06), {@code pruebas}
+     * (CU10), {@code informes} (CU09) o {@code historial} (CU03).
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
     public static final String ROL_ADMINISTRATIVO = "administrativo";
     public static final String ROL_MEDICO = "medico";
+    public static final String ROL_PACIENTE = "paciente";
     public static final String PANTALLA_MENU = "menu";
     public static final String PANTALLA_PACIENTES = "pacientes";
     public static final String PANTALLA_CITAS = "citas";
     public static final String PANTALLA_PRUEBAS = "pruebas";
     public static final String PANTALLA_SOLICITUDES = "solicitudes";
     public static final String PANTALLA_INFORMES = "informes";
+    public static final String PANTALLA_HISTORIAL = "historial";
 
     @Override
     public void start(Stage ventana) throws IOException {
@@ -79,6 +85,10 @@ public class AplicacionCliente extends Application {
             abrirInformes(ventana);
             return;
         }
+        if (PANTALLA_HISTORIAL.equals(pantalla)) {
+            abrirMenuPaciente(ventana);
+            return;
+        }
         abrirMenuPorRol(ventana);
     }
 
@@ -93,9 +103,13 @@ public class AplicacionCliente extends Application {
             abrirMenuMedico(ventana);
             return;
         }
+        if (ROL_PACIENTE.equals(rol)) {
+            abrirMenuPaciente(ventana);
+            return;
+        }
         new Alert(Alert.AlertType.ERROR,
                 "Rol no válido en -D" + PROPIEDAD_ROL + ": '" + rol
-                        + "'. Valores permitidos: administrativo, medico.")
+                        + "'. Valores permitidos: administrativo, medico, paciente.")
                 .showAndWait();
     }
 
@@ -144,6 +158,32 @@ public class AplicacionCliente extends Application {
                 ? " · servidor " + socket.host() + ":" + socket.puerto()
                 : " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
         mostrarVentanaPestanas(ventana, pestanas, "Radiodiagnóstico · Médico" + donde);
+    }
+
+    /**
+     * Ventana del paciente (provisional hasta CU23). De momento solo tiene CU03; CU01 añadirá aquí
+     * su pestaña de citas. El paciente se identifica con {@code -Dradiodiagnostico.paciente} o
+     * escribiendo su DNI/NIE en la pantalla (DEC-099).
+     */
+    private void abrirMenuPaciente(Stage ventana) {
+        ServicioHistorial servicioHistorial;
+        try {
+            servicioHistorial = FabricaServicioHistorial.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+
+        TabPane pestanas = new TabPane();
+        pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        Tab tabHistorial = crearPestana("Mi historial de pruebas (CU03)", () -> cargarHistorial(servicioHistorial));
+        pestanas.getTabs().add(tabHistorial);
+        cargarContenidoSiVacio(tabHistorial, () -> cargarHistorial(servicioHistorial));
+
+        String donde = servicioHistorial instanceof ServicioHistorialSocket socket
+                ? " · servidor " + socket.host() + ":" + socket.puerto()
+                : " · MODO SIN SERVIDOR (datos de ejemplo)";
+        mostrarVentanaPestanas(ventana, pestanas, "Radiodiagnóstico · Paciente" + donde);
     }
 
     private void mostrarVentanaPestanas(Stage ventana, TabPane pestanas, String titulo) {
@@ -208,6 +248,12 @@ public class AplicacionCliente extends Application {
         ServicioInformes servicio = FabricaServicioInformes.crear(System::getProperty);
         GestorInformesCliente gestor = new GestorInformesCliente(servicio);
         return cargarFxml("PantallaBusquedaInformes.fxml", () -> new PantallaBusquedaInformes(gestor));
+    }
+
+    private Parent cargarHistorial(ServicioHistorial servicio) {
+        GestorHistorialCliente gestor = new GestorHistorialCliente(servicio);
+        String dni = FabricaServicioHistorial.dniPaciente(System::getProperty);
+        return cargarFxml("PantallaHistorial.fxml", () -> new PantallaHistorial(gestor, dni));
     }
 
     private Parent cargarFxml(String recurso, Supplier<Object> fabricaControlador) {
