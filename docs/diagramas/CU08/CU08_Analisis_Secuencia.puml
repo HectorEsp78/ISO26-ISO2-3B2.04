@@ -1,0 +1,94 @@
+@startuml CU08_Analisis_Secuencia
+title CU08 Gestionar solicitudes de pruebas · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Médico" as M
+boundary "PantallaGestionSolicitudes" as P
+control "GestorGestionSolicitudes" as G
+entity "Solicitud\n(CU06)" as S
+entity "Cita\n(CU13)" as C
+
+== Consulta de solicitudes (flujo 6.1) ==
+M -> P : selecciona «Mis solicitudes»
+P -> G : buscarSolicitudes(idMedico, sin filtros)
+G -> S : buscar(idMedico, filtros)
+S --> G : solicitudes del médico\n(de la más antigua a la más reciente, RN-02)
+G --> P : solicitudes
+P --> M : mostrarSolicitudes(solicitudes)
+
+M -> P : introducirFiltros(dni, estado, desde, hasta) y pulsa «Buscar»
+P -> G : buscarSolicitudes(idMedico, filtros)
+G -> G : validarFiltros(filtros)
+alt «hasta» es anterior a «desde» (FA-03)
+  G --> P : error(campo «hasta»)
+  P --> M : marca el campo y no busca
+else filtros correctos
+  G -> S : buscar(idMedico, filtros)
+  S --> G : solicitudes que cumplen los filtros
+  G --> P : solicitudes
+  P --> M : mostrarSolicitudes(solicitudes)
+end
+
+alt no hay ninguna solicitud (FA-01, FA-02)
+  P --> M : lista vacía e informa de ello
+end
+
+== Consulta del detalle (flujo 6.2) ==
+M -> P : selecciona una solicitud
+P -> G : obtenerDetalle(idMedico, idSolicitud)
+G -> S : obtener(idSolicitud)
+S --> G : solicitud
+G -> G : comprobarPropietario(idMedico, solicitud)\n(RN-01)
+opt la solicitud está CITADA
+  G -> C : obtener(idCita)
+  C --> G : cita (fecha, hora y recurso)
+end
+G --> P : detalle (solicitud y cita)
+P --> M : mostrarDetalle(detalle)
+
+alt no existe o es de otro médico (FA-04)
+  G --> P : error(solicitud no encontrada)
+  P --> M : informa de que la solicitud no existe
+end
+
+== Cancelación de una solicitud (flujo 6.3) ==
+M -> P : selecciona una solicitud (flujo 6.2)\ny pulsa «Cancelar solicitud»
+P --> M : pedirConfirmacionCancelacion(tieneCita)\n(avisa de que también se cancela la cita)
+alt el médico no confirma (FA-05)
+  M -> P : no confirma
+  P --> M : no se realiza ningún cambio
+else el médico confirma
+  M -> P : confirma
+  P -> G : cancelarSolicitud(idMedico, idSolicitud)
+  G -> S : obtener(idSolicitud)
+  S --> G : solicitud
+  G -> G : comprobarPropietario(idMedico, solicitud)\n(RN-01, FA-04)
+  G -> S : esCancelable()
+  alt REALIZADA o CANCELADA (FA-06, RN-03)
+    S --> G : no
+    G --> P : error(solicitud no modificable)
+    P --> M : informa de que no se puede cancelar
+  else PENDIENTE_DE_CITAR o CITADA
+    S --> G : sí
+    opt la solicitud está CITADA (RN-04)
+      G -> C : cancelar(«Solicitud cancelada por el médico»)
+      alt la cita no se puede cancelar (FA-07)
+        C --> G : error(cita no modificable)
+        G --> P : error(cita no modificable)
+        P --> M : informa del error\n(la solicitud no se cancela)
+      else cita cancelada
+        C --> G : cita CANCELADA
+      end
+    end
+    G -> S : cancelar()\n(cancelación lógica, RN-05)
+    S --> G : solicitud CANCELADA
+    G --> P : solicitud cancelada
+    P --> M : muestra la solicitud CANCELADA
+  end
+end
+
+note over M, C
+  FA-08: si no hay conexión con el servidor, se informa del error y no se pierden los filtros introducidos.
+end note
+@enduml
