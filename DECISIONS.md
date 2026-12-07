@@ -2348,7 +2348,7 @@ Se adopta la guía `docs/guias/Guia_rapida_versionado.md`. Los números de versi
 - **Y** sube con cada caso de uso cerrado.
 - **Z** sube con cada hotfix.
 
-El producto y los módulos `padre`, `comun`, `servidor` y `cliente` llevan siempre el mismo número. La versión solo se cambia en un PR de cierre de CU (`build/cierre-CUxx`), en la release y en los hotfix; no se usa `-SNAPSHOT`. El número de un CU se asigna por orden de cierre, no por número de iteración.
+El producto y los módulos `padre`, `comun`, `servidor` y `cliente` llevan siempre el mismo número. La versión solo se cambia en un PR de cierre de CU (`build/cierre-CUxx`), en la release y en los hotfix. El número de un CU se asigna por orden de cierre, no por número de iteración.
 
 ### Alternativas consideradas
 
