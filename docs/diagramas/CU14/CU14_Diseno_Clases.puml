@@ -1,0 +1,233 @@
+@startuml CU14_Diseno_Clases
+title CU14 Administrar agendas · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+set separator none
+left to right direction
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  class Agenda <<DTO record>> {
+    +id : long
+    +idRecurso : int
+    +fecha : LocalDate
+    +apertura : LocalTime
+    +cierre : LocalTime
+    +estado : EstadoAgenda
+    +observaciones : String
+    +franjas : List<FranjaAgenda>
+    +cerrada() : boolean
+    +franjaQueContiene(inicio, fin) : Optional<FranjaAgenda>
+    +conFranjas(franjas) : Agenda
+  }
+  class FranjaAgenda <<DTO record>> {
+    +id : long
+    +inicio : LocalTime
+    +fin : LocalTime
+    +estado : EstadoFranja
+    +motivoBloqueo : String
+    +disponible() : boolean
+    +solapaCon(otra : FranjaAgenda) : boolean
+    +conEstado(estado, motivo) : FranjaAgenda
+  }
+  class DatosAgenda <<DTO record>> {
+    +idRecurso : Integer
+    +fecha : LocalDate
+    +apertura : LocalTime
+    +cierre : LocalTime
+    +observaciones : String
+  }
+  class DatosFranja <<DTO record>> {
+    +inicio : LocalTime
+    +fin : LocalTime
+    +estado : EstadoFranja
+    +motivoBloqueo : String
+  }
+  enum EstadoAgenda {
+    ABIERTA
+    CERRADA
+  }
+  enum EstadoFranja {
+    DISPONIBLE
+    BLOQUEADA
+  }
+  enum ResultadoAgenda {
+    SIN_AGENDA
+    DISPONIBLE
+    NO_DISPONIBLE
+  }
+  class ProtocoloAgendas <<utilidad>> {
+    +CREAR_AGENDA, BUSCAR_AGENDA, BUSCAR_AGENDAS,
+     CERRAR_AGENDA, ELIMINAR_AGENDA, ANADIR_FRANJA,
+     MODIFICAR_FRANJA, BLOQUEAR_FRANJA, DESBLOQUEAR_FRANJA,
+     CONSULTAR_DISPONIBILIDAD
+    +peticionCrear(d : DatosAgenda) : String
+    +peticionBuscar(idRecurso, fecha) : String
+    +respuestaOk(agenda : Agenda) : String
+    +respuestaAgendas(agendas) : String
+    +agendaDesdeCampos(campos, desde) : Agenda
+    +agendasDesdeCampos(campos) : List<Agenda>
+    +respuestaError(codigo, detalle) : String
+  }
+  class ProtocoloCitas <<CU13>> {
+    +LISTAR_RECURSOS
+  }
+  class Recurso <<CU13>> {
+    +id : int
+    +nombre : String
+  }
+  enum CodigoError <<CU14>> {
+    AGENDA_YA_EXISTE
+    AGENDA_NO_ENCONTRADA
+    AGENDA_CERRADA
+    FRANJA_SOLAPADA
+    FRANJA_NO_ENCONTRADA
+    FUERA_DE_AGENDA
+  }
+  Agenda *-- FranjaAgenda
+  Agenda --> EstadoAgenda
+  FranjaAgenda --> EstadoFranja
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  interface IAgendaService {
+    +crearAgenda(datos : DatosAgenda) : Agenda
+    +buscarAgenda(idRecurso, fecha) : Agenda
+    +buscarAgendas(idRecurso, desde, hasta) : List<Agenda>
+    +cerrarAgenda(id) : Agenda
+    +eliminarAgenda(id)
+    +anadirFranja(idAgenda, datos : DatosFranja) : Agenda
+    +modificarFranja(idAgenda, idFranja, datos : DatosFranja) : Agenda
+    +bloquearFranja(idAgenda, idFranja, motivo) : Agenda
+    +desbloquearFranja(idAgenda, idFranja) : Agenda
+    +consultarDisponibilidad(idRecurso, desde, hasta) : List<Agenda>
+    +comprobar(idRecurso, inicio, fin) : ResultadoAgenda
+  }
+  class AgendaService {
+    +MAX_OBSERVACIONES : int = 500
+    +MAX_MOTIVO : int = 255
+  }
+  class AgendaDAO {
+    +buscarPorRecursoYFecha(idRecurso, fecha) : Optional<Agenda>
+    +buscarPorId(id) : Optional<Agenda>
+    +buscar(idRecurso, desde, hasta) : List<Agenda>
+    +crear(agenda : Agenda) : Agenda
+    +cambiarEstado(id, estado) : boolean
+    +borrar(id) : boolean
+    +anadirFranja(idAgenda, franja : FranjaAgenda) : FranjaAgenda
+    +modificarFranja(idAgenda, franja : FranjaAgenda) : boolean
+    +buscarFranja(idAgenda, idFranja) : Optional<FranjaAgenda>
+    +haySolape(idAgenda, idFranjaExcluir, inicio, fin) : boolean
+    +existeRecurso(idRecurso) : boolean
+  }
+  class AgendaException {
+    +codigo() : CodigoError
+    +detalle() : String
+  }
+  class OperacionesAgendas <<red>> {
+    +registrar(m : ManejadorPeticiones, s : IAgendaService)
+  }
+  class ManejadorPeticiones <<CU12>> {
+    +registrar(nombre, operacion)
+    +atender(linea : String) : String
+  }
+  interface ICitaService <<CU13>> {
+    +asignarCita(datos : DatosCita) : Cita
+  }
+  class CitaService <<CU13>> {
+    -agendas : IAgendaService
+    +CitaService(dao, pacientes, reloj, solicitudes, agendas)
+    -comprobarHorario(cita : Cita)
+  }
+  class FabricaConexiones <<CU12>>
+}
+
+IAgendaService <|.. AgendaService
+AgendaService --> AgendaDAO
+AgendaService ..> AgendaException : lanza
+OperacionesAgendas --> IAgendaService
+OperacionesAgendas ..> ManejadorPeticiones : registra operaciones
+OperacionesAgendas ..> ProtocoloAgendas
+CitaService ..|> ICitaService
+CitaService --> IAgendaService : comprueba la agenda\n(DEC-117)
+AgendaDAO ..> FabricaConexiones
+AgendaDAO ..> Recurso : comprueba el recurso
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaAgendas <<presentación JavaFX>>
+  class PantallaDisponibilidad <<presentación JavaFX>>
+  class FormularioAgenda <<presentación JavaFX>>
+  class FormularioFranja <<presentación JavaFX>>
+  class GestorAgendasCliente <<lógica / control>> {
+    +cargarRecursos() : ResultadoAgendas<List<Recurso>>
+    +buscar(idRecurso, fecha) : ResultadoAgendas<Agenda>
+    +buscarRango(idRecurso, desde, hasta) : ResultadoAgendas<List<Agenda>>
+    +crear(e : EntradaAgenda) : ResultadoAgendas<Agenda>
+    +cerrar(id) : ResultadoAgendas<Agenda>
+    +eliminar(id) : ResultadoAgendas<Void>
+    +anadirFranja(idAgenda, e : EntradaFranja) : ResultadoAgendas<Agenda>
+    +modificarFranja(idAgenda, idFranja, e : EntradaFranja) : ResultadoAgendas<Agenda>
+    +bloquearFranja(idAgenda, idFranja, motivo) : ResultadoAgendas<Agenda>
+    +desbloquearFranja(idAgenda, idFranja) : ResultadoAgendas<Agenda>
+    +consultarDisponibilidad(idRecurso, desde, hasta) : ResultadoAgendas<List<Agenda>>
+    +puedeAdministrar(agenda : Agenda) : boolean
+  }
+  class EntradaAgenda <<DTO record>> {
+    +recurso : Recurso
+    +fecha : String
+    +apertura : String
+    +cierre : String
+    +observaciones : String
+  }
+  class EntradaFranja <<DTO record>> {
+    +inicio : String
+    +fin : String
+    +estado : EstadoFranja
+    +motivoBloqueo : String
+  }
+  class ResultadoAgendas<T> <<DTO record>> {
+    +exito : boolean
+    +valor : T
+    +mensaje : String
+    +camposConError : List<String>
+  }
+  class MensajesAgendas <<utilidad>>
+  class FormatosAgendas <<utilidad>>
+  interface ServicioAgendas {
+    +listarRecursos() : List<Recurso>
+    +buscar(idRecurso, fecha) : Agenda
+    +buscarRango(idRecurso, desde, hasta) : List<Agenda>
+    +crear(datos : DatosAgenda) : Agenda
+    +cerrar(id) : Agenda
+    +eliminar(id)
+    +anadirFranja(idAgenda, datos : DatosFranja) : Agenda
+    +modificarFranja(idAgenda, idFranja, datos : DatosFranja) : Agenda
+    +bloquearFranja(idAgenda, idFranja, motivo) : Agenda
+    +desbloquearFranja(idAgenda, idFranja) : Agenda
+    +consultarDisponibilidad(idRecurso, desde, hasta) : List<Agenda>
+  }
+  class ServicioAgendasSocket
+  class ServicioAgendasEnMemoria
+  class FabricaServicioAgendas {
+    +crear(propiedades) : ServicioAgendas
+  }
+  class ExcepcionServicioAgendas
+}
+
+PantallaAgendas --> GestorAgendasCliente
+PantallaAgendas ..> FormularioAgenda : abre
+PantallaAgendas ..> FormularioFranja : abre
+PantallaDisponibilidad --> GestorAgendasCliente
+GestorAgendasCliente --> ServicioAgendas
+GestorAgendasCliente ..> EntradaAgenda
+GestorAgendasCliente ..> EntradaFranja
+GestorAgendasCliente ..> ResultadoAgendas
+GestorAgendasCliente ..> MensajesAgendas
+GestorAgendasCliente ..> FormatosAgendas
+ServicioAgendas <|.. ServicioAgendasSocket
+ServicioAgendas <|.. ServicioAgendasEnMemoria
+FabricaServicioAgendas ..> ServicioAgendas : crea
+ServicioAgendas ..> ExcepcionServicioAgendas : lanza
+ServicioAgendasSocket ..> ProtocoloAgendas
+ServicioAgendasSocket ..> ProtocoloCitas : reutiliza LISTAR_RECURSOS
+@enduml

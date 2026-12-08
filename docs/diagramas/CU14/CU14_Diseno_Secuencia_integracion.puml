@@ -1,0 +1,47 @@
+@startuml CU14_Diseno_Secuencia_integracion
+title CU14 Administrar agendas · Diseño · Secuencia de «Integración con CU13» (DEC-117)
+skinparam shadowing false
+hide footbox
+
+actor "Personal administrativo" as PA
+participant ":CitaService\n(CU13)" as CS
+participant ":IAgendaService\n(AgendaService)" as IA
+participant ":AgendaDAO" as DAO
+database "MySQL" as BD
+
+PA -> CS : asignarCita(datos : DatosCita)
+CS -> CS : comprobarCita(): duración, paciente (RN-01)\ny fecha futura (RN-02)
+CS -> IA : comprobar(idRecurso, inicio, fin)
+IA -> DAO : buscarPorRecursoYFecha(idRecurso, inicio.toLocalDate())
+DAO -> BD : SELECT agenda + franja_agenda
+alt no hay agenda para el recurso y la fecha
+  DAO --> IA : Optional.empty()
+  IA --> CS : SIN_AGENDA
+  CS -> CS : dentroDeHorario(cita) (DEC-044)
+  alt fuera del horario provisional
+    CS --> PA : CitaException(FUERA_DE_HORARIO, inicio)
+  else dentro del horario provisional
+    CS -> DAO : guardarSinSolapes(cita)
+    DAO -> BD : BEGIN; SELECT ... FOR UPDATE;\nINSERT cita; COMMIT
+    CS --> PA : cita PROGRAMADA
+  end
+else hay agenda
+  IA -> IA : si la agenda está CERRADA, NO_DISPONIBLE;\nsi no, buscar una franja DISPONIBLE\nque contenga [inicio, fin)
+  alt la cita cabe en una única franja DISPONIBLE
+    IA --> CS : DISPONIBLE
+    CS -> DAO : guardarSinSolapes(cita)
+    DAO -> BD : BEGIN; SELECT ... FOR UPDATE;\nINSERT cita; COMMIT
+    CS --> PA : cita PROGRAMADA
+  else no cabe o la agenda está CERRADA
+    IA --> CS : NO_DISPONIBLE
+    CS --> PA : CitaException(FUERA_DE_AGENDA, inicio)
+  end
+end
+
+note over CS, IA
+  La agenda tiene prioridad sobre DEC-044 cuando
+  existe para ese recurso y fecha. La cita debe caber
+  en una sola franja DISPONIBLE; no se modifican
+  Cita, DatosCita, ProtocoloCitas ni la tabla cita.
+end note
+@enduml
