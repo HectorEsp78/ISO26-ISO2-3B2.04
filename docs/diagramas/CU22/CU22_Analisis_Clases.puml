@@ -1,0 +1,54 @@
+@startuml CU22_Analisis_Clases
+title CU22 Guardar estado de operaciones en curso · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+actor "Personal Administrativo" as PA
+
+class IU_OperacionesGuardadas <<boundary>> {
+  mostrarOperacionesEnCurso()
+  mostrarFormulario(tipo, datos)
+  mostrarResultado(mensaje)
+  mostrarError(mensaje, dato)
+}
+
+class GestorOperaciones <<control>> {
+  guardar(idOperacion, tipo, datos)
+  listar(tipo)
+  recuperar(idOperacion)
+  confirmar(idOperacion)
+  descartar(idOperacion)
+}
+
+class OperacionEnCurso <<entity>> {
+  id
+  usuario
+  tipo : ALTA_PACIENTE | PROGRAMAR_CITA | REPROGRAMAR_CITAS
+  datos
+  estado : EN_CURSO | CONFIRMADA | DESCARTADA
+  resultado
+  creada
+  actualizada
+  caduca
+}
+
+class Paciente <<entity>> {
+  dni
+  nombre
+}
+
+class Cita <<entity>> {
+  id
+  inicio
+  estado : PROGRAMADA | REALIZADA | CANCELADA
+}
+
+PA -- IU_OperacionesGuardadas
+IU_OperacionesGuardadas --> GestorOperaciones
+GestorOperaciones --> OperacionEnCurso
+GestorOperaciones --> Paciente : al confirmar un alta\n(CU12)
+GestorOperaciones --> Cita : al confirmar una cita\no un lote (CU13)
+@enduml

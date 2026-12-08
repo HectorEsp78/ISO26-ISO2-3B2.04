@@ -16,6 +16,11 @@ import es.uclm.esi.iso2.servidor.informes.InformeService;
 import es.uclm.esi.iso2.servidor.notificaciones.CanalNotificacionSimulado;
 import es.uclm.esi.iso2.servidor.notificaciones.NotificacionDAO;
 import es.uclm.esi.iso2.servidor.notificaciones.NotificacionService;
+import es.uclm.esi.iso2.servidor.operaciones.EjecutorAltaPaciente;
+import es.uclm.esi.iso2.servidor.operaciones.EjecutorProgramarCita;
+import es.uclm.esi.iso2.servidor.operaciones.EjecutorReprogramarCitas;
+import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoDAO;
+import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoService;
 import es.uclm.esi.iso2.servidor.notificaciones.PlanificadorAvisos;
 import es.uclm.esi.iso2.servidor.pacientes.CancelacionCitas;
 import es.uclm.esi.iso2.servidor.pacientes.IPacienteService;
@@ -30,6 +35,7 @@ import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePruebaAdapter;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
+import es.uclm.esi.iso2.servidor.red.OperacionesEnCurso;
 import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
@@ -49,6 +55,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.List;
 
 /**
  * Monta las piezas del servidor: conexiones, servicios y operaciones del protocolo (DEC-091).
@@ -133,6 +140,11 @@ public final class Servidor implements AutoCloseable {
         ICitaPacienteService citasPaciente = new CitaPacienteServiceImpl(
                 new CitaPacienteDAO(conexiones), comprobadorPacientes, citas, Clock.systemDefaultZone());
         OperacionesCitasPaciente.registrar(manejador, citasPaciente);
+        // CU22 guarda lo que el usuario lleva escrito de un alta o una cita y lo confirma con CU12 y CU13 mediante sus
+        // interfaces, sin cambiarlas (DEC-112). El usuario se identifica como en DEC-099 hasta que exista CU23.
+        OperacionesEnCurso.registrar(manejador, new OperacionEnCursoService(new OperacionEnCursoDAO(conexiones),
+                List.of(new EjecutorAltaPaciente(pacientes), new EjecutorProgramarCita(citas),
+                        new EjecutorReprogramarCitas(citas)), Clock.systemDefaultZone()));
 
         // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,

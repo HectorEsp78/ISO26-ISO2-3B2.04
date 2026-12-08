@@ -2725,6 +2725,250 @@ Mantiene coherentes la solicitud y su cita, y se limita a lo que el enunciado at
 
 ---
 
+## DEC-110: Qué es una operación en curso, su ciclo de vida y su caducidad
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+CU22 «Guardar estado de operaciones en curso» (RF22) guarda lo que el personal administrativo lleva escrito de una operación compleja para que pueda continuarla después, aunque cierre la aplicación o se pierda la conexión.
+
+- Una **operación en curso** es el conjunto de datos de una operación que todavía no se ha ejecutado. Guardarla **no ejecuta nada**: no da de alta al paciente ni crea citas. Eso ocurre solo al confirmarla (DEC-113).
+- Estados (`EstadoOperacion`):
+
+| Estado | Significado | Transiciones |
+|---|---|---|
+| `EN_CURSO` | Guardada y pendiente de confirmar. Es el único estado en el que se puede cambiar, confirmar o descartar. | → `CONFIRMADA`, → `DESCARTADA` |
+| `CONFIRMADA` | Se ejecutó la operación real. Guarda un texto con lo que se hizo (por ejemplo «Cita 15 programada»). | final |
+| `DESCARTADA` | El usuario la descartó. | final |
+
+- Cada vez que se guarda una operación `EN_CURSO` se renueva su fecha de caducidad: **24 horas** después de ese momento. Una operación `EN_CURSO` con la fecha de caducidad ya pasada no se puede recuperar, cambiar, confirmar ni descartar (`OPERACION_CADUCADA`) y deja de aparecer en la lista. El plazo es una constante del servicio (`OperacionEnCursoService.CADUCIDAD`).
+- No se borra nada: las operaciones caducadas, confirmadas y descartadas se quedan en la tabla como registro. Una operación `CONFIRMADA` o `DESCARTADA` se puede seguir recuperando por su identificador para ver su resultado, pero no aparece en la lista.
+
+### Alternativas consideradas
+
+Guardar automáticamente cada cambio del formulario. Se descarta porque obliga a hacer una petición por cada tecla y a decidir qué hacer con cada versión intermedia; el usuario guarda cuando quiere.
+
+Borrar la operación al confirmarla o al caducar. Se descarta porque se pierde el rastro de lo que se hizo y no aporta nada: la lista ya oculta lo que no está en curso.
+
+Una caducidad más larga o sin caducidad. Se descarta porque una operación abandonada durante días probablemente ya no es válida (el paciente o la cita pueden haber cambiado) y se acumularía sin límite. 24 horas cubre un turno y el siguiente.
+
+### Justificación
+
+Cubre lo que pide RF22 con lo mínimo: guardar, recuperar y retirar. Un ciclo de vida con tres estados evita confirmar dos veces la misma operación.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-111: Identificación provisional del usuario y aislamiento entre usuarios
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+Mientras no exista CU23 (inicio de sesión), cada petición de CU22 lleva `idUsuario` como primer campo: un texto obligatorio de hasta 20 caracteres que identifica a quien guarda la operación. Es el mismo criterio provisional que el médico de CU06 y CU10 (DEC-072) y el paciente de CU03 y CU02 (DEC-099 y DEC-107).
+
+- El cliente lo toma de la propiedad `radiodiagnostico.usuario`, con valor por defecto `recepcion1`, el de los datos de ejemplo. Lo sustituirá CU23.
+- Un usuario solo ve y toca **sus** operaciones. Una operación de otro usuario se trata como inexistente (`OPERACION_NO_ENCONTRADA`), igual que los informes de CU09 y las notificaciones de CU02: así no se revela que existe.
+- El servidor no comprueba que el usuario exista, porque todavía no hay tabla de usuarios.
+
+### Alternativas consideradas
+
+Que cualquier usuario pueda ver las operaciones de todos para pasárselas entre turnos. Se descarta porque el enunciado habla de continuar una operación propia; compartir operaciones sería otro requisito.
+
+Usar el rol en lugar de la persona. Se descarta porque dos personas con el mismo rol se pisarían las operaciones.
+
+### Justificación
+
+Permite probar el aislamiento entre usuarios ahora y sustituir solo la fuente del identificador cuando llegue CU23.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-112: Tipos de operación que se pueden guardar y cómo se confirman
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+**[Supuesto: el enunciado no enumera las operaciones; se proponen estas tres porque son las operaciones complejas y de varios pasos del personal administrativo ya construidas, y hay que confirmarlas con el equipo.]**
+
+`TipoOperacion` define los tipos y los datos de cada uno. Los datos se guardan como texto, tal como los escribe el usuario.
+
+| Tipo | Caso de uso real | Datos que se guardan |
+|---|---|---|
+| `ALTA_PACIENTE` | CU12, alta de paciente | los nueve datos del paciente (`dni`, `tarjetaSanitaria`, `nombre`, `apellidos`, `fechaNacimiento`, `sexo`, `telefono`, `correo`, `direccion`) |
+| `PROGRAMAR_CITA` | CU13, asignar cita | `dni`, `idTipoPrueba`, `idRecurso`, `inicio` y `duracion` |
+| `REPROGRAMAR_CITAS` | CU13, reprogramar varias citas | `citas`: una cita por línea, `idCita,idRecurso,inicio,duración` (lo que se deja vacío no cambia) |
+
+- Al confirmar, la ejecuta un **`EjecutorOperacion`** (uno por tipo): `EjecutorAltaPaciente` llama a `IPacienteService.alta`, `EjecutorProgramarCita` a `ICitaService.asignarCita` y `EjecutorReprogramarCitas` a `ICitaService.reprogramarCita`. Los ejecutores **solo usan esas interfaces**: no se cambia código de CU12 ni de CU13 (DEC-052 y DEC-063), y las reglas de negocio (solapes, horario, DNI duplicado…) las siguen aplicando ellos.
+- Los errores de la operación real (`PacienteException`, `CitaException`) se convierten en `OperacionEnCursoException` con **el mismo código y el mismo detalle**, de modo que el cliente los explica con los mensajes de siempre.
+- Para admitir un tipo nuevo basta con añadir su constante a `TipoOperacion`, escribir su ejecutor y registrarlo en `Servidor.crear`; la tabla y el protocolo no cambian (DEC-115 y DEC-114) y la pantalla construye el formulario a partir de `TipoOperacion.campos()`.
+
+### Alternativas consideradas
+
+Guardar solo formularios genéricos sin ejecutor, dejando que el cliente llame a CU12 o CU13 al confirmar. Se descarta porque el cliente tendría que repetir la lógica de cada operación y no se podría hacer «todo o nada» en el servidor.
+
+Que CU12 y CU13 expongan operaciones de «borrador». Se descarta porque obligaría a modificar casos de uso ajenos (DEC-052).
+
+Incluir otras operaciones (por ejemplo la cancelación de citas o la modificación de un paciente). Se descarta por ahora porque no son operaciones de varios pasos en las que se pierda trabajo; se pueden añadir después con un ejecutor.
+
+### Justificación
+
+Es lo más pequeño que da valor real: las dos operaciones largas de recepción (dar de alta y citar) y la única de lote que existe. Añadir un tipo no obliga a tocar la tabla, el protocolo ni la pantalla.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-113: Qué se valida al guardar y qué al confirmar
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+- **Al guardar** solo se comprueba la **forma**, con `ValidadorOperacionEnCurso` (en `comun`, lo usan igual el cliente y el servidor, DEC-055): usuario obligatorio y de hasta 20 caracteres; tipo válido; datos que pertenecen al tipo; cada dato de hasta 2000 caracteres; como máximo 20 datos y 4000 caracteres en total; y al menos un dato con contenido. Los espacios al principio y al final se quitan y los datos vacíos no se guardan. **No** se comprueba el contenido: un DNI mal escrito o una fecha pasada se guardan, porque una operación en curso es por definición incompleta.
+- **Al confirmar**, se ejecuta la operación real con los datos guardados y es ella la que valida y aplica sus reglas.
+  - Si **falla**, se devuelve su error (mismo código y detalle), **no cambia nada** y la operación sigue `EN_CURSO` con sus datos para corregirlos.
+  - Si va **bien**, la operación pasa a `CONFIRMADA` con el texto de lo que se hizo (hasta 255 caracteres).
+  - Si el cambio de estado no se puede guardar porque otra petición se adelantó, se responde `OPERACION_NO_EN_CURSO`.
+- **Lote de citas todo o nada.** CU13 reprograma de una en una. `EjecutorReprogramarCitas` lee primero todas las líneas (si una está mal escrita no toca ninguna cita), guarda el estado anterior de cada cita antes de cambiarla y, si una falla, **devuelve las ya cambiadas a su recurso, inicio y duración anteriores**, de la última a la primera. El error lleva la línea que falló en el detalle: `citas:2`.
+- El cliente, al pulsar «Confirmar», guarda lo que hay en pantalla y lo confirma en el mismo paso, de modo que lo confirmado es siempre lo que el usuario ve.
+
+### Alternativas consideradas
+
+Validar el contenido al guardar. Se descarta porque impide guardar justo lo que RF22 quiere conservar: lo que todavía está a medias.
+
+Hacer el lote en una sola transacción de base de datos. Se descarta porque obligaría a que CU13 aceptara una conexión de fuera o a duplicar su lógica (DEC-052). La compensación usa solo `ICitaService`. Queda como limitación anotada: si otra persona cambia una de esas citas justo mientras se deshace, esa cita puede no recuperar su estado anterior; es un riesgo bajo con un único personal administrativo por turno.
+
+### Justificación
+
+Separa lo que es de CU22 (guardar con seguridad) de lo que es de CU12 y CU13 (las reglas). Confirmar nunca deja a medias un lote ni pierde lo escrito.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-114: Operaciones del protocolo y errores de CU22
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+Se añaden cinco operaciones a los sockets (DEC-039), con el mismo formato y escape que `Protocolo` (DEC-057). Las define `ProtocoloOperaciones` (`comun`) y las atiende `OperacionesEnCurso` (`servidor`). Las fechas son `aaaa-mm-ddThh:mm:ss`.
+
+`<operación>` son 9 campos fijos más los datos: `id;idUsuario;tipo;estado;resultado;creada;actualizada;caduca;n;campo;valor…` (`n` es el número de pares `campo;valor`). `<resumen>` son 6 campos: `id;tipo;estado;descripcion;actualizada;caduca`.
+
+| Petición | Respuesta correcta | Errores |
+|---|---|---|
+| `GUARDAR_OPERACION;idUsuario;id;tipo;n;campo;valor…` | `OK;<operación>`. Con `id` vacío crea una; con `id` actualiza esa. | `CAMPO_OBLIGATORIO` o `CAMPO_NO_VALIDO` (con `idUsuario`, `tipo`, `id`, `datos` o el nombre del dato), `OPERACION_NO_ENCONTRADA`, `OPERACION_CADUCADA`, `OPERACION_NO_EN_CURSO` |
+| `RECUPERAR_OPERACION;idUsuario;id` | `OK;<operación>` | `CAMPO_OBLIGATORIO`, `CAMPO_NO_VALIDO`, `OPERACION_NO_ENCONTRADA`, `OPERACION_CADUCADA` |
+| `LISTAR_OPERACIONES;idUsuario;tipo` | `OK;n;<resumen>…`, de la más reciente a la más antigua; `tipo` vacío = todos. Sin ninguna: `OK;0`. | `CAMPO_OBLIGATORIO;idUsuario`, `CAMPO_NO_VALIDO;tipo` |
+| `CONFIRMAR_OPERACION;idUsuario;id` | `OK;<operación>` ya `CONFIRMADA` | los de recuperar, `OPERACION_NO_EN_CURSO` y los de la operación real (por ejemplo `DNI_DUPLICADO;dni`, `SOLAPE_RECURSO;citas:2`) |
+| `DESCARTAR_OPERACION;idUsuario;id` | `OK;<operación>` ya `DESCARTADA` | los de confirmar, sin los de la operación real |
+
+- Se añaden **tres** códigos a `CodigoError` en un bloque `// --- CU22 ---`: `OPERACION_NO_ENCONTRADA` (no existe o es de otro usuario), `OPERACION_CADUCADA` y `OPERACION_NO_EN_CURSO`. El resto reutiliza los existentes.
+- El detalle de un error de un lote es `citas:línea` (línea desde 1).
+- Un número de argumentos incorrecto, un número de datos que no cuadra o un dato repetido lo responde `ManejadorPeticiones` con `PETICION_NO_VALIDA`.
+
+### Alternativas consideradas
+
+Una operación de sockets por tipo (`GUARDAR_ALTA`, `GUARDAR_CITA`…). Se descarta porque cada tipo nuevo cambiaría el protocolo; así los datos son pares `campo;valor` y el protocolo no cambia.
+
+### Justificación
+
+Protocolo pequeño, que no cambia al añadir tipos, con el mismo formato que el resto y con errores que el cliente ya sabe explicar.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-115: Modelo de la operación en curso y tabla `operacion_en_curso`
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+`OperacionEnCurso` (`comun`) es un `record` inmutable con `id`, `idUsuario`, `tipo`, `datos` (mapa ordenado nombre → valor, solo los no vacíos), `estado`, `resultado`, `creada`, `actualizada` y `caduca`. `ResumenOperacion` (`id`, `tipo`, `estado`, `descripcion`, `actualizada`, `caduca`) es lo que se muestra en la lista; la descripción la compone `TipoOperacion.resumir` con lo que ya hay escrito (por ejemplo «12345678Z Ana López»).
+
+**Tabla `operacion_en_curso`** (se añade a `01_esquema.sql`, DEC-031):
+
+| Columna | Tipo | Observaciones |
+|---|---|---|
+| `id` | `BIGINT AUTO_INCREMENT` | Clave primaria. |
+| `id_usuario` | `VARCHAR(20)` | Sin clave ajena (aún no hay usuarios, DEC-111). Índice con `estado` y `actualizada`. |
+| `tipo` | `VARCHAR(30)` | `CHECK` con los tipos. |
+| `datos` | `TEXT` | Los datos con el formato del protocolo (`n;campo;valor…`), con su escape. Así un tipo nuevo no cambia la tabla. |
+| `estado` | `VARCHAR(10)` | `CHECK`: `EN_CURSO`, `CONFIRMADA`, `DESCARTADA`. |
+| `resultado` | `VARCHAR(255)` | Vacío mientras está `EN_CURSO`. |
+| `creada`, `actualizada`, `caduca` | `DATETIME` | |
+
+- Las actualizaciones se hacen con `UPDATE … WHERE id = ? AND estado = 'EN_CURSO'`, de modo que dos peticiones simultáneas no se pisan: la que llega tarde recibe `OPERACION_NO_EN_CURSO`.
+
+### Alternativas consideradas
+
+Una columna por cada dato posible. Se descarta porque cada tipo nuevo exigiría cambiar la tabla y habría muchas columnas vacías.
+
+Guardar los datos como JSON. Se descarta porque el proyecto no usa ninguna biblioteca de JSON y el formato del protocolo (DEC-057) ya está probado y escapa lo necesario.
+
+### Justificación
+
+Una tabla simple y estable, con lo que hace falta para listar y caducar sin leer los datos.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-116: Estructura del servidor y del cliente de CU22
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+**Servidor** (paquete `operaciones`): `IOperacionEnCursoService` y `OperacionEnCursoService` (con un reloj inyectable para probar la caducidad), `IOperacionEnCursoDAO` y `OperacionEnCursoDAO` (JDBC, cada operación abre y cierra su conexión, DEC-091), `OperacionEnCursoException(codigo, detalle)`, `EjecutorOperacion` y sus tres implementaciones (DEC-112), y `red/OperacionesEnCurso`. `Servidor.crear` los conecta con los servicios de CU12 y CU13 que ya tiene.
+
+**Cliente**, con la misma estructura en capas que CU02 y CU12 (DEC-059 y DEC-107):
+
+| Capa | Clases |
+|---|---|
+| Presentación | `PantallaOperaciones` (+ FXML) y `TareaOperaciones`. Sin lógica. El formulario se construye con `TipoOperacion.campos()`; un error de confirmar deja lo escrito en pantalla. |
+| Lógica | `GestorOperacionesCliente`, `ResultadoOperaciones<T>`, `MensajesOperaciones` y `FormatosOperaciones`. |
+| Servicio de red | `ServicioOperaciones`, `ServicioOperacionesSocket`, `ServicioOperacionesEnMemoria`, `FabricaServicioOperaciones` y `ExcepcionServicioOperaciones`. |
+
+- `AplicacionCliente` añade la pestaña «Operaciones guardadas (CU22)» al menú del rol `administrativo`, junto a «Pacientes (CU12)» y «Citas médicas (CU13)». No cambia nada más.
+- `GestorOperacionesCliente` comprueba la forma de los datos con el mismo `ValidadorOperacionEnCurso` antes de llamar al servidor, y solo él se prueba con JUnit (DEC-060).
+- El servidor y el cliente se prueban con JUnit; el DAO, con H2 en modo MySQL (DEC-093).
+
+### Alternativas consideradas
+
+Reutilizar `ResultadoNotificaciones<T>` o `TareaNotificaciones` de CU02. Se descarta por el mismo motivo que en DEC-107: acoplaría dos casos de uso. Sigue anotado que los `Resultado*` se podrían unificar en una refactorización posterior.
+
+Guardar la operación desde las pantallas de CU12 y CU13 (un botón «Guardar para después» en cada formulario). Se descarta porque obligaría a modificar pantallas de otros casos de uso (DEC-052); queda anotado como posible integración futura.
+
+### Justificación
+
+Mantiene la coherencia con los demás casos de uso y no toca código ajeno: CU22 vive en su propio paquete y en su propia pestaña.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## DEC-117: La agenda de CU14 es la agenda de realización de un recurso
 
 **Fecha:** 08/12/2026
@@ -2795,3 +3039,5 @@ Respeta el orden secuencial de las iteraciones (DEC-095) y reutiliza el modelo d
 | 07/12/2026 | Incorporada la decisión DEC-098 con la guía de versionado (X por release, Y por caso de uso cerrado, Z por hotfix; una sola versión para todo el proyecto), pendiente de aprobación. |
 | 07/12/2026 | Incorporadas las decisiones DEC-103 a DEC-107 derivadas del diseño de CU02 (modelo de la notificación, interfaces, generación de avisos y reintentos, protocolo y tabla, y cliente), pendientes de aprobación. |
 | 07/12/2026 | Incorporadas las decisiones DEC-108 y DEC-109 derivadas de la especificación de CU08 (agendas aplazadas a CU14 y cancelación de la solicitud y de su cita). Aprobadas todas las decisiones que estaban pendientes de aprobación o propuestas; en la DEC-083, `marcarCancelada` la usa también CU08. |
+| 08/12/2026 | Incorporadas las decisiones DEC-110 a DEC-116 derivadas del diseño de CU22 (ciclo de vida y caducidad, usuario provisional, tipos de operación y ejecutores, validación al guardar y al confirmar, protocolo y errores, modelo y tabla, y estructura del servidor y del cliente), pendientes de aprobación. |
+| 08/12/2026 | Incorporada la decisión DEC-117 (agenda de CU14 por recurso, integración blanda con CU13 y códigos de error propios de agendas), aprobada. |
