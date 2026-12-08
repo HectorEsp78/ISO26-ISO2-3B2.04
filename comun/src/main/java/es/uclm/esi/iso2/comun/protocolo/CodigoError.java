@@ -97,4 +97,12 @@ public enum CodigoError {
     // --- CU02 ---
     /** No existe la notificación, o no es del paciente que la consulta (FA-08, RN-07). */
     NOTIFICACION_NO_ENCONTRADA,
+
+    // --- CU22 ---
+    /** No existe la operación en curso, o no es del usuario que la pide (RN-02, DEC-111). */
+    OPERACION_NO_ENCONTRADA,
+    /** La operación en curso lleva más de 24 horas sin actividad y ya no se puede usar (RN-04, DEC-110). */
+    OPERACION_CADUCADA,
+    /** La operación ya se confirmó o se descartó, y no se puede cambiar, confirmar ni descartar (RN-05). */
+    OPERACION_NO_EN_CURSO,
 }
