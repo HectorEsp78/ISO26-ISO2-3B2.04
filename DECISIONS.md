@@ -2725,7 +2725,7 @@ Mantiene coherentes la solicitud y su cita, y se limita a lo que el enunciado at
 
 ---
 
-## DEC-110: La agenda de CU14 es la agenda de realización de un recurso
+## DEC-117: La agenda de CU14 es la agenda de realización de un recurso
 
 **Fecha:** 08/12/2026
 
