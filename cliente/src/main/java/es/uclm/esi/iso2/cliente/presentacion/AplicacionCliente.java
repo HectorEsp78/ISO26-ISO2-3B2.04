@@ -5,6 +5,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorNotificacionesCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorOperacionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
@@ -13,6 +14,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitasPaciente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioHistorial;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioNotificaciones;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOperaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
@@ -146,7 +148,9 @@ public class AplicacionCliente extends Application {
         Tab tabPacientes = crearPestana("Pacientes (CU12)", () -> cargarPacientes(servicioPacientes));
         Tab tabCitas = crearPestana("Citas médicas (CU13)", this::cargarCitas);
 
-        pestanas.getTabs().addAll(tabPacientes, tabCitas);
+        Tab tabOperaciones = crearPestana("Operaciones guardadas (CU22)", this::cargarOperaciones);
+
+        pestanas.getTabs().addAll(tabPacientes, tabCitas, tabOperaciones);
         cargarContenidoSiVacio(tabPacientes, () -> cargarPacientes(servicioPacientes));
 
         mostrarVentanaPestanas(ventana, pestanas,
@@ -273,6 +277,13 @@ public class AplicacionCliente extends Application {
         ServicioCitas servicio = FabricaServicioCitas.crear(System::getProperty);
         GestorCitasCliente gestor = new GestorCitasCliente(servicio);
         return cargarFxml("PantallaBusquedaCitas.fxml", () -> new PantallaBusquedaCitas(gestor));
+    }
+
+    private Parent cargarOperaciones() {
+        GestorOperacionesCliente gestor = new GestorOperacionesCliente(
+                FabricaServicioOperaciones.crear(System::getProperty),
+                FabricaServicioOperaciones.usuario(System::getProperty));
+        return cargarFxml("PantallaOperaciones.fxml", () -> new PantallaOperaciones(gestor));
     }
 
     private Parent cargarSolicitudes(ServicioSolicitudes servicio) {
