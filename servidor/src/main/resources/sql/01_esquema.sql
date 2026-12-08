@@ -255,3 +255,37 @@ CREATE TABLE IF NOT EXISTS operacion_en_curso (
     CONSTRAINT ck_operacion_estado CHECK (estado IN ('EN_CURSO', 'CONFIRMADA', 'DESCARTADA')),
     INDEX idx_operacion_usuario (id_usuario, estado, actualizada)
 );
+
+-- ---------------------------------------------------------------------
+-- CU14 Administrar agendas (DEC-121)
+-- La agenda es diaria y de un único recurso de CU13. No lleva clave ajena a cita: la
+-- integración es blanda (DEC-117) y, si no hay agenda, se aplica DEC-044.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS agenda (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    id_recurso    INT          NOT NULL,
+    fecha         DATE         NOT NULL,
+    apertura      TIME         NOT NULL,
+    cierre        TIME         NOT NULL,
+    estado        VARCHAR(10)  NOT NULL DEFAULT 'ABIERTA',
+    observaciones VARCHAR(500) NULL,
+    CONSTRAINT pk_agenda PRIMARY KEY (id),
+    CONSTRAINT uk_agenda_recurso_fecha UNIQUE (id_recurso, fecha),
+    CONSTRAINT fk_agenda_recurso FOREIGN KEY (id_recurso) REFERENCES recurso (id),
+    CONSTRAINT ck_agenda_estado CHECK (estado IN ('ABIERTA', 'CERRADA')),
+    CONSTRAINT ck_agenda_horario CHECK (apertura < cierre)
+);
+
+CREATE TABLE IF NOT EXISTS franja_agenda (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    id_agenda      BIGINT       NOT NULL,
+    inicio         TIME         NOT NULL,
+    fin            TIME         NOT NULL,
+    estado         VARCHAR(10)  NOT NULL DEFAULT 'DISPONIBLE',
+    motivo_bloqueo VARCHAR(255) NULL,
+    CONSTRAINT pk_franja_agenda PRIMARY KEY (id),
+    CONSTRAINT fk_franja_agenda_agenda FOREIGN KEY (id_agenda) REFERENCES agenda (id) ON DELETE CASCADE,
+    CONSTRAINT ck_franja_agenda_estado CHECK (estado IN ('DISPONIBLE', 'BLOQUEADA')),
+    CONSTRAINT ck_franja_agenda_horario CHECK (inicio < fin),
+    INDEX idx_franja_agenda (id_agenda, inicio, fin)
+);

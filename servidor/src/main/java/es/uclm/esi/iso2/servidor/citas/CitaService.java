@@ -7,11 +7,13 @@ import es.uclm.esi.iso2.comun.dominio.EstadoPaciente;
 import es.uclm.esi.iso2.comun.dominio.EstadoSolicitud;
 import es.uclm.esi.iso2.comun.dominio.Paciente;
 import es.uclm.esi.iso2.comun.dominio.Recurso;
+import es.uclm.esi.iso2.comun.dominio.ResultadoAgenda;
 import es.uclm.esi.iso2.comun.dominio.Solicitud;
 import es.uclm.esi.iso2.comun.dominio.TipoPrueba;
 import es.uclm.esi.iso2.comun.dominio.ValidadorPaciente;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 import es.uclm.esi.iso2.comun.protocolo.ProtocoloCitas;
+import es.uclm.esi.iso2.servidor.agendas.IAgendaService;
 import es.uclm.esi.iso2.servidor.pacientes.PacienteException;
 import es.uclm.esi.iso2.servidor.solicitudes.ISolicitudService;
 import es.uclm.esi.iso2.servidor.solicitudes.SolicitudException;
@@ -44,27 +46,41 @@ public class CitaService implements ICitaService {
     private final ComprobacionPaciente pacientes;
     private final Clock reloj;
     private final ISolicitudService solicitudes;
+    private final IAgendaService agendas;
 
     public CitaService(CitaDAO dao, ComprobacionPaciente pacientes) {
-        this(dao, pacientes, Clock.systemDefaultZone(), null);
+        this(dao, pacientes, Clock.systemDefaultZone(), null, null);
     }
 
     /** Constructor con enlace al servicio de solicitudes de CU06 (DEC-088 y DEC-089). */
     public CitaService(CitaDAO dao, ComprobacionPaciente pacientes, ISolicitudService solicitudes) {
-        this(dao, pacientes, Clock.systemDefaultZone(), solicitudes);
+        this(dao, pacientes, Clock.systemDefaultZone(), solicitudes, null);
     }
 
     /** Permite fijar el momento actual en las pruebas. */
     public CitaService(CitaDAO dao, ComprobacionPaciente pacientes, Clock reloj) {
-        this(dao, pacientes, reloj, null);
+        this(dao, pacientes, reloj, null, null);
     }
 
     /** Permite fijar el momento actual y el servicio de solicitudes en las pruebas. */
     public CitaService(CitaDAO dao, ComprobacionPaciente pacientes, Clock reloj, ISolicitudService solicitudes) {
+        this(dao, pacientes, reloj, solicitudes, null);
+    }
+
+    /** Constructor de producción con el servicio de agendas de CU14 (DEC-122). */
+    public CitaService(CitaDAO dao, ComprobacionPaciente pacientes, ISolicitudService solicitudes,
+            IAgendaService agendas) {
+        this(dao, pacientes, Clock.systemDefaultZone(), solicitudes, agendas);
+    }
+
+    /** Constructor completo: permite fijar el reloj y el servicio de agendas en las pruebas. */
+    public CitaService(CitaDAO dao, ComprobacionPaciente pacientes, Clock reloj, ISolicitudService solicitudes,
+            IAgendaService agendas) {
         this.dao = dao;
         this.pacientes = pacientes;
         this.reloj = reloj;
         this.solicitudes = solicitudes;
+        this.agendas = agendas;
     }
 
     // ---- CU13 ----
@@ -224,6 +240,29 @@ public class CitaService implements ICitaService {
         if (!cita.inicio().isAfter(LocalDateTime.now(reloj))) {
             throw new CitaException(CodigoError.FECHA_PASADA, ProtocoloCitas.CAMPO_INICIO);
         }
+        comprobarHorario(cita);
+    }
+
+    /**
+     * Horario de la cita (DEC-117 y DEC-122): si hay agenda para el recurso y el día, la cita debe
+     * caber entera en una única franja {@code DISPONIBLE}; si no hay agenda, se aplica DEC-044.
+     */
+    private void comprobarHorario(Cita cita) {
+        if (agendas == null) {
+            exigirHorarioDec044(cita);
+            return;
+        }
+        switch (agendas.comprobar(cita.idRecurso(), cita.inicio(), cita.fin())) {
+            case SIN_AGENDA -> exigirHorarioDec044(cita);
+            case DISPONIBLE -> {
+            }
+            case NO_DISPONIBLE ->
+                    throw new CitaException(CodigoError.FUERA_DE_AGENDA, ProtocoloCitas.CAMPO_INICIO);
+        }
+    }
+
+    /** DEC-044: de lunes a viernes, de 08:00 a 20:00. */
+    private static void exigirHorarioDec044(Cita cita) {
         if (!dentroDeHorario(cita)) {
             throw new CitaException(CodigoError.FUERA_DE_HORARIO, ProtocoloCitas.CAMPO_INICIO);
         }

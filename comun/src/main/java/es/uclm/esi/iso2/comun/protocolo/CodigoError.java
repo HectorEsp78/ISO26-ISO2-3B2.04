@@ -105,4 +105,18 @@ public enum CodigoError {
     OPERACION_CADUCADA,
     /** La operación ya se confirmó o se descartó, y no se puede cambiar, confirmar ni descartar (RN-05). */
     OPERACION_NO_EN_CURSO,
+
+    // --- CU14 ---
+    /** Ya existe una agenda para ese recurso y fecha (DEC-119). */
+    AGENDA_YA_EXISTE,
+    /** No existe ninguna agenda con ese identificador, recurso y fecha (DEC-119). */
+    AGENDA_NO_ENCONTRADA,
+    /** La agenda está cerrada y no admite cambios ni citas (DEC-119). */
+    AGENDA_CERRADA,
+    /** La franja se solapa con otra de la misma agenda (DEC-119). */
+    FRANJA_SOLAPADA,
+    /** No existe la franja en esa agenda (DEC-119). */
+    FRANJA_NO_ENCONTRADA,
+    /** La cita no cabe entera en una única franja disponible de la agenda (DEC-122). */
+    FUERA_DE_AGENDA,
 }
