@@ -1,0 +1,100 @@
+@startuml CU14_Analisis_Secuencia
+title CU14 Administrar agendas · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Personal administrativo" as PA
+actor "Médico" as M
+boundary "IU_GestionAgendas" as IU
+control "GestorAgendas" as GA
+entity "Agenda" as A
+entity "FranjaAgenda" as F
+entity "Recurso" as R
+entity "Cita" as C
+
+== Consultar agenda diaria (6.1) ==
+PA -> IU : selecciona recurso y fecha
+IU -> GA : buscarAgenda(recurso, fecha)
+GA -> A : buscar(recurso, fecha)
+alt no existe agenda (FA-06)
+  GA --> IU : no hay agenda
+  IU --> PA : informa de que no existe agenda
+else existe
+  A --> GA : agenda y franjas
+  GA --> IU : agenda
+  IU --> PA : muestra franjas y estados
+end
+
+== Crear agenda diaria (6.2) ==
+PA -> IU : pulsa «Nueva agenda»
+IU -> GA : crearAgenda(datos)
+GA -> R : comprobar(recurso)
+alt el recurso no existe (FA-02)
+  GA --> IU : error en el recurso
+  IU --> PA : no permite seleccionarlo e informa
+else recurso válido
+  GA -> GA : comprobar fecha no pasada (RN-06)\ny apertura < cierre
+  GA -> A : comprobar duplicado (recurso, fecha)\n(RN-03)
+  alt falta un dato, fecha pasada o duplicado\n(FA-01, FA-03, FA-04)
+    GA --> IU : error con el campo afectado
+    IU --> PA : marca el campo y explica el error
+  else datos válidos
+    GA -> A : crear(ABIERTA)
+    A --> GA : agenda
+    GA --> IU : agenda creada
+    IU --> PA : muestra la agenda como ABIERTA
+  end
+end
+
+== Gestionar disponibilidad (6.3) ==
+PA -> IU : abre una agenda (6.1)
+PA -> IU : añade, modifica, bloquea o\ndesbloquea una franja
+IU -> GA : operación de franja
+GA -> A : comprobar que está ABIERTA (RN-01)
+GA -> GA : comprobar que la franja está\ndentro de la jornada y inicio < fin
+GA -> F : comprobar solape (RN-04)
+alt la franja se solapa (FA-05)
+  GA --> IU : error de solape
+  IU --> PA : informa y no guarda
+else no se solapa
+  GA -> F : guardar estado y motivo de bloqueo
+  GA -> A : recalcular disponibilidad
+  GA --> IU : agenda actualizada
+  IU --> PA : muestra las franjas actualizadas
+end
+
+== Eliminar o cerrar agenda (6.4) ==
+PA -> IU : solicita cerrar o eliminar la agenda
+IU --> PA : pide confirmación
+PA -> IU : confirma
+IU -> GA : cerrarAgenda(id) o eliminarAgenda(id)
+GA -> A : cambiar estado a CERRADA o borrar
+GA --> IU : operación realizada
+IU --> PA : confirma que la agenda ya no está disponible
+
+== Consultar disponibilidad del médico (6.5, DEC-108) ==
+M -> IU : introduce recurso y rango de fechas
+IU -> GA : consultarDisponibilidad(recurso, desde, hasta)
+GA -> A : buscar agendas del rango
+GA -> F : seleccionar franjas DISPONIBLE
+alt no hay franjas disponibles (FA-07)
+  GA --> IU : sin disponibilidad
+  IU --> M : informa de que no hay disponibilidad
+else hay disponibilidad
+  GA --> IU : agendas con franjas DISPONIBLE
+  IU --> M : muestra las franjas para citar
+end
+
+== CU13 comprueba la agenda (integración blanda, DEC-117) ==
+C -> GA : comprobar(recurso, inicio, fin)
+alt no hay agenda del recurso y fecha
+  GA --> C : SIN_AGENDA (se aplica DEC-044)
+else hay agenda
+  GA -> A : buscar una franja DISPONIBLE\nque contenga [inicio, fin)
+  alt cabe en una única franja DISPONIBLE
+    GA --> C : DISPONIBLE
+  else no cabe o la agenda está CERRADA
+    GA --> C : NO_DISPONIBLE (FUERA_DE_AGENDA)
+  end
+end
+@enduml
