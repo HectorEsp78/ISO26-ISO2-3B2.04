@@ -2725,6 +2725,50 @@ Mantiene coherentes la solicitud y su cita, y se limita a lo que el enunciado at
 
 ---
 
+## DEC-110: La agenda de CU14 es la agenda de realización de un recurso
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+RF14 habla de «agendas diarias de los médicos», pero el modelo de citas de CU13 agenda por **recurso** (sala o equipo) y no guarda ningún médico (DEC-047 y DEC-062), y DEC-108 pide «las agendas de realización disponibles» para que el médico consulte cuándo puede realizarse una prueba. Por eso la agenda de CU14 se modela por recurso:
+
+- Una agenda es diaria, pertenece a un único recurso del catálogo de CU13 (`idRecurso`) y tiene una jornada (hora de apertura y de cierre), un estado `ABIERTA` o `CERRADA` y una serie de franjas.
+- No puede haber dos agendas del mismo recurso para la misma fecha, ni franjas solapadas dentro de una agenda.
+- Cada franja está `DISPONIBLE` o `BLOQUEADA`; una franja `BLOQUEADA` no cuenta como disponibilidad.
+- La disponibilidad de un recurso en una fecha son sus franjas `DISPONIBLE`. La consulta del médico de DEC-108 y la futura CU15 usan esa disponibilidad.
+- CU14 no crea ningún catálogo de médicos: el médico sigue siendo el actor que consulta (DEC-108), no el dueño de la agenda.
+- La integración con CU13 es **blanda**: `CitaService` consulta `IAgendaService`. Si existe agenda del recurso para la fecha de la cita, la cita debe caber en una franja `DISPONIBLE` de esa agenda; si no cabe, se rechaza con un código propio (`FUERA_DE_AGENDA`). Si no existe agenda para ese recurso y fecha, se mantiene el horario provisional de DEC-044.
+- Cuando existe agenda, esta tiene prioridad sobre DEC-044 para ese recurso y fecha; DEC-044 queda solo como respaldo para los recursos y días sin agenda.
+- La cita debe quedar contenida en **una única** franja `DISPONIBLE`; no se permite que cruce de una franja a otra.
+- No se modifican `Cita`, `DatosCita`, `ProtocoloCitas` ni la tabla `cita`: la integración se limita a una comprobación adicional en `CitaService`.
+
+### Alternativas consideradas
+
+Modelar la agenda por médico y añadir `id_medico` a la cita de CU13. Se descarta porque reabre un caso de uso ya cerrado y obliga a cambiar el modelo, el esquema, el protocolo, el cliente y las pruebas de CU13, además de exigir un catálogo de médicos que hoy no existe; el coste no encaja en las 22 h de CU14.
+
+Modelar la agenda por médico y aplazar la integración con las citas (dejar CU14 sin efecto sobre CU13). Se descarta porque entrega una agenda que no condiciona nada, mantiene DEC-044 duplicada y deja sin respuesta real la consulta de agendas de DEC-108.
+
+Integración estricta: toda cita exige una agenda con franja disponible y DEC-044 desaparece. Se descarta porque rompería los datos y las pruebas actuales de CU13 y obligaría a crear agendas para todos los recursos y fechas desde el primer día.
+
+### Justificación
+
+Respeta el orden secuencial de las iteraciones (DEC-095) y reutiliza el modelo de recurso que ya tiene CU13, sin migrar la cita ni acoplar CU14 a un catálogo de médicos inexistente. Es la interpretación que hace que la agenda sirva de verdad para lo que pide DEC-108 (agendas de realización) y la que menos código de otros casos de uso toca. La lectura literal de RF14 se documenta aquí para que quede explícita y justificada.
+
+### Consecuencias
+
+- La especificación de CU14 se redacta en términos de recurso (no de médico), con `idRecurso`, jornada y franjas.
+- `CitaService` gana un constructor con `IAgendaService`; se conserva el constructor sin él para no romper las pruebas de CU13, donde se aplica solo DEC-044.
+- Se añaden las tablas `agenda` y `franja_agenda` al esquema y un bloque de códigos de error propio de CU14 (`AGENDA_YA_EXISTE`, `AGENDA_NO_ENCONTRADA`, `FRANJA_SOLAPADA`, `FRANJA_NO_ENCONTRADA`, `FUERA_DE_AGENDA`).
+- DEC-044 se mantiene como respaldo provisional, no se deroga.
+- CU15 podrá reutilizar las franjas `DISPONIBLE` para las listas de espera.
+
+### Estado
+
+✅ Aprobada
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
