@@ -2338,11 +2338,39 @@ Cumple con los criterios de gestión de configuración y entregas incrementales 
 ---
 ## DEC-098: Guía de versionado
 
-**Fecha:** 07/12/2026
+**Fecha:** 07/12/2026 · **Modificada:** 08/12/2026
 
 ### Decisión
 
-Se adopta la guía `docs/guias/Guia_rapida_versionado.md`. Los números de versión tienen la forma `X.Y.Z` (semantic versioning).
+Se adopta la guía `docs/guias/Guia_rapida_versionado.md` (versión 2.0). Los números de versión tienen la forma `X.Y.Z` (Semantic Versioning) y, según ha indicado la profesora, **la versión 1.0.0 es la que se entrega al final del proyecto**. Hay dos números distintos:
+
+- **Pom padre** (producto): `<version>` del `pom.xml` raíz y `<version>` dentro de `<parent>` en `comun`, `servidor` y `cliente`. Sube **+0.1.0 en cada *release***, en la rama `release/*`. Entre dos *releases* conserva el número de la última publicada, que es el del tag.
+- **Módulos**: `<version>` de `comun`, `servidor` y `cliente`, y la dependencia de `comun` en el `<dependencyManagement>` del pom raíz. Cada uno sube **+0.1.0 al cerrar una iteración que lo modifica**, en el PR de cierre (`build/cierre-CUxx`). Un módulo que la iteración no toca conserva su número.
+- **X** vale 0 durante todo el desarrollo. En la entrega final, el padre y los tres módulos pasan a **1.0.0**.
+- **Z** solo sube en una rama `release/*` o `hotfix/*`, en el padre y en el módulo afectado.
+- No se usa `-SNAPSHOT`.
+
+*Releases* previstas, según el Plan de Gestión de la Configuración: `v0.1.0` (CU12, CU13, CU06, CU10, CU09), `v0.2.0` (CU01, CU02, CU03, CU08, CU14, CU15, CU22), `v0.3.0` (CU04, CU05, CU07, CU11, CU16, CU21), `v0.4.0` (CU17, CU18) y `v1.0.0` (CU19, CU20, CU23, CU24), que es la entrega final.
+
+### Alternativas consideradas
+
+Mantener la versión 1.0 de la guía (X por *release* y una sola versión para todo el proyecto). Se descarta porque la primera *release* ya sería la 1.0.0 y la entrega final la 5.0.0, cuando la 1.0.0 debe ser la entrega final.
+
+Subir también el padre en cada iteración. Se descarta porque el producto solo cambia cuando se publica, y las iteraciones ya quedan reflejadas en las versiones de los módulos.
+
+### Justificación
+
+Hace que la 1.0.0 coincida con la entrega final, como pide la profesora. Separar los dos números cumple la indicación del seguimiento del 29/11: cada iteración debe subir la versión de los módulos que modifica. Así, el padre indica las *releases* publicadas y cada módulo, las iteraciones que lo han cambiado.
+
+### Consecuencias
+
+- `main` y `develop` tenían el padre en 1.0.0 y los módulos en 1.4.0. Se corrigieron (PR #129, #130 y #131) a:
+  - `main`: padre 0.1.0 y módulos 0.5.0 (Bloque 1).
+  - `develop`: padre 0.1.0 y módulos 0.7.0 (Bloque 1, CU01 y CU02).
+  Todos esos casos de uso modificaron los tres módulos.
+- El tag y la *release* `v1.0.0` se sustituyeron por `v0.1.0` sobre `main`.
+- Los títulos de las issues de los casos de uso llevan la versión de módulo de su iteración: CU12 0.1.0, CU13 0.2.0, CU06 0.3.0, CU10 0.4.0, CU09 0.5.0, CU01 0.6.0 y CU02 0.7.0. Los siguientes, según el orden en que se cierren.
+- La plantilla de PR, el Plan de Gestión de la Configuración y la guía diaria se actualizan con este esquema.
 
 ### Estado
 
@@ -2751,3 +2779,4 @@ Mantiene coherentes la solicitud y su cita, y se limita a lo que el enunciado at
 | 07/12/2026 | Incorporada la decisión DEC-098 con la guía de versionado (X por release, Y por caso de uso cerrado, Z por hotfix; una sola versión para todo el proyecto), pendiente de aprobación. |
 | 07/12/2026 | Incorporadas las decisiones DEC-103 a DEC-107 derivadas del diseño de CU02 (modelo de la notificación, interfaces, generación de avisos y reintentos, protocolo y tabla, y cliente), pendientes de aprobación. |
 | 07/12/2026 | Incorporadas las decisiones DEC-108 y DEC-109 derivadas de la especificación de CU08 (agendas aplazadas a CU14 y cancelación de la solicitud y de su cita). Aprobadas todas las decisiones que estaban pendientes de aprobación o propuestas; en la DEC-083, `marcarCancelada` la usa también CU08. |
+| 08/12/2026 | Modificada la decisión DEC-098 y la guía de versionado (versión 2.0) por indicación de la profesora: la 1.0.0 queda para la entrega final; el pom padre sube +0.1.0 en cada *release* y cada módulo +0.1.0 en cada iteración que lo modifica. Corregidas las versiones de `main` (0.1.0 / 0.5.0) y `develop` (0.1.0 / 0.7.0) y sustituido el tag `v1.0.0` por `v0.1.0`. |
