@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaOperaciones (CU22): guardar, recuperar, confirmar y descartar operaciones en curso -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaOperaciones"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Operaciones guardadas" styleClass="titulo"/>
+            <Label text="Guarda lo que llevas escrito de un alta, una cita o una reprogramación para continuarlo después. Las operaciones sin tocar durante 24 horas caducan."
+                   styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <SplitPane dividerPositions="0.42">
+            <VBox spacing="10">
+                <padding><Insets top="14" right="10" bottom="14" left="20"/></padding>
+                <Label text="Mis operaciones en curso" styleClass="subtitulo"/>
+                <TableView fx:id="tablaOperaciones" VBox.vgrow="ALWAYS"/>
+                <HBox spacing="8">
+                    <Button fx:id="botonNueva" text="Nueva operación" onAction="#nueva" styleClass="boton-principal"/>
+                    <Button fx:id="botonActualizar" text="Actualizar" onAction="#actualizar"/>
+                </HBox>
+            </VBox>
+
+            <VBox spacing="10">
+                <padding><Insets top="14" right="20" bottom="14" left="10"/></padding>
+                <Label fx:id="tituloFormulario" text="Nueva operación" styleClass="subtitulo"/>
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label text="Tipo:"/>
+                    <ComboBox fx:id="comboTipo" prefWidth="320"/>
+                </HBox>
+                <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+                    <GridPane fx:id="rejillaDatos" hgap="10" vgap="8">
+                        <padding><Insets top="6" right="6" bottom="6" left="6"/></padding>
+                    </GridPane>
+                </ScrollPane>
+                <HBox spacing="8">
+                    <Button fx:id="botonGuardar" text="Guardar para después" onAction="#guardar"/>
+                    <Button fx:id="botonConfirmar" text="Confirmar" onAction="#confirmar" styleClass="boton-principal"/>
+                    <Button fx:id="botonDescartar" text="Descartar" onAction="#descartar"/>
+                </HBox>
+            </VBox>
+        </SplitPane>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>
