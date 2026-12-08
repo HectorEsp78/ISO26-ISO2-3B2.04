@@ -178,3 +178,57 @@ CREATE TABLE IF NOT EXISTS imagen (
     CONSTRAINT ck_imagen_tamano CHECK (tamano > 0),
     INDEX idx_imagen_prueba (id_prueba)
 );
+
+-- ---------------------------------------------------------------------
+-- CU02 Enviar notificación (DEC-106)
+-- dni_paciente no lleva clave ajena, como cita y solicitud: el servidor comprueba que el paciente
+-- existe y está activo antes de guardar (DEC-064). id_origen es el informe (CU09) o la cita (CU13).
+-- El UNIQUE sobre (tipo, id_origen) impide guardar dos veces el mismo aviso aunque dos revisiones
+-- coincidan (RN-03).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS notificacion (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    dni_paciente   CHAR(9)      NOT NULL,
+    tipo           VARCHAR(20)  NOT NULL,
+    id_origen      BIGINT       NOT NULL,
+    asunto         VARCHAR(100) NOT NULL,
+    mensaje        VARCHAR(500) NOT NULL,
+    estado         VARCHAR(10)  NOT NULL DEFAULT 'PENDIENTE',
+    intentos       INT          NOT NULL DEFAULT 0,
+    fecha_creacion DATETIME     NOT NULL,
+    fecha_envio    DATETIME     NULL,
+    fecha_lectura  DATETIME     NULL,
+    CONSTRAINT pk_notificacion PRIMARY KEY (id),
+    CONSTRAINT uk_notificacion_origen UNIQUE (tipo, id_origen),
+    CONSTRAINT ck_notificacion_tipo CHECK (tipo IN ('INFORME_DISPONIBLE', 'RECORDATORIO_CITA', 'PREPARACION_PRUEBA')),
+    CONSTRAINT ck_notificacion_estado CHECK (estado IN ('PENDIENTE', 'ENVIADA', 'LEIDA')),
+    CONSTRAINT ck_notificacion_intentos CHECK (intentos >= 0),
+    INDEX idx_notificacion_paciente (dni_paciente, fecha_creacion)
+);
+
+-- ---------------------------------------------------------------------
+-- CU01 Gestionar citas del paciente
+-- Se integra sobre la tabla cita de CU13 sin alterar sus estados ni columnas:
+--   - cita_estado_paciente registra el estado de gestión del paciente (CONFIRMADA o
+--     CAMBIO_SOLICITADO) mientras la cita siga PROGRAMADA en CU13.
+--   - solicitud_cambio registra las solicitudes de cambio de fecha/hora (FA-02).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cita_estado_paciente (
+    id_cita             BIGINT      NOT NULL,
+    estado_paciente     VARCHAR(20) NOT NULL,
+    fecha_actualizacion DATETIME    NOT NULL,
+    CONSTRAINT pk_cita_estado_paciente PRIMARY KEY (id_cita),
+    CONSTRAINT fk_cep_cita FOREIGN KEY (id_cita) REFERENCES cita (id) ON DELETE CASCADE,
+    CONSTRAINT ck_cep_estado CHECK (estado_paciente IN ('CONFIRMADA', 'CAMBIO_SOLICITADO'))
+);
+
+CREATE TABLE IF NOT EXISTS solicitud_cambio (
+    id               BIGINT       NOT NULL AUTO_INCREMENT,
+    id_cita          BIGINT       NOT NULL,
+    nueva_fecha_hora DATETIME     NOT NULL,
+    motivo_cambio    VARCHAR(250) NULL,
+    fecha_solicitud  DATETIME     NOT NULL,
+    CONSTRAINT pk_solicitud_cambio PRIMARY KEY (id),
+    CONSTRAINT fk_solicitud_cambio_cita FOREIGN KEY (id_cita) REFERENCES cita (id) ON DELETE CASCADE,
+    INDEX idx_solicitud_cambio_cita (id_cita)
+);

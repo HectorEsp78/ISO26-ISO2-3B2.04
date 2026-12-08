@@ -1,0 +1,75 @@
+@startuml CU02_Analisis_Clases
+title CU02 Enviar notificación · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+actor "Paciente" as P
+actor "Servicio de Notificaciones" as SN <<secundario>>
+
+class IU_Notificaciones <<boundary>> {
+  mostrarNotificaciones()
+  mostrarDetalle()
+  mostrarError(mensaje)
+}
+
+class Temporizador <<boundary>> {
+  lanzarRevision()
+}
+
+class GestorNotificaciones <<control>> {
+  avisarInformeDisponible(dniPaciente, idInforme)
+  revisarCitasProximas()
+  reintentarPendientes()
+  listarNotificaciones(dniPaciente)
+  abrirNotificacion(dniPaciente, idNotificacion)
+}
+
+class Notificacion <<entity>> {
+  id
+  tipo
+  idOrigen
+  asunto
+  mensaje
+  estado
+  intentos
+  fechaCreacion
+  fechaEnvio
+  fechaLectura
+}
+
+class Paciente <<entity>> {
+  CU12
+}
+class Cita <<entity>> {
+  CU13
+}
+class TipoPrueba <<entity>> {
+  CU06 · preparación
+}
+class Informe <<entity>> {
+  CU09
+}
+
+P --> IU_Notificaciones
+IU_Notificaciones --> GestorNotificaciones
+Temporizador --> GestorNotificaciones
+GestorNotificaciones --> Notificacion
+GestorNotificaciones ..> Paciente : comprueba
+GestorNotificaciones ..> Cita : consulta
+GestorNotificaciones ..> TipoPrueba : consulta
+GestorNotificaciones ..> SN : envía
+
+Notificacion "*" -- "1" Paciente
+Notificacion "*" .. "0..1" Cita : origen
+Notificacion "0..1" .. "0..1" Informe : origen
+Cita "*" -- "1" TipoPrueba
+Cita "*" -- "1" Paciente
+
+note bottom of GestorNotificaciones
+  CU09 lo usa mediante INotificador
+  (include): avisarInformeDisponible
+end note
+@enduml

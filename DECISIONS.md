@@ -707,7 +707,7 @@ Limita el modelo a lo que cubre RF13 y evita sobreingeniería. Los estados poste
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -727,7 +727,7 @@ Evita las dobles reservas, que es el principal riesgo de la iteración 2 según 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -749,7 +749,7 @@ CU13 se desarrolla antes que CU14 y necesita una regla temporal. Se sustituirá 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -767,7 +767,7 @@ Simplicidad y trazabilidad de la cita. RF13 no exige historial de cambios y se p
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -785,7 +785,7 @@ Conserva el histórico para la auditoría (CU19), los informes de cancelaciones 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -803,7 +803,7 @@ La configuración del sistema llega en una iteración posterior y CU13 necesita 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -825,7 +825,7 @@ Mantiene una única forma de tratar las citas y conserva el histórico que neces
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con el responsable de CU12)
+✅ Aprobada
 
 ---
 
@@ -965,7 +965,7 @@ La especificación dejaba estos formatos sin concretar y sin ellos no se pueden 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -983,7 +983,7 @@ Los criterios de aceptación de CU12 solo exigen la búsqueda por DNI (CA-01 y C
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1017,7 +1017,7 @@ El cliente y el servidor se desarrollan por separado y necesitan un contrato cer
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1043,7 +1043,7 @@ Garantiza que el cliente y el servidor validan igual y hablan el mismo protocolo
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1066,7 +1066,7 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1086,7 +1086,7 @@ Alinea la configuración con la Definition of Done y evita que se integre códig
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1117,7 +1117,7 @@ Da a CU13, y a cualquier otro caso de uso que trabaje con pacientes, una forma �
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1155,7 +1155,7 @@ La especificación dejaba sin concretar los tipos y el lugar de las clases, y si
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1193,7 +1193,7 @@ Una sola interfaz para todas las operaciones sobre citas evita que otros casos d
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1223,7 +1223,7 @@ Reutiliza la operación que CU12 ya ofrece para este fin y permite desarrollar y
 
 ### Estado
 
-⏳ Pendiente de aprobación (falta confirmar con el responsable de CU12 el nombre de la interfaz en el servidor)
+✅ Aprobada
 
 ---
 
@@ -1268,7 +1268,7 @@ Mantiene un único formato de protocolo en todo el sistema y deja a CU13 un cont
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1292,7 +1292,7 @@ Garantiza RN-04 y RN-05 aunque dos administrativos asignen citas al mismo tiempo
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1314,7 +1314,7 @@ Mantiene la cita tal y como está especificada en CU13 y deja el enlace en el ca
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU06 y CU10)
+✅ Aprobada
 
 ---
 
@@ -1366,7 +1366,7 @@ La especificación dejaba estos formatos y longitudes entre corchetes y sin ello
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1407,7 +1407,7 @@ Una sola interfaz por caso de uso evita que otros modifiquen el código de CU09 
 
 ### Estado
 
-⏳ Pendiente de aprobación (falta acordar con el responsable de CU10 la interfaz `IConsultaPruebas`)
+✅ Aprobada
 
 ---
 
@@ -1459,7 +1459,7 @@ El cliente y el servidor se desarrollan por separado y necesitan un contrato cer
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1486,7 +1486,7 @@ Es lo habitual con imágenes médicas y deja preparada la integración con DICOM
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1518,7 +1518,7 @@ Garantiza una única versión de cada informe sin depender del código de la apl
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1543,7 +1543,7 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1593,7 +1593,7 @@ La especificación dejaba sin concretar los tipos, las longitudes y el lugar de 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1638,7 +1638,7 @@ Una interfaz mínima y de solo lectura deja a CU09 un contrato estable y evita q
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con la responsable de CU09; sus nombres de la DEC-069 se mantienen)
+✅ Aprobada
 
 ---
 
@@ -1669,7 +1669,7 @@ Garantiza que nunca queda una prueba sin su cita y su solicitud actualizadas, co
 
 ### Estado
 
-⏳ Pendiente de aprobación (falta confirmar con los responsables de CU12 y CU13 si se puede compartir la transacción)
+✅ Aprobada
 
 ---
 
@@ -1695,7 +1695,7 @@ Deja claro qué cambia cada caso de uso y que CU10 solo llama a operaciones que 
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU06 y CU13)
+✅ Aprobada
 
 ---
 
@@ -1746,7 +1746,7 @@ Mantiene un único formato de protocolo en todo el sistema y deja a CU10 un cont
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1773,7 +1773,7 @@ La restricción `UNIQUE` garantiza una sola prueba por solicitud (RN-05, CA-05) 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1797,7 +1797,7 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1837,7 +1837,7 @@ La especificación deja entre corchetes los tipos y las longitudes, y sin ellos 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -1875,7 +1875,7 @@ El catálogo es el mismo para citas y solicitudes, y ampliarlo en un solo sitio 
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con el responsable de CU13)
+✅ Aprobada
 
 ---
 
@@ -1895,7 +1895,7 @@ Las reglas de negocio de CU06 están en `SolicitudService` (módulo `servidor`, 
 | `solicitudesConCita(idMedico, dni)` | CU10 | Devuelve las solicitudes del médico con cita asignada; `dni` vacío significa «todas». | — |
 | `asignarCita(idSolicitud, idCita)` | CU13, CU15 | Pasa una solicitud `PENDIENTE_DE_CITAR` a `CITADA` y guarda el identificador de su cita (DEC-067). | `SOLICITUD_NO_MODIFICABLE` si ya no está pendiente. |
 | `marcarRealizada(idSolicitud)` | CU10 | Pasa una solicitud `CITADA` a `REALIZADA` (DEC-077). | `SOLICITUD_NO_MODIFICABLE`. |
-| `marcarCancelada(idSolicitud)` | CU10 | Pasa una solicitud `PENDIENTE_DE_CITAR` o `CITADA` a `CANCELADA` (DEC-077). | `SOLICITUD_NO_MODIFICABLE`. |
+| `marcarCancelada(idSolicitud)` | CU10, CU08 | Pasa una solicitud `PENDIENTE_DE_CITAR` o `CITADA` a `CANCELADA` (DEC-077). | `SOLICITUD_NO_MODIFICABLE`. |
 
 - `datos` es un `DatosSolicitud` (DEC-081); `idMedico` viaja aparte, como primer campo de la petición (DEC-072).
 - Los errores se lanzan como `SolicitudException` con un código de la DEC-084.
@@ -1913,7 +1913,7 @@ Una sola interfaz para todas las operaciones sobre solicitudes evita que CU07, C
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU10 y CU13)
+✅ Aprobada
 
 ---
 
@@ -1959,7 +1959,7 @@ Mantiene un único formato de protocolo en todo el sistema y deja a CU06 un cont
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2003,7 +2003,7 @@ La restricción `UNIQUE` sobre `id_cita` y las actualizaciones condicionadas gar
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2029,7 +2029,7 @@ Permite desarrollar y probar el cliente antes de que el servidor esté terminado
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2064,7 +2064,7 @@ Deja claro qué caso de uso cambia cada estado y evita que dos personas modifiqu
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU08, CU10, CU12, CU13 y CU15)
+✅ Aprobada
 
 ---
 
@@ -2100,7 +2100,7 @@ Sin este campo, `ISolicitudService.asignarCita(idSolicitud, idCita)` no se puede
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU10, CU13 y CU15)
+✅ Aprobada
 
 ---
 
@@ -2134,7 +2134,7 @@ Cierra el caso que la DEC-087 dejaba abierto y evita solicitudes bloqueadas en `
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU08, CU12, CU13 y CU15)
+✅ Aprobada
 
 ---
 
@@ -2168,7 +2168,7 @@ Deja cerrado el contrato que hoy no funciona con `SIN_CU06` y evita que CU10 y C
 
 ### Estado
 
-⏳ Pendiente de aprobación (de acuerdo con los responsables de CU10 y CU13)
+✅ Aprobada
 
 ---
 
@@ -2191,7 +2191,7 @@ Permite que CU13 y los demás casos de uso usen los pacientes y añadan sus oper
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2221,7 +2221,7 @@ Es la forma más sencilla de cumplir la DEC-030 (MySQL) y la DEC-031 (script en 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2244,7 +2244,7 @@ Las pruebas no necesitan instalar ni configurar nada, la CI funciona sin cambios
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2336,6 +2336,394 @@ Cumple con los criterios de gestión de configuración y entregas incrementales 
 ✅ Aprobada
 
 ---
+## DEC-098: Guía de versionado
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Se adopta la guía `docs/guias/Guia_rapida_versionado.md`. Los números de versión tienen la forma `X.Y.Z` (semantic versioning).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-099: Identificación provisional del paciente por DNI en CU03
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Mientras no exista CU23 (autenticación), el paciente que consulta su historial se identifica con su DNI/NIE. El cliente lo toma de la propiedad `-Dradiodiagnostico.paciente` o de un campo de la pantalla, y lo envía como primer campo de cada petición de CU03. El servidor valida el formato (mismas reglas que CU12) y comprueba con `IPacienteService::comprobar` que el paciente existe y está activo, igual que CU13 (DEC-064). Cuando exista CU23, el DNI saldrá de la sesión y el campo de la pantalla desaparecerá; el protocolo no cambia.
+
+### Alternativas consideradas
+
+Esperar a CU23 para hacer CU03. Se descarta porque CU23 está planificado más tarde y bloquearía la iteración.
+
+### Justificación
+
+Es la misma solución provisional que usan CU06, CU10 y CU09 con el identificador del médico (DEC-072) y que propone CU01 para el paciente.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-100: Consulta de solo lectura propia para el historial (CU03)
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+CU03 tiene su propio servicio (`IHistorialService` / `HistorialService`) y su propio DAO (`HistorialDAO`) en el paquete `servidor.historial`. El DAO hace una única consulta `SELECT` que une `prueba` (CU10), `solicitud` y `tipo_prueba` (CU06) e `informe` (CU09) filtrando por el DNI del paciente. No escribe en ninguna tabla ni cambia el código de CU06, CU09 ni CU10. Del resto del servidor solo usa `ComprobacionPaciente` (CU13/CU12).
+
+### Alternativas consideradas
+
+Ampliar `IConsultaPruebas` (CU10) con una búsqueda por paciente y crear una interfaz de consulta de informes en CU09. Se descarta en esta iteración porque obliga a cambiar código de otros compañeros mientras sus casos de uso siguen abiertos (DEC-095), y haría una consulta por prueba en lugar de una sola.
+
+### Justificación
+
+Las búsquedas de CU10 y CU09 van siempre por médico, y CU03 necesita buscar por paciente. Una consulta de solo lectura no puede romper las reglas de los otros casos de uso. A cambio, si cambian esas tablas, hay que revisar `HistorialDAO`.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-101: Operaciones del protocolo de sockets para CU03
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Se añaden dos operaciones en `ProtocoloHistorial` (módulo `comun`), con el formato y escape de DEC-057:
+
+- `CONSULTAR_HISTORIAL;dni;desde;hasta` → `OK;n;<prueba>…`. Fechas `aaaa-mm-dd`, opcionales.
+- `OBTENER_PRUEBA_HISTORIAL;dni;idPrueba` → `OK;<detalle>`.
+- `<prueba>` = `idPrueba;tipoPrueba;fechaHoraRealizacion;idMedico;informeDisponible` (5 campos).
+- `<detalle>` = los 5 de `<prueba>` + `observaciones;hallazgos;conclusion;fechaInforme` (9 campos).
+
+No se crean códigos de error nuevos: se reutilizan `CAMPO_OBLIGATORIO`, `CAMPO_NO_VALIDO` (con el campo), `PACIENTE_NO_ENCONTRADO`, `PACIENTE_DE_BAJA` (CU12) y `PRUEBA_NO_ENCONTRADA` (CU09).
+
+### Justificación
+
+Mantiene la forma del resto de protocolos y evita tocar `CodigoError`, que comparten todos.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-102: Qué ve el paciente en su historial
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+- Solo pruebas `REALIZADA`; las `CANCELADA` no forman parte del historial.
+- El informe solo se muestra si está `FINALIZADO`; un `BORRADOR` cuenta como «Pendiente».
+- No se muestran las incidencias internas de CU10 ni las imágenes de CU09 en esta iteración.
+- Una prueba de otro paciente, cancelada o inexistente responde siempre `PRUEBA_NO_ENCONTRADA`, para no revelar que existe.
+- El paciente dado de baja no puede consultar su historial (`PACIENTE_DE_BAJA`).
+
+### Justificación
+
+RF03 habla de pruebas «realizadas». Un borrador puede cambiar y no debe llegar al paciente. Mostrar pruebas ajenas, aunque sea su existencia, sería un problema de privacidad de datos de salud.
+
+### Estado
+
+✅ Aprobada
+
+---
+## DEC-103: Modelo de la notificación
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Se concretan los datos del apartado 8 de la especificación de CU02. `Notificacion`, `TipoNotificacion` y `EstadoNotificacion` van en el módulo `comun` (DEC-058), paquete `es.uclm.esi.iso2.comun.dominio`. `Notificacion` es un `record` inmutable, como `Cita` e `Informe`.
+
+| Campo | Tipo | Obligatorio | Validación |
+|---|---|---|---|
+| Identificador | `long` | Automático | Lo asigna la base de datos. |
+| DNI del paciente | `String` | Sí | Paciente activo de CU12 al crearla (RN-01). |
+| Tipo | `TipoNotificacion` | Sí | `INFORME_DISPONIBLE`, `RECORDATORIO_CITA` o `PREPARACION_PRUEBA` (RN-02). |
+| Origen | `long` | Sí | Identificador del informe (CU09) o de la cita (CU13). |
+| Asunto | `String` | Sí | Entre 1 y 100 caracteres. |
+| Mensaje | `String` | Sí | Entre 1 y 500 caracteres; sin datos clínicos del informe (RN-08). |
+| Estado | `EstadoNotificacion` | Sí | `PENDIENTE`, `ENVIADA` o `LEIDA`. |
+| Intentos de envío | `int` | Automático | Empieza en 0; máximo 3 (DEC-105). |
+| Fecha de creación | `LocalDateTime` | Automático | La asigna el servidor. |
+| Fecha de envío | `LocalDateTime` | Al enviar | Vacía mientras es `PENDIENTE`. |
+| Fecha de lectura | `LocalDateTime` | Al leer | Vacía mientras no se abre. |
+
+- Una notificación se identifica de forma única por su **tipo y su origen** (RN-03): no se envían dos avisos del mismo tipo para el mismo informe o la misma cita.
+- Los textos los genera el servidor con plantillas fijas (`PlantillasNotificacion`); el usuario no escribe ninguno, así que no hay validador de entrada. Si el texto de preparación de un tipo de prueba supera los 500 caracteres del mensaje, se corta.
+- No se crea ninguna otra entidad: las citas, los tipos de prueba, los pacientes y los informes son los de CU13, CU06, CU12 y CU09.
+
+### Alternativas consideradas
+
+Una clase de notificación por tipo (herencia). Se descarta porque los tres tipos tienen exactamente los mismos datos y solo cambia el texto; bastaría complicar el código sin aportar nada.
+
+Guardar los avisos solo en el registro, sin tabla. Se descarta porque el paciente tiene que poder consultarlos (CA-07) y porque hay que evitar duplicados y reintentar los pendientes.
+
+### Justificación
+
+El apartado 8 de la especificación dejaba los límites entre corchetes y sin ellos no se pueden programar los textos ni diseñar los casos de prueba (valores límite).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-104: Interfaces del servicio de notificaciones y de sus colaboradores
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Las reglas de negocio de CU02 están en `NotificacionService` (módulo `servidor`, paquete `es.uclm.esi.iso2.servidor.notificaciones`). Implementa **dos** interfaces con funciones distintas (principio de segregación de interfaces):
+
+| Interfaz | Quién la usa | Operaciones |
+|---|---|---|
+| `INotificador` (ya existe, de CU09, DEC-069) | `InformeService` | `avisarInformeDisponible(dniPaciente, idInforme)`. **No cambia.** |
+| `INotificacionService` (nueva) | `OperacionesNotificaciones` (red) y `PlanificadorAvisos` | `listarNotificaciones(dni)`, `abrirNotificacion(dni, id)` y `revisarAvisos()`. |
+
+| Operación | Qué hace | Si falla |
+|---|---|---|
+| `avisarInformeDisponible(dni, idInforme)` | Comprueba el paciente (RN-01), crea la notificación `INFORME_DISPONIBLE` si no existe (RN-03) y la envía. | Si el paciente no es válido, lanza `NotificacionException`. Si falla el envío, la deja `PENDIENTE` y no lanza nada (RN-06). |
+| `listarNotificaciones(dni)` | Notificaciones del paciente, de más reciente a más antigua. | — (vacía si no tiene). |
+| `abrirNotificacion(dni, id)` | Devuelve la notificación y, si no lo estaba, la pasa a `LEIDA` con su fecha (RN-07). | `NOTIFICACION_NO_ENCONTRADA` si no existe o es de otro paciente. |
+| `revisarAvisos()` | Genera los avisos de las citas próximas (RN-04 y RN-05), envía los nuevos y reintenta los pendientes. Devuelve cuántos ha enviado. | No lanza: cada fallo de envío se registra. |
+
+`NotificacionService` recibe en su constructor las interfaces de las que depende:
+
+- `ICitaService` (CU13, sin cambios): usa `buscarCitas(null, desde, hasta, PROGRAMADA)` para las citas próximas y `obtenerCita(id)` para comprobar que un aviso pendiente sigue vigente. No se añade ningún método a CU13.
+- `ICatalogoPruebas` (CU06, sin cambios): `obtenerTipoPrueba(id)` da el nombre y la preparación del tipo de prueba. No se usa `ICitaService.listarTiposPrueba()` porque devuelve el tipo sin la preparación.
+- `ComprobacionPaciente` (CU12, sin cambios): comprueba que el paciente existe y está activo.
+- `ICanalNotificacion` (nueva, un método `enviar(Notificacion)`): es el Servicio de Notificaciones, actor secundario. `CanalNotificacionSimulado` solo escribe en el registro, igual que `NotificadorSimulado` (DEC-069), hasta que CU20 aporte un servicio real.
+- `NotificacionDAO` (nuevo, JDBC) y `Clock` (para fijar la hora en las pruebas, como `CitaService`).
+
+`Servidor.crear` es el único sitio que ensambla las piezas. Sustituye `NotificadorSimulado` por `NotificacionService` al crear `InformeService`: es la línea que la DEC-069 dejó prevista. `InformeService` no cambia.
+
+Los errores se lanzan como `NotificacionException` con un código de la DEC-106.
+
+### Alternativas consideradas
+
+Una sola interfaz con las cuatro operaciones. Se descarta porque obligaría a `InformeService` a depender de operaciones que no usa, y porque `INotificador` ya existe y CU09 lo usa.
+
+Añadir a `ICitaService` un método «citas próximas». Se descarta porque obligaría a modificar CU13, que ya está integrado y probado; `buscarCitas` con `dni = null` ya devuelve lo necesario.
+
+Que `NotificacionService` consulte `IInformeService` para comprobar que el informe existe. Se descarta porque crearía un ciclo (`InformeService` → `INotificador` → `NotificacionService` → `IInformeService`).
+
+### Justificación
+
+Mantiene CU09 intacto, no toca CU13 ni CU12 y permite probar `NotificacionService` con un canal y un reloj simulados, sin servidor ni base de datos real.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-105: Generación automática de avisos, preparación y reintentos
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Los avisos de citas se generan por **revisión periódica**: `PlanificadorAvisos` (un `ScheduledExecutorService` de un solo hilo) llama a `INotificacionService.revisarAvisos()` **cada hora** y al arrancar el servidor. Se arranca en `Servidor.arrancar()` y se detiene en `Servidor.close()`. El periodo se puede cambiar para las pruebas.
+
+Concreta los valores entre corchetes de la especificación:
+
+| Regla | Valor |
+|---|---|
+| RN-04 Recordatorio de cita | Citas `PROGRAMADA` con inicio posterior a ahora y hasta **24 horas** después (límite superior incluido). |
+| RN-05 Preparación de la prueba | Citas `PROGRAMADA` con inicio posterior a ahora y hasta **48 horas** después, cuyo tipo de prueba tenga preparación notificable. |
+| RN-06 Reintentos | Hasta **3 intentos** de envío por notificación. Al tercero fallido queda `PENDIENTE` y no se reintenta más; se registra. |
+
+**Preparación notificable.** Los datos de ejemplo del catálogo (CU06) guardan `No requiere preparación` en el tipo «Radiografía de tórax». Por eso «tiene instrucciones» significa que el texto, sin espacios, **no está vacío y no es igual, sin distinguir mayúsculas, a `No requiere preparación`**. Esa constante vive en `PlantillasNotificacion`.
+
+**Cómo se evitan los duplicados.** La restricción `UNIQUE (tipo, id_origen)` de la tabla impide guardar dos veces el mismo aviso, aunque dos revisiones coincidan. Si la notificación ya existe, se salta; si estaba `PENDIENTE`, se reintenta.
+
+**Citas canceladas o realizadas.** No se buscan (solo `PROGRAMADA`) y, si una cita se cancela antes de enviar un aviso pendiente, no se envía (FA-05).
+
+### Alternativas consideradas
+
+Generar el recordatorio al crear la cita, con una acción programada para 24 horas antes. Se descarta porque obligaría a CU13 a conocer CU02 y porque las citas reprogramadas o canceladas dejarían avisos inválidos.
+
+Un `ScheduledExecutorService` por tipo de aviso. Se descarta porque los tres tipos salen de la misma consulta de citas.
+
+Una librería de planificación (Quartz). Se descarta porque no hace falta una dependencia nueva para una tarea cada hora.
+
+### Justificación
+
+La descripción del PUD pide «generación automática de recordatorios» y no depender de CU13 evita que un cambio en las citas afecte a los avisos (riesgo indicado en el plan). La revisión cada hora es suficiente para ventanas de 24 y 48 horas.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-106: Operaciones del protocolo, errores y tabla de notificaciones
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Se añaden dos operaciones a los sockets (DEC-039). Se usa el mismo formato y escape que `Protocolo` (DEC-057) y las fechas de `ProtocoloCitas` (`aaaa-mm-ddThh:mm`). Las define `ProtocoloNotificaciones` (`comun`) y las atiende `OperacionesNotificaciones` (`servidor.red`), que se registra en `ManejadorPeticiones` como las demás.
+
+`<notificación>` son 11 campos: `id;dni;tipo;idOrigen;asunto;mensaje;estado;intentos;fechaCreacion;fechaEnvio;fechaLectura`. Un campo vacío es «no indicado».
+
+| Petición | Respuesta correcta | Errores |
+|---|---|---|
+| `LISTAR_NOTIFICACIONES;dni` | `OK` y las notificaciones del paciente (11 campos cada una), de más reciente a más antigua. Sin ninguna: `OK`. | `CAMPO_OBLIGATORIO;dni` |
+| `ABRIR_NOTIFICACION;dni;id` | `OK;<notificación>` ya en `LEIDA`. | `CAMPO_OBLIGATORIO;dni`, `CAMPO_NO_VALIDO;id`, `NOTIFICACION_NO_ENCONTRADA` |
+
+- Se añade **un** código a `CodigoError`: `NOTIFICACION_NO_ENCONTRADA`. Cubre «no existe» y «es de otro paciente» con el mismo código, para no revelar que existe (FA-08, RN-07). El resto de errores reutiliza los que ya hay.
+- Un número de argumentos incorrecto lo responde `ManejadorPeticiones` con `PETICION_NO_VALIDA`. El envío de avisos no es una operación del protocolo: lo hacen `CU09` y el planificador dentro del servidor.
+
+**Tabla `notificacion`** (se añade a `01_esquema.sql`, DEC-031):
+
+| Columna | Tipo | Observaciones |
+|---|---|---|
+| `id` | `BIGINT AUTO_INCREMENT` | Clave primaria. |
+| `dni_paciente` | `CHAR(9)` | Sin clave ajena, como `cita` y `solicitud`: el servidor comprueba el paciente antes. Índice con `fecha_creacion`. |
+| `tipo` | `VARCHAR(20)` | `CHECK` con los tres tipos. |
+| `id_origen` | `BIGINT` | Informe o cita. |
+| `asunto`, `mensaje` | `VARCHAR(100)`, `VARCHAR(500)` | — |
+| `estado` | `VARCHAR(10)` | `CHECK` en `PENDIENTE`, `ENVIADA`, `LEIDA`; por defecto `PENDIENTE`. |
+| `intentos` | `INT` | Por defecto 0. |
+| `fecha_creacion`, `fecha_envio`, `fecha_lectura` | `DATETIME` | Las dos últimas admiten `NULL`. |
+
+Restricción `UNIQUE (tipo, id_origen)` (RN-03). Las pruebas del servidor usan H2 con el mismo esquema (DEC-093).
+
+### Alternativas consideradas
+
+Una operación `ENVIAR_NOTIFICACION` en el protocolo. Se descarta porque el envío lo origina el propio servidor (CU09 y el planificador) y exponerlo permitiría que un cliente genere avisos falsos.
+
+Un código de error distinto para «de otro paciente». Se descarta porque permitiría a un paciente saber qué identificadores existen.
+
+### Justificación
+
+Solo se añade lo que la consulta del paciente necesita (CA-07), con el mismo patrón que `ProtocoloCitas` y `ProtocoloInformes`, y el `UNIQUE` hace la prevención de duplicados atómica sin código extra.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-107: Estructura del cliente de CU02 y paciente provisional
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+El cliente de CU02 sigue la misma estructura en capas que CU12, CU13 y CU09 (DEC-059 y DEC-073):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaNotificaciones` (+ FXML) y `TareaNotificaciones` (ejecuta las peticiones fuera del hilo de JavaFX). Sin lógica. |
+| Lógica (`logica`) | `GestorNotificacionesCliente`, `ResultadoNotificaciones<T>`, `MensajesNotificaciones` (texto de cada código de error) y `FormatosNotificaciones` (texto del tipo y del estado; las fechas las formatea `FormatosCitas`). |
+| Servicio de red (`servicio`) | `ServicioNotificaciones` (interfaz), `ServicioNotificacionesSocket`, `ServicioNotificacionesEnMemoria`, `FabricaServicioNotificaciones` y `ExcepcionNotificaciones`. |
+
+- `FabricaServicioNotificaciones` lee las mismas propiedades que `FabricaServicio` (`radiodiagnostico.modo`, `.host`, `.puerto`) y añade `radiodiagnostico.paciente`, el DNI **provisional** del paciente (RN-09), con valor por defecto `12345678Z` (el de los datos de ejemplo). Lo sustituirá CU23. Es la misma propiedad y el mismo criterio provisional que usa CU03 en la DEC-099, de modo que un cliente con el rol `paciente` identifica al paciente igual para consultar el historial (CU03) y las notificaciones (CU02).
+- `AplicacionCliente` añade el rol de lanzamiento `paciente` (pestaña «Notificaciones (CU02)») y la pantalla `notificaciones`, igual que CU09 añadió `informes`. Los roles `administrativo` y `medico` no cambian.
+- La pantalla solo llama a `GestorNotificacionesCliente`, que es lo único que se prueba con JUnit (DEC-060).
+
+### Alternativas consideradas
+
+Reutilizar `ResultadoInformes<T>` y `TareaInformes` de CU09 para no crear más clases. Se descarta porque los nombres y los mensajes son de otro caso de uso y acoplaría CU02 a CU09. Queda anotado que `Resultado`, `ResultadoCitas`, `ResultadoInformes` y similares se podrían unificar en una clase genérica en una refactorización posterior, fuera de esta iteración.
+
+Que el paciente teclee su DNI en la pantalla. Se descarta porque una pantalla de paciente identificado no debe pedirlo; mientras no exista CU23 se configura por propiedad, como el médico de CU09 (DEC-072).
+
+### Justificación
+
+Mantiene la coherencia con los otros casos de uso y no crea nada que CU02 no necesite: el cliente solo lista y abre notificaciones.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-108: Consulta de las agendas de realización aplazada a CU14
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+RF08 pide que el médico pueda consultar «las agendas de realización disponibles», pero las agendas las crea CU14 (iteración 10), que se desarrolla después de CU08 (iteración 9).
+
+- La consulta de las agendas de realización disponibles queda fuera del alcance de CU08 en esta iteración y se incorporará cuando exista CU14 (RN-07 de la especificación de CU08).
+- Mientras tanto, CU08 solo muestra la cita de cada solicitud `CITADA` (fecha, hora y recurso), que ya existe gracias a CU13.
+- CU08 no implementa ninguna agenda provisional: la regla horaria de la DEC-044 la sigue usando solo CU13.
+
+### Alternativas consideradas
+
+Calcular huecos libres a partir del horario provisional de la DEC-044 y de las citas ya programadas. Se descarta porque sería una agenda que CU14 tendría que sustituir enseguida, y CU08 quedaría acoplado a reglas de citación que no son suyas.
+
+Mostrar solo las citas ya programadas del tipo de prueba. Se descarta porque no responde a lo que pide RF08 (agendas *disponibles*) y daría una información engañosa.
+
+### Justificación
+
+Respeta el orden secuencial de las iteraciones (DEC-095): CU08 no puede depender de un caso de uso posterior. Evita escribir código provisional que se tiraría en la iteración 10.
+
+### Consecuencias
+
+- El criterio de aceptación de las agendas se retira de las issues #114, #115 y #116.
+- El responsable de CU14 deberá añadir la consulta de agendas para el médico, reutilizando la pantalla de solicitudes de CU08 si le resulta útil.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-109: Cancelación de una solicitud desde CU08
+
+**Fecha:** 07/12/2026
+
+### Decisión
+
+Según el enunciado, el médico gestiona el estado de sus solicitudes; asignar, reprogramar y cancelar citas, y gestionar las prioridades y las listas de espera, corresponde al personal administrativo. Por eso la única transición de estado que hace CU08 es la cancelación (DEC-087):
+
+- El médico puede cancelar una solicitud suya en estado `PENDIENTE_DE_CITAR` o `CITADA`. `REALIZADA` y `CANCELADA` son estados finales y se rechazan con `SOLICITUD_NO_MODIFICABLE` (DEC-084).
+- Si la solicitud está `CITADA`, primero se cancela su cita `PROGRAMADA` con el motivo «Solicitud cancelada por el médico» y después la solicitud pasa a `CANCELADA`. La cita no se elimina (DEC-046). La operación concreta de `ICitaService` que se usa se fija en el diseño de CU08.
+- Si no se puede cancelar la cita, la solicitud no se cancela y se informa del error.
+- La cancelación de la solicitud no guarda motivo (DEC-087): el motivo solo queda en la cita, si la había.
+- Una solicitud de otro médico se trata como inexistente (`SOLICITUD_NO_ENCONTRADA`), igual que los informes de CU09 y las notificaciones de CU02. Así no se revela que existe.
+- CU08 no modifica los datos de la solicitud (RN-09 de CU06).
+- `ISolicitudService.marcarCancelada` (DEC-083) pasa a usarla también CU08.
+- La operación de sockets para cancelar se define en el diseño de CU08, con el mismo formato que la DEC-084.
+
+### Alternativas consideradas
+
+Cancelar solo la solicitud y dejar la cita como está. Se descarta porque dejaría una cita `PROGRAMADA` de una prueba que ya no se va a hacer, ocupando un hueco del recurso.
+
+Permitir cancelar solo solicitudes `PENDIENTE_DE_CITAR`. Se descarta porque obligaría al médico a pedir al personal administrativo que cancele antes la cita.
+
+Añadir un motivo obligatorio a la solicitud. Se descarta porque la especificación no lo pide y obligaría a cambiar el modelo y la tabla de CU06 (DEC-081 y DEC-085).
+
+Permitir al médico cambiar la prioridad o los datos de una solicitud pendiente. Se descarta porque la gestión de prioridades es del personal administrativo (CU15) y CU06 no permite modificar una solicitud registrada.
+
+### Justificación
+
+Mantiene coherentes la solicitud y su cita, y se limita a lo que el enunciado atribuye al médico. Reutiliza las operaciones ya definidas en `ISolicitudService` sin modificar el código de CU06.
+
+### Estado
+
+✅ Aprobada
+
+---
 
 ## Historial de modificaciones
 
@@ -2359,3 +2747,7 @@ Cumple con los criterios de gestión de configuración y entregas incrementales 
 | 27/11/2026 | Incorporadas las decisiones DEC-088 a DEC-090 (enlace de la cita con la solicitud, liberación al cancelar la cita y adaptador de CU10), pendientes de aprobación. |
 | 30/11/2026 | Incorporada la decisión DEC-094 (diagramas de análisis BCE y secuencia en PlantUML por caso de uso). |
 | 01/12/2026 | Aprobada la decisión DEC-094 (sustituyendo a DEC-051) e incorporadas las decisiones DEC-095 a DEC-097 derivadas de la séptima reunión de seguimiento (orden secuencial de bloques/PR, reparto cruzado de pruebas y versionado de la primera *release*). |
+| 07/12/2026 | Incorporadas las decisiones DEC-099 a DEC-102 derivadas del análisis y diseño de CU03 (identificación provisional del paciente, consulta de solo lectura, protocolo y datos visibles), pendientes de aprobación. |
+| 07/12/2026 | Incorporada la decisión DEC-098 con la guía de versionado (X por release, Y por caso de uso cerrado, Z por hotfix; una sola versión para todo el proyecto), pendiente de aprobación. |
+| 07/12/2026 | Incorporadas las decisiones DEC-103 a DEC-107 derivadas del diseño de CU02 (modelo de la notificación, interfaces, generación de avisos y reintentos, protocolo y tabla, y cliente), pendientes de aprobación. |
+| 07/12/2026 | Incorporadas las decisiones DEC-108 y DEC-109 derivadas de la especificación de CU08 (agendas aplazadas a CU14 y cancelación de la solicitud y de su cita). Aprobadas todas las decisiones que estaban pendientes de aprobación o propuestas; en la DEC-083, `marcarCancelada` la usa también CU08. |
