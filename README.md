@@ -10,7 +10,7 @@ Aplicación cliente/servidor en Java 21 con arquitectura multimódulo Maven (`co
 
 ---
 
-## Casos de uso incluidos en la versión `1.0.0` (Línea base)
+## Casos de uso incluidos en la versión `0.1.0` (Línea base)
 
 | Iteración | Caso de uso | Descripción |
 |---|---|---|
