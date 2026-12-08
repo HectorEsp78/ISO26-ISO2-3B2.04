@@ -2342,28 +2342,7 @@ Cumple con los criterios de gestión de configuración y entregas incrementales 
 
 ### Decisión
 
-Se adopta la guía `docs/guias/Guia_rapida_versionado.md`. Los números de versión tienen la forma `X.Y.Z`:
-
-- **X** sube con cada release y pone Y y Z a 0.
-- **Y** sube con cada caso de uso cerrado.
-- **Z** sube con cada hotfix.
-
-El producto y los módulos `padre`, `comun`, `servidor` y `cliente` llevan siempre el mismo número. La versión solo se cambia en un PR de cierre de CU (`build/cierre-CUxx`), en la release y en los hotfix. El número de un CU se asigna por orden de cierre, no por número de iteración.
-
-### Alternativas consideradas
-
-Versión independiente para cada módulo, subiendo Y cada vez que un CU lo modifica. Se descarta porque obliga a llevar cuatro cuentas distintas y a decidir qué módulo se tocó en cada CU, sin que haya artefactos publicados que lo necesiten.
-
-Subir X solo por ruptura de compatibilidad. Se descarta porque el proyecto no publica una API a terceros y las releases ya marcan los hitos de entrega.
-
-### Justificación
-
-Es la regla acordada por el equipo: cada release suma al primer número, cada CU al segundo y cada hotfix al tercero. Con una sola versión el estado del proyecto se lee de un vistazo y los PR de cierre solo cambian un número.
-
-### Consecuencias
-
-- Los `pom.xml` de los módulos están ahora en 1.4.0 (cuenta de la guía anterior) y el tag publicado es `v1.0.0`. En el primer PR de cierre se igualan al número de producto (1.1.0 o 1.2.0), aunque sea un número menor que el de los módulos; no hay artefactos publicados que dependan de ellos.
-- Las versiones previstas para las siguientes releases son 2.0.0, 3.0.0 y 4.0.0.
+Se adopta la guía `docs/guias/Guia_rapida_versionado.md`. Los números de versión tienen la forma `X.Y.Z` (semantic versioning).
 
 ### Estado
 
