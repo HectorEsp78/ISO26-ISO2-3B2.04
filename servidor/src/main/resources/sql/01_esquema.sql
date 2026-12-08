@@ -232,3 +232,26 @@ CREATE TABLE IF NOT EXISTS solicitud_cambio (
     CONSTRAINT fk_solicitud_cambio_cita FOREIGN KEY (id_cita) REFERENCES cita (id) ON DELETE CASCADE,
     INDEX idx_solicitud_cambio_cita (id_cita)
 );
+
+-- ---------------------------------------------------------------------
+-- CU22 Guardar estado de operaciones en curso
+-- Guarda lo que un usuario lleva escrito de una operación compleja (alta de paciente, cita,
+-- reprogramación de varias citas) hasta que la confirma o la descarta. Los datos van en una
+-- columna con el formato del protocolo (n;campo;valor...) para poder añadir datos o tipos
+-- de operación sin cambiar la tabla. id_usuario es provisional hasta CU23 (DEC-111).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS operacion_en_curso (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    id_usuario   VARCHAR(20)  NOT NULL,
+    tipo         VARCHAR(30)  NOT NULL,
+    datos        TEXT         NOT NULL,
+    estado       VARCHAR(10)  NOT NULL DEFAULT 'EN_CURSO',
+    resultado    VARCHAR(255) NOT NULL DEFAULT '',
+    creada       DATETIME     NOT NULL,
+    actualizada  DATETIME     NOT NULL,
+    caduca       DATETIME     NOT NULL,
+    CONSTRAINT pk_operacion_en_curso PRIMARY KEY (id),
+    CONSTRAINT ck_operacion_tipo CHECK (tipo IN ('ALTA_PACIENTE', 'PROGRAMAR_CITA', 'REPROGRAMAR_CITAS')),
+    CONSTRAINT ck_operacion_estado CHECK (estado IN ('EN_CURSO', 'CONFIRMADA', 'DESCARTADA')),
+    INDEX idx_operacion_usuario (id_usuario, estado, actualizada)
+);
