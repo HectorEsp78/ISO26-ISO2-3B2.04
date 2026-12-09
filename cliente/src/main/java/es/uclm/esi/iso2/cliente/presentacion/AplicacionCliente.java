@@ -1,5 +1,6 @@
 package es.uclm.esi.iso2.cliente.presentacion;
 
+import es.uclm.esi.iso2.cliente.logica.GestorAgendasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
@@ -9,6 +10,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAgendas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitasPaciente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioHistorial;
@@ -17,6 +19,8 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.IServicioCitasPaciente;
+import es.uclm.esi.iso2.cliente.servicio.ServicioAgendas;
+import es.uclm.esi.iso2.cliente.servicio.ServicioAgendasSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitasPacienteSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitasSocket;
@@ -53,9 +57,10 @@ public class AplicacionCliente extends Application {
      * Con {@code -Dradiodiagnostico.pantalla=menu} (por defecto) se abre la ventana con las
      * pestañas correspondientes al rol indicado en {@link #PROPIEDAD_ROL} ({@code administrativo},
      * {@code medico} o {@code paciente}). También se puede abrir una pantalla concreta:
-     * {@code pacientes} (CU12), {@code citas} (CU13), {@code miscitas} (CU01),
-     * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
-     * {@code pruebas} (CU10) o {@code informes} (CU09).
+     * {@code pacientes} (CU12), {@code citas} (CU13), {@code agendas} (CU14),
+     * {@code disponibilidad} (CU14), {@code miscitas} (CU01), {@code historial} (CU03),
+     * {@code notificaciones} (CU02), {@code solicitudes} (CU06), {@code pruebas} (CU10) o
+     * {@code informes} (CU09).
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
@@ -65,6 +70,8 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_MENU = "menu";
     public static final String PANTALLA_PACIENTES = "pacientes";
     public static final String PANTALLA_CITAS = "citas";
+    public static final String PANTALLA_AGENDAS = "agendas";
+    public static final String PANTALLA_DISPONIBILIDAD = "disponibilidad";
     public static final String PANTALLA_MIS_CITAS = "miscitas";
     public static final String PANTALLA_PRUEBAS = "pruebas";
     public static final String PANTALLA_SOLICITUDES = "solicitudes";
@@ -81,6 +88,14 @@ public class AplicacionCliente extends Application {
         }
         if (PANTALLA_CITAS.equals(pantalla)) {
             abrirCitas(ventana);
+            return;
+        }
+        if (PANTALLA_AGENDAS.equals(pantalla)) {
+            abrirAgendas(ventana);
+            return;
+        }
+        if (PANTALLA_DISPONIBILIDAD.equals(pantalla)) {
+            abrirDisponibilidad(ventana);
             return;
         }
         if (PANTALLA_MIS_CITAS.equals(pantalla)) {
@@ -145,8 +160,9 @@ public class AplicacionCliente extends Application {
 
         Tab tabPacientes = crearPestana("Pacientes (CU12)", () -> cargarPacientes(servicioPacientes));
         Tab tabCitas = crearPestana("Citas médicas (CU13)", this::cargarCitas);
+        Tab tabAgendas = crearPestana("Agendas (CU14)", this::cargarAgendas);
 
-        pestanas.getTabs().addAll(tabPacientes, tabCitas);
+        pestanas.getTabs().addAll(tabPacientes, tabCitas, tabAgendas);
         cargarContenidoSiVacio(tabPacientes, () -> cargarPacientes(servicioPacientes));
 
         mostrarVentanaPestanas(ventana, pestanas,
@@ -168,8 +184,9 @@ public class AplicacionCliente extends Application {
         Tab tabSolicitudes = crearPestana("Solicitudes (CU06)", () -> cargarSolicitudes(servicioSolicitudes));
         Tab tabPruebas = crearPestana("Pruebas (CU10)", this::cargarPruebas);
         Tab tabInformes = crearPestana("Informes (CU09)", this::cargarInformes);
+        Tab tabDisponibilidad = crearPestana("Disponibilidad (CU14)", this::cargarDisponibilidad);
 
-        pestanas.getTabs().addAll(tabSolicitudes, tabPruebas, tabInformes);
+        pestanas.getTabs().addAll(tabSolicitudes, tabPruebas, tabInformes, tabDisponibilidad);
         cargarContenidoSiVacio(tabSolicitudes, () -> cargarSolicitudes(servicioSolicitudes));
 
         String donde = servicioSolicitudes instanceof ServicioSolicitudesSocket socket
@@ -275,6 +292,18 @@ public class AplicacionCliente extends Application {
         return cargarFxml("PantallaBusquedaCitas.fxml", () -> new PantallaBusquedaCitas(gestor));
     }
 
+    private Parent cargarAgendas() {
+        ServicioAgendas servicio = FabricaServicioAgendas.crear(System::getProperty);
+        GestorAgendasCliente gestor = new GestorAgendasCliente(servicio);
+        return cargarFxml("PantallaAgendas.fxml", () -> new PantallaAgendas(gestor));
+    }
+
+    private Parent cargarDisponibilidad() {
+        ServicioAgendas servicio = FabricaServicioAgendas.crear(System::getProperty);
+        GestorAgendasCliente gestor = new GestorAgendasCliente(servicio);
+        return cargarFxml("PantallaDisponibilidad.fxml", () -> new PantallaDisponibilidad(gestor));
+    }
+
     private Parent cargarSolicitudes(ServicioSolicitudes servicio) {
         GestorSolicitudesCliente gestor = new GestorSolicitudesCliente(servicio,
                 FabricaServicioSolicitudes.idMedico(System::getProperty));
@@ -377,6 +406,61 @@ public class AplicacionCliente extends Application {
         ventana.setMinHeight(480);
         ventana.setScene(escena);
         ventana.show();
+    }
+
+    /** Pantalla de CU14 (administración de agendas), provisional hasta que CU23 ofrezca el menú principal. */
+    private void abrirAgendas(Stage ventana) throws IOException {
+        ServicioAgendas servicio;
+        try {
+            servicio = FabricaServicioAgendas.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        GestorAgendasCliente gestor = new GestorAgendasCliente(servicio);
+
+        FXMLLoader cargador = new FXMLLoader(getClass().getResource("PantallaAgendas.fxml"));
+        cargador.setControllerFactory(tipo -> new PantallaAgendas(gestor));
+        Parent raiz = cargador.load();
+
+        Scene escena = new Scene(raiz, 1080, 640);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        ventana.setTitle("Radiodiagnóstico · Agendas de recursos" + descripcionAgendas(servicio));
+        ventana.setMinWidth(940);
+        ventana.setMinHeight(520);
+        ventana.setScene(escena);
+        ventana.show();
+    }
+
+    /** Pantalla de CU14 (disponibilidad), provisional hasta que CU23 ofrezca el menú principal. */
+    private void abrirDisponibilidad(Stage ventana) throws IOException {
+        ServicioAgendas servicio;
+        try {
+            servicio = FabricaServicioAgendas.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        GestorAgendasCliente gestor = new GestorAgendasCliente(servicio);
+
+        FXMLLoader cargador = new FXMLLoader(getClass().getResource("PantallaDisponibilidad.fxml"));
+        cargador.setControllerFactory(tipo -> new PantallaDisponibilidad(gestor));
+        Parent raiz = cargador.load();
+
+        Scene escena = new Scene(raiz, 1020, 600);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        ventana.setTitle("Radiodiagnóstico · Disponibilidad de recursos" + descripcionAgendas(servicio));
+        ventana.setMinWidth(900);
+        ventana.setMinHeight(480);
+        ventana.setScene(escena);
+        ventana.show();
+    }
+
+    private static String descripcionAgendas(ServicioAgendas servicio) {
+        if (servicio instanceof ServicioAgendasSocket socket) {
+            return " · servidor " + socket.host() + ":" + socket.puerto();
+        }
+        return " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
     }
 
     /** Pantalla de CU10, provisional hasta que CU23 ofrezca el menú principal. */
