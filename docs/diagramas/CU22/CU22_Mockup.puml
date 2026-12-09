@@ -1,0 +1,31 @@
+@startsalt CU22_Mockup
+title CU22 · Mockup · Operaciones guardadas
+{+
+  <b>Radiodiagnóstico · Operaciones guardadas</b> | . | . | . | [Actualizar]
+  ==
+  {
+    <b>Mis operaciones en curso</b>
+    {#
+      Tipo | Datos | Guardada | Caduca
+      Alta de paciente (CU12) | 12345678Z Ana López | 08/12/2026 10:15 | 09/12/2026 10:15
+      Reprogramar varias citas (CU13) | 2 citas | 08/12/2026 09:40 | 09/12/2026 09:40
+    }
+    [Nueva operación]
+  }
+  ..
+  {
+    <b>Operación guardada · Alta de paciente (CU12)</b>
+    {
+      Tipo: | ^Alta de paciente (CU12)^
+      DNI/NIE | "12345678Z       "
+      Tarjeta sanitaria | "                "
+      Nombre | "Ana             "
+      Apellidos | "López          "
+      Teléfono | "                "
+    }
+    [Guardar para después] | [Confirmar] | [Descartar]
+  }
+  ==
+  <color:green>Operación guardada. Podrás continuarla después; si no la tocas, caduca a las 24 horas.</color>
+}
+@endsalt
