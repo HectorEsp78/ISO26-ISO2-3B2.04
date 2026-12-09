@@ -3041,6 +3041,252 @@ Respeta el orden secuencial de las iteraciones (DEC-095) y reutiliza el modelo d
 
 ---
 
+## DEC-118: Modelo de la agenda y de sus franjas
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+La agenda y sus franjas se modelan en `comun.dominio` con records y enums, para que los compartan el servidor y el cliente:
+
+- `Agenda`: `id`, `idRecurso`, `fecha`, `apertura`, `cierre`, `estado` (`EstadoAgenda`), `observaciones` (máximo 500 caracteres) y `franjas` (`List<FranjaAgenda>`, copiada de forma inmutable). Ofrece `cerrada()`, `franjaQueContiene(inicio, fin)` y `conFranjas(franjas)`.
+- `FranjaAgenda`: `id`, `inicio`, `fin`, `estado` (`EstadoFranja`), `motivoBloqueo` (máximo 255 caracteres). Ofrece `disponible()`, `solapaCon(otra)` y `conEstado(estado, motivo)`.
+- `DatosAgenda`: `idRecurso`, `fecha`, `apertura`, `cierre` y `observaciones`.
+- `DatosFranja`: `inicio`, `fin`, `estado` y `motivoBloqueo`.
+- `EstadoAgenda`: `ABIERTA` y `CERRADA`. `EstadoFranja`: `DISPONIBLE` y `BLOQUEADA`.
+- `ResultadoAgenda`: `SIN_AGENDA`, `DISPONIBLE` y `NO_DISPONIBLE`.
+
+Las validaciones de forma son: `apertura < cierre`; una franja debe estar dentro de la jornada y cumplir `inicio < fin`; `observaciones` no supera 500 caracteres; `motivoBloqueo` es obligatorio al bloquear (1 a 255 caracteres) y se vacía al desbloquear. Las observaciones son de la agenda; el motivo de bloqueo, de cada franja.
+
+### Alternativas consideradas
+
+Modelar la agenda por médico. Se descarta por DEC-117: no existe catálogo de médicos y la cita de CU13 agenda por recurso.
+
+Guardar las franjas como texto dentro de la agenda. Se descarta porque impide comprobar solapes y disponibilidad con consultas sencillas y complica el protocolo.
+
+### Justificación
+
+Reutiliza el recurso de CU13, encaja con la pantalla (agenda con lista de franjas) y permite comprobar si una cita cabe en una única franja `DISPONIBLE`, que es lo que exige DEC-117.
+
+### Consecuencias
+
+- Las clases viven en `comun.dominio` y las usan el servidor y el cliente.
+- `AgendaDAO` traduce las filas de `agenda` y `franja_agenda` a estos records.
+- `ProtocoloAgendas` serializa y lee la agenda con sus franjas.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-119: Interfaz `IAgendaService` y reglas de negocio de las agendas
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+El servidor expone `IAgendaService` en `servidor.agendas`:
+
+- `crearAgenda(DatosAgenda)`, `buscarAgenda(idRecurso, fecha)`, `buscarAgendas(idRecurso, desde, hasta)`.
+- `cerrarAgenda(id)`, `eliminarAgenda(id)`.
+- `anadirFranja(idAgenda, DatosFranja)`, `modificarFranja(idAgenda, idFranja, DatosFranja)`, `bloquearFranja(idAgenda, idFranja, motivo)`, `desbloquearFranja(idAgenda, idFranja)`.
+- `consultarDisponibilidad(idRecurso, desde, hasta)` y `comprobar(idRecurso, inicio, fin)`.
+
+Reglas:
+
+- Crear: el recurso existe (si no, `CAMPO_NO_VALIDO` con `idRecurso`), la fecha no es pasada (RN-06), `apertura < cierre`, observaciones de hasta 500 caracteres y no hay otra agenda del mismo recurso y fecha (`AGENDA_YA_EXISTE`). La agenda nace `ABIERTA`.
+- Cerrar: la agenda existe; pasa a `CERRADA`. Si ya estaba cerrada, `AGENDA_CERRADA`.
+- Eliminar: la agenda existe y se borra con sus franjas. No se comprueba si hay citas: la integración es blanda y, al desaparecer la agenda, ese recurso y fecha vuelven a DEC-044 (DEC-122).
+- Añadir, modificar, bloquear o desbloquear una franja: la agenda existe y está `ABIERTA` (si no, `AGENDA_CERRADA`), la franja está dentro de la jornada, `inicio < fin`, no se solapa con otra de la misma agenda (`FRANJA_SOLAPADA`) y el motivo de bloqueo cumple la DEC-118.
+- Consultar disponibilidad: devuelve las agendas del rango con solo sus franjas `DISPONIBLE`, sin las agendas `CERRADA`. Si no hay ninguna, devuelve una lista vacía (FA-07).
+- `comprobar`: si no hay agenda del recurso y fecha, `SIN_AGENDA`; si la agenda está `CERRADA` o la cita no cabe entera en una única franja `DISPONIBLE`, `NO_DISPONIBLE`; si cabe, `DISPONIBLE`.
+
+Los rechazos lanzan `AgendaException` con `AGENDA_YA_EXISTE`, `AGENDA_NO_ENCONTRADA`, `AGENDA_CERRADA`, `FRANJA_SOLAPADA` o `FRANJA_NO_ENCONTRADA`, además de los códigos generales de campo. `AgendaService` depende de `AgendaDAO`; este lee la tabla `recurso` directamente para comprobar el recurso, sin depender de `ICitaService` y sin crear un ciclo con la integración de DEC-122.
+
+### Alternativas consideradas
+
+Poner las reglas en `AgendaDAO`. Se descarta porque mezclaría persistencia y negocio y dificultaría las pruebas.
+
+Bloquear el borrado de una agenda o de una franja con citas `PROGRAMADA`. Se descarta porque la integración de DEC-117 es blanda y porque obligaría a que `AgendaService` dependiera de `ICitaService`, creando un ciclo (`CitaService` ya depende de `IAgendaService`). Se documenta que, al borrar, ese recurso y fecha vuelven a DEC-044.
+
+### Justificación
+
+Mantiene la separación entre interfaz, servicio y acceso a datos que ya usan CU12, CU13 y CU22, y deja la integración con CU13 en una sola comprobación adicional.
+
+### Consecuencias
+
+- `CitaService` pasa a depender de `IAgendaService` (DEC-122).
+- `AgendaDAO` implementa las consultas y las transacciones de solapes.
+- Las pruebas del servicio usan H2 y dobles de `AgendaDAO` cuando conviene.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-120: Operaciones del protocolo y errores de CU14
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+`ProtocoloAgendas` (en `comun.protocolo`) define estas operaciones, con el mismo formato y escape que `Protocolo` (DEC-057):
+
+- `CREAR_AGENDA;idRecurso;fecha;apertura;cierre;observaciones`.
+- `BUSCAR_AGENDA;idRecurso;fecha`.
+- `BUSCAR_AGENDAS;idRecurso;desde;hasta`.
+- `CERRAR_AGENDA;id` y `ELIMINAR_AGENDA;id`.
+- `ANADIR_FRANJA;idAgenda;inicio;fin;estado;motivo`.
+- `MODIFICAR_FRANJA;idAgenda;idFranja;inicio;fin;estado;motivo`.
+- `BLOQUEAR_FRANJA;idAgenda;idFranja;motivo` y `DESBLOQUEAR_FRANJA;idAgenda;idFranja`.
+- `CONSULTAR_DISPONIBILIDAD;idRecurso;desde;hasta`.
+
+Fechas en ISO (`aaaa-mm-dd`), horas en `hh:mm` y campos vacíos como «no indicado». La agenda se envía como `id;idRecurso;fecha;apertura;cierre;estado;observaciones;n;franja…`, donde cada franja es `id;inicio;fin;estado;motivoBloqueo`; las listas van precedidas de su número de elementos, como en CU13. `ELIMINAR_AGENDA` responde `OK` sin datos.
+
+El catálogo de recursos se sigue pidiendo con `LISTAR_RECURSOS`, la operación que ya registra CU13 en `OperacionesCitas`; CU14 no la registra otra vez porque `ManejadorPeticiones` rechaza nombres duplicados.
+
+Se añade un bloque `// --- CU14 ---` a `CodigoError`, después del bloque de CU22, con `AGENDA_YA_EXISTE`, `AGENDA_NO_ENCONTRADA`, `AGENDA_CERRADA`, `FRANJA_SOLAPADA`, `FRANJA_NO_ENCONTRADA` y `FUERA_DE_AGENDA`. El recurso inexistente se comunica con `CAMPO_NO_VALIDO` e `idRecurso`, como hace CU13.
+
+### Alternativas consideradas
+
+Registrar un `LISTAR_RECURSOS` propio de CU14. Se descarta porque el nombre ya está registrado por CU13 y `ManejadorPeticiones` lanza `IllegalStateException` al duplicarlo.
+
+Una operación genérica `AGENDA;acción;…`. Se descarta porque el resto de casos de uso usa una operación por acción y así el cliente y el servidor comparten constantes.
+
+### Justificación
+
+Sigue el patrón de `ProtocoloCitas` y `ProtocoloOperaciones`, y reutiliza lo que ya existe para no duplicar el catálogo de recursos.
+
+### Consecuencias
+
+- `OperacionesAgendas` registra las operaciones y convierte `AgendaException` en `ERROR;código;detalle`.
+- El cliente `ServicioAgendasSocket` compone y lee estas líneas.
+- `FUERA_DE_AGENDA` lo usa también la integración de CU13 (DEC-122).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-121: Tablas `agenda` y `franja_agenda`
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+Se añaden al esquema dos tablas:
+
+- `agenda`: `id`, `id_recurso`, `fecha`, `apertura`, `cierre`, `estado` (`ABIERTA`/`CERRADA`), `observaciones` (`VARCHAR(500)`, opcional). Clave primaria `id`; `UNIQUE (id_recurso, fecha)` para que no haya dos agendas del mismo recurso y día; clave ajena a `recurso`; `CHECK` de estado y de `apertura < cierre`.
+- `franja_agenda`: `id`, `id_agenda`, `inicio`, `fin`, `estado` (`DISPONIBLE`/`BLOQUEADA`), `motivo_bloqueo` (`VARCHAR(255)`, opcional). Clave primaria `id`; clave ajena a `agenda` con `ON DELETE CASCADE`; `CHECK` de estado y de `inicio < fin`; índice `(id_agenda, inicio, fin)`.
+
+No se añade clave ajena a `cita`: la integración es blanda (DEC-117) y la agenda no debe atar el esquema de CU13. El SQL debe ser compatible con H2 en modo MySQL (DEC-093).
+
+### Alternativas consideradas
+
+Guardar las franjas como JSON o texto en la propia agenda. Se descarta por la dificultad de comprobar solapes y disponibilidad con SQL y por el coste de mantener ese formato.
+
+Poner la clave ajena de `franja_agenda` a `cita`. Se descarta porque una franja no pertenece a una cita y porque rompería la independencia entre CU13 y CU14.
+
+### Justificación
+
+Dos tablas sencillas permiten consultar la agenda por recurso y fecha, comprobar solapes y filtrar franjas `DISPONIBLE` con SQL, y encajan con el patrón de `01_esquema.sql`.
+
+### Consecuencias
+
+- `01_esquema.sql` gana la sección de CU14 y `02_datos.sql` puede añadir agendas de ejemplo.
+- `AgendaDAO` inserta, actualiza y borra con JDBC; el borrado de la agenda elimina sus franjas en cascada.
+- Las pruebas del servidor ejecutan el mismo esquema sobre H2.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-122: Integración de la agenda con las citas de CU13
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+La integración se limita a una comprobación adicional en `CitaService`, que pasa a tener un `IAgendaService`:
+
+- Se conservan los cuatro constructores actuales; todos delegan en un constructor completo `(dao, pacientes, reloj, solicitudes, agendas)` con `agendas = null` cuando no se indica. Se añade un constructor de producción `(dao, pacientes, solicitudes, agendas)` que usa el reloj del sistema.
+- `comprobarCita` sustituye la llamada directa a `dentroDeHorario` por `comprobarHorario`:
+  - si `agendas == null`, se aplica DEC-044 como hasta ahora;
+  - si `comprobar` devuelve `SIN_AGENDA`, se aplica DEC-044;
+  - si devuelve `DISPONIBLE`, la cita sigue;
+  - si devuelve `NO_DISPONIBLE`, se lanza `CitaException(FUERA_DE_AGENDA, inicio)`.
+- Una agenda `CERRADA` se trata como `NO_DISPONIBLE`: no se puede citar en ella.
+- La cita debe caber entera en una única franja `DISPONIBLE`; no se permite que cruce de una franja a otra.
+- No se modifican `Cita`, `DatosCita`, `ProtocoloCitas` ni la tabla `cita`. `AgendaDAO` lee `recurso` directamente para comprobar que existe, sin depender de `ICitaService` y sin crear un ciclo.
+- En `Servidor.crear`, tras el cableado de CU22, se crea `AgendaService` con `AgendaDAO`, se pasa a `CitaService` y se registran las operaciones de CU14 con `OperacionesAgendas`.
+- El borrado de una agenda o de una franja no se bloquea por tener citas: al desaparecer la agenda, ese recurso y fecha vuelven a DEC-044. El antiguo CA-09 del issue, que pedía bloquear el borrado, queda obsoleto frente a DEC-117.
+
+### Alternativas consideradas
+
+Integración estricta: toda cita exige agenda y DEC-044 desaparece. Se descarta porque rompe los datos y las pruebas de CU13 y obliga a crear agendas para todos los recursos y fechas desde el primer día.
+
+Añadir `id_medico` a `Cita` y modelar la agenda por médico. Se descarta por DEC-117 y por el coste de reabrir CU13.
+
+Bloquear el borrado con citas. Se descarta por el ciclo `CitaService → IAgendaService → ICitaService` y porque la integración blanda ya define el comportamiento al desaparecer la agenda.
+
+### Justificación
+
+Es la forma de que la agenda condicione de verdad la asignación de citas sin tocar el modelo ni las pruebas de CU13, y deja DEC-044 como respaldo para los recursos y días sin agenda.
+
+### Consecuencias
+
+- Las pruebas actuales de CU13 siguen pasando con `agendas = null`.
+- Se añaden pruebas de integración: `SIN_AGENDA` mantiene DEC-044, `DISPONIBLE` permite la cita y `NO_DISPONIBLE` la rechaza con `FUERA_DE_AGENDA`.
+- `CitaService` gana un constructor y un método privado; no cambia su interfaz `ICitaService`.
+- La agenda tiene prioridad sobre DEC-044 para ese recurso y fecha.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-123: Estructura del cliente y cableado de CU14
+
+**Fecha:** 08/12/2026
+
+### Decisión
+
+El cliente sigue el patrón de CU13 y CU22:
+
+- Presentación JavaFX: `PantallaAgendas` (administración), `PantallaDisponibilidad` (médico), `FormularioAgenda` y `FormularioFranja`; FXML `PantallaAgendas.fxml` y `PantallaDisponibilidad.fxml`.
+- Lógica: `GestorAgendasCliente`, `EntradaAgenda`, `EntradaFranja`, `ResultadoAgendas<T>`, `MensajesAgendas` y `FormatosAgendas`. El gestor valida formatos y traduce los errores del servidor; las reglas de negocio las decide el servidor.
+- Servicio: `ServicioAgendas` con `ServicioAgendasSocket` y `ServicioAgendasEnMemoria`, más `FabricaServicioAgendas` y `ExcepcionServicioAgendas`. El servicio socket reutiliza `LISTAR_RECURSOS` de `ProtocoloCitas` para el catálogo de recursos.
+- `AplicacionCliente` añade `PANTALLA_AGENDAS = "agendas"` y `PANTALLA_DISPONIBILIDAD = "disponibilidad"`, una pestaña «Agendas (CU14)» en el menú administrativo y otra «Disponibilidad (CU14)» en el menú del médico.
+- En `Servidor.crear`, tras CU22, se registran `OperacionesAgendas` y se pasa `IAgendaService` a `CitaService` (DEC-122).
+
+### Alternativas consideradas
+
+Reutilizar `ServicioCitas` para las agendas. Se descarta porque mezclaría dos protocolos y dos responsabilidades en una interfaz ya cerrada.
+
+No ofrecer `ServicioAgendasEnMemoria`. Se descarta porque el resto de casos de uso permiten probar el cliente sin servidor y CU14 debe hacer lo mismo.
+
+### Justificación
+
+Mantiene la misma separación presentación / lógica / servicio que el resto del cliente, permite probar el gestor con JUnit y deja la pantalla del médico en modo de solo lectura.
+
+### Consecuencias
+
+- Se añaden las clases y FXML indicados al módulo `cliente`.
+- El menú administrativo y el del médico ganan una pestaña; también se puede abrir cada pantalla con `-Dradiodiagnostico.pantalla=agendas` o `disponibilidad`.
+- El modo sin servidor usa `ServicioAgendasEnMemoria` con datos de ejemplo.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -3070,3 +3316,4 @@ Respeta el orden secuencial de las iteraciones (DEC-095) y reutiliza el modelo d
 | 08/12/2026 | Modificada la decisión DEC-098 y la guía de versionado (versión 2.0) por indicación de la profesora: la 1.0.0 queda para la entrega final; el pom padre sube +0.1.0 en cada *release* y cada módulo +0.1.0 en cada iteración que lo modifica. Corregidas las versiones de `main` (0.1.0 / 0.5.0) y `develop` (0.1.0 / 0.7.0) y sustituido el tag `v1.0.0` por `v0.1.0`. |
 | 08/12/2026 | Incorporadas las decisiones DEC-110 a DEC-116 derivadas del diseño de CU22 (ciclo de vida y caducidad, usuario provisional, tipos de operación y ejecutores, validación al guardar y al confirmar, protocolo y errores, modelo y tabla, y estructura del servidor y del cliente), pendientes de aprobación. |
 | 08/12/2026 | Incorporada la decisión DEC-117 (agenda de CU14 por recurso, integración blanda con CU13 y códigos de error propios de agendas), aprobada. |
+| 08/12/2026 | Incorporadas las decisiones DEC-118 a DEC-123 derivadas del análisis y diseño de CU14 (modelo de agenda y franjas, interfaz y reglas, protocolo y errores, tablas, integración con CU13 y estructura del cliente), pendientes de aprobación. |
