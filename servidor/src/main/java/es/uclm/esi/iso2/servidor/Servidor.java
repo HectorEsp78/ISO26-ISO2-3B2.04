@@ -1,5 +1,8 @@
 package es.uclm.esi.iso2.servidor;
 
+import es.uclm.esi.iso2.servidor.agendas.AgendaDAO;
+import es.uclm.esi.iso2.servidor.agendas.AgendaService;
+import es.uclm.esi.iso2.servidor.agendas.IAgendaService;
 import es.uclm.esi.iso2.servidor.citas.CitaDAO;
 import es.uclm.esi.iso2.servidor.citas.CitaService;
 import es.uclm.esi.iso2.servidor.citas.ComprobacionPaciente;
@@ -33,6 +36,7 @@ import es.uclm.esi.iso2.servidor.pruebas.PruebaService;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePrueba;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePruebaAdapter;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
+import es.uclm.esi.iso2.servidor.red.OperacionesAgendas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
 import es.uclm.esi.iso2.servidor.red.OperacionesEnCurso;
@@ -108,8 +112,10 @@ public final class Servidor implements AutoCloseable {
         ICatalogoPruebas catalogo = new CatalogoPruebas(new CatalogoPruebasDAO(conexiones));
         ISolicitudService solicitudes = new SolicitudService(
                 new SolicitudDAO(conexiones), comprobadorPacientes, catalogo);
+        // CU14: agendas de los recursos. CitaService las consulta para decidir el horario (DEC-122).
+        IAgendaService agendas = new AgendaService(new AgendaDAO(conexiones), Clock.systemDefaultZone());
         // CU13 comprueba pacientes (DEC-064) y enlaza/libera solicitudes de CU06 (DEC-088 y DEC-089).
-        ICitaService citas = new CitaService(new CitaDAO(conexiones), comprobacion, solicitudes);
+        ICitaService citas = new CitaService(new CitaDAO(conexiones), comprobacion, solicitudes, agendas);
         // Al dar de baja a un paciente se cancelan sus citas pendientes (DEC-048).
         IPacienteService pacientes = new PacienteService(pacienteDao, citas::cancelarCitasPendientes);
 
@@ -145,6 +151,8 @@ public final class Servidor implements AutoCloseable {
         OperacionesEnCurso.registrar(manejador, new OperacionEnCursoService(new OperacionEnCursoDAO(conexiones),
                 List.of(new EjecutorAltaPaciente(pacientes), new EjecutorProgramarCita(citas),
                         new EjecutorReprogramarCitas(citas)), Clock.systemDefaultZone()));
+        // CU14: operaciones de agendas (DEC-120 y DEC-123). LISTAR_RECURSOS ya lo registra CU13.
+        OperacionesAgendas.registrar(manejador, agendas);
 
         // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
