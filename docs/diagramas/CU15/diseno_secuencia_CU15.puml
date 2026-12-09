@@ -1,0 +1,291 @@
+@startuml diseno_secuencia_CU15
+skinparam style strictuml
+skinparam shadowing false
+autonumber
+hide footbox
+
+title Diagrama de Secuencia de Diseño - CU15: Administrar listas de espera
+
+actor "Personal\nAdministrativo" as PA
+participant ":PantallaListasEspera" as UI
+participant ":GestorListasEsperaCliente" as Ctrl
+participant ":IServicioListasEspera\n(Socket)" as Sock
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesListasEspera" as Op
+participant ":IListaEsperaService" as Svc
+participant ":ISolicitudService\n(CU06)" as SolSvc
+participant ":IPacienteService\n(CU12)" as PacSvc
+participant ":IAgendaService\n(CU14)" as AgSvc
+participant ":ICitaService\n(CU13)" as CitSvc
+participant ":IListaEsperaDAO" as DAO
+database "MySQL" as BD
+
+== 6.1. Consultar y filtrar lista de espera ==
+PA -> UI : abre «Listas de espera» y aplica filtros
+activate UI
+UI -> Ctrl : buscar(FiltroListaEsperaDTO)
+activate Ctrl
+Ctrl -> Sock : buscarEntradas(filtro)
+activate Sock
+Sock -> MP : "LISTAR_ESPERA;tipo;prioridad;estado;dni" (TCP DEC-039)
+activate MP
+MP -> Op : LISTAR_ESPERA(args)
+activate Op
+Op -> Svc : buscarEntradas(filtro)
+activate Svc
+Svc -> DAO : buscar(filtro)
+activate DAO
+DAO -> BD : SELECT ... FROM lista_espera\nORDER BY prioridad, fecha_entrada ASC
+BD --> DAO : ResultSet
+DAO --> Svc : List<EntradaListaEspera>
+deactivate DAO
+Svc --> Op : List<EntradaListaEspera>
+deactivate Svc
+Op --> MP : "OK;<n>;<entrada1>;..."
+deactivate Op
+MP --> Sock : "OK;<n>;<entrada1>;..."
+deactivate MP
+Sock --> Ctrl : List<EntradaListaEspera>
+deactivate Sock
+alt Lista con resultados
+  Ctrl --> UI : ResultadoListaEspera.correcto(entradas)
+  UI --> PA : Muestra tabla ordenada (prioridad + FIFO)
+else Lista vacía (FA-04)
+  Ctrl --> UI : ResultadoListaEspera.correcto([], "Sin entradas coincidentes")
+  UI --> PA : Informa de lista vacía
+end
+deactivate Ctrl
+
+== 6.2. Registrar entrada en lista de espera ==
+PA -> UI : pulsa «Añadir a lista» e introduce solicitud, prioridad y observaciones
+UI -> Ctrl : registrar(idSolicitud, prioridad, observaciones)
+activate Ctrl
+Ctrl -> Sock : registrarEntrada(AltaListaEsperaRequestDTO)
+activate Sock
+Sock -> MP : "REGISTRAR_ESPERA;idSolicitud;prioridad;observaciones"
+activate MP
+MP -> Op : REGISTRAR_ESPERA(args)
+activate Op
+Op -> Svc : registrarEntrada(reqDTO)
+activate Svc
+Svc -> SolSvc : obtenerSolicitud(idSolicitud)
+activate SolSvc
+SolSvc --> Svc : solicitud
+deactivate SolSvc
+Svc -> PacSvc : comprobar(solicitud.dniPaciente())
+activate PacSvc
+PacSvc --> Svc : EstadoPaciente
+deactivate PacSvc
+Svc -> DAO : existeActivaPorSolicitud(idSolicitud)
+activate DAO
+DAO -> BD : SELECT COUNT(*) FROM lista_espera\nWHERE id_solicitud=? AND estado='EN_ESPERA'
+BD --> DAO : 0 / 1
+DAO --> Svc : boolean
+deactivate DAO
+
+alt Solicitud PENDIENTE_DE_CITAR, paciente ACTIVO y no existe EN_ESPERA (RN-02, RN-03)
+  Svc -> DAO : crear(EntradaListaEspera[estado=EN_ESPERA])
+  activate DAO
+  DAO -> BD : INSERT INTO lista_espera ...
+  BD --> DAO : id generado
+  DAO --> Svc : entradaCreada
+  deactivate DAO
+  Svc --> Op : entradaCreada
+  Op --> MP : "OK;<entrada>"
+  MP --> Sock : "OK;<entrada>"
+  Sock --> Ctrl : EntradaListaEspera
+  Ctrl --> UI : ResultadoListaEspera.correcto(entradaCreada)
+  UI --> PA : Confirma alta y actualiza tabla
+else Validación fallida (FA-01, FA-02, FA-03)
+  Svc --> Op : throw ListaEsperaException\n(SOLICITUD_NO_MODIFICABLE /\nPACIENTE_DE_BAJA / DUPLICADA)
+  Op --> MP : "ERROR;<codigo>;<detalle>"
+  MP --> Sock : "ERROR;<codigo>;<detalle>"
+  Sock --> Ctrl : throw ExcepcionServicioListasEspera
+  Ctrl --> UI : ResultadoListaEspera.error(mensaje)
+  UI --> PA : Muestra error sin registrar
+end
+deactivate Svc
+deactivate Op
+deactivate MP
+deactivate Sock
+deactivate Ctrl
+
+== 6.3. Cambiar prioridad ==
+PA -> UI : selecciona entrada EN_ESPERA, nueva prioridad y motivo
+UI -> Ctrl : cambiarPrioridad(idEntrada, nuevaPrioridad, motivo)
+activate Ctrl
+Ctrl -> Sock : cambiarPrioridad(CambiarPrioridadRequestDTO)
+activate Sock
+Sock -> MP : "CAMBIAR_PRIORIDAD_ESPERA;idEntrada;nuevaPrioridad;motivo"
+activate MP
+MP -> Op : CAMBIAR_PRIORIDAD_ESPERA(args)
+activate Op
+Op -> Svc : cambiarPrioridad(reqDTO)
+activate Svc
+Svc -> DAO : buscarPorId(idEntrada)
+activate DAO
+DAO --> Svc : Optional<EntradaListaEspera>
+deactivate DAO
+
+alt Entrada EN_ESPERA, prioridad distinta y motivo 1..255 (RN-05)
+  Svc -> DAO : actualizarPrioridad(idEntrada, nuevaPrioridad, motivo)
+  activate DAO
+  DAO -> BD : UPDATE lista_espera SET prioridad=?,\nmotivo_cambio_prioridad=?\nWHERE id=? AND estado='EN_ESPERA'
+  BD --> DAO : 1 fila actualizada
+  DAO --> Svc : true
+  deactivate DAO
+  Svc --> Op : entradaActualizada
+  Op --> MP : "OK;<entrada>"
+  MP --> Sock : "OK;<entrada>"
+  Sock --> Ctrl : EntradaListaEspera
+  Ctrl --> UI : ResultadoListaEspera.correcto(entradaActualizada)
+  UI --> PA : Refresca orden de la lista
+else Sin motivo, misma prioridad o no EN_ESPERA (FA-05, FA-06)
+  Svc --> Op : throw ListaEsperaException\n(CAMPO_OBLIGATORIO /\nPRIORIDAD_SIN_CAMBIO / NO_MODIFICABLE)
+  Op --> MP : "ERROR;<codigo>;<detalle>"
+  MP --> Sock : "ERROR;<codigo>;<detalle>"
+  Sock --> Ctrl : throw ExcepcionServicioListasEspera
+  Ctrl --> UI : ResultadoListaEspera.error(mensaje)
+  UI --> PA : Muestra alerta de error
+end
+deactivate Svc
+deactivate Op
+deactivate MP
+deactivate Sock
+deactivate Ctrl
+
+== 6.4. Consultar huecos disponibles y asignar cita atómicamente ==
+PA -> UI : selecciona entrada EN_ESPERA, recurso y rango de fechas
+UI -> Ctrl : consultarHuecos(idEntrada, idRecurso, desde, hasta)
+activate Ctrl
+Ctrl -> Sock : consultarHuecos(idEntrada, idRecurso, desde, hasta)
+activate Sock
+Sock -> MP : "CONSULTAR_HUECOS_ESPERA;idEntrada;idRecurso;desde;hasta"
+activate MP
+MP -> Op : CONSULTAR_HUECOS_ESPERA(args)
+activate Op
+Op -> Svc : consultarHuecos(idEntrada, idRecurso, desde, hasta)
+activate Svc
+Svc -> AgSvc : consultarDisponibilidad(idRecurso, desde, hasta)
+activate AgSvc
+AgSvc --> Svc : List<Agenda> [franjas DISPONIBLE; si sin agenda, aplica DEC-044]
+deactivate AgSvc
+Svc -> CitSvc : buscarCitas(null, desde, hasta, PROGRAMADA)
+activate CitSvc
+CitSvc --> Svc : List<Cita> ocupadas
+deactivate CitSvc
+Svc -> Svc : calcularHuecosEnFranja(...) según duración del tipo de prueba (RN-06)
+Svc --> Op : List<HuecoDisponibleDTO>
+deactivate Svc
+Op --> MP : "OK;<n>;<hueco1>;..."
+deactivate Op
+MP --> Sock : "OK;<n>;<hueco1>;..."
+deactivate MP
+Sock --> Ctrl : List<HuecoDisponibleDTO>
+deactivate Sock
+
+alt Hay huecos libres
+  Ctrl --> UI : ResultadoListaEspera.correcto(huecos)
+  deactivate Ctrl
+  UI --> PA : Muestra huecos disponibles
+  PA -> UI : selecciona hueco y confirma asignación
+  UI -> Ctrl : asignarHueco(idEntrada, idRecurso, inicio, duracion)
+  activate Ctrl
+  Ctrl -> Sock : asignarHueco(AsignarHuecoRequestDTO)
+  activate Sock
+  Sock -> MP : "ASIGNAR_HUECO_ESPERA;idEntrada;idRecurso;inicio;duracion"
+  activate MP
+  MP -> Op : ASIGNAR_HUECO_ESPERA(args)
+  activate Op
+  Op -> Svc : asignarHueco(reqDTO)
+  activate Svc
+  Svc -> DAO : buscarPorId(idEntrada)
+  activate DAO
+  DAO --> Svc : Optional<EntradaListaEspera>
+  deactivate DAO
+  Svc -> CitSvc : asignarCita(DatosCita[dni, tipoPrueba, recurso, inicio, duracion, idSolicitud])
+  activate CitSvc
+  note right of CitSvc
+    CitaService valida paciente (CU12),
+    agenda (CU14 / DEC-044), solapes
+    y enlaza Solicitud -> CITADA (CU06, DEC-088).
+  end note
+  CitSvc --> Svc : citaCreada (o CitaException)
+  deactivate CitSvc
+
+  alt Cita creada y entrada sigue EN_ESPERA (RN-07)
+    Svc -> DAO : marcarAsignada(idEntrada, citaCreada.id(), ahora)
+    activate DAO
+    DAO -> BD : UPDATE lista_espera SET estado='ASIGNADA',\nid_cita=?, fecha_resolucion=?\nWHERE id=? AND estado='EN_ESPERA'
+    BD --> DAO : 1 fila actualizada
+    DAO --> Svc : true
+    deactivate DAO
+    Svc --> Op : AsignacionHuecoResponseDTO(entradaAsignada, citaCreada)
+    Op --> MP : "OK;<entrada>;<cita>"
+    MP --> Sock : "OK;<entrada>;<cita>"
+    Sock --> Ctrl : AsignacionHuecoResponseDTO
+    Ctrl --> UI : ResultadoListaEspera.correcto(responseDTO)
+    UI --> PA : Confirma cita creada y actualiza lista
+  else Solape, FUERA_DE_AGENDA o conflicto concurrente (FA-08, FA-09)
+    opt Si la cita se creó pero la entrada ya no estaba EN_ESPERA
+      Svc -> CitSvc : cancelarCita(citaCreada.id(), "Conflicto concurrente en lista de espera")
+      activate CitSvc
+      CitSvc --> Svc : citaCancelada (DEC-089 desasigna solicitud)
+      deactivate CitSvc
+    end
+    Svc --> Op : throw ListaEsperaException / CitaException
+    Op --> MP : "ERROR;<codigo>;<detalle>"
+    MP --> Sock : "ERROR;<codigo>;<detalle>"
+    Sock --> Ctrl : throw ExcepcionServicioListasEspera
+    Ctrl --> UI : ResultadoListaEspera.error(mensaje)
+    UI --> PA : Muestra conflicto y refresca huecos
+  end
+  deactivate Svc
+  deactivate Op
+  deactivate MP
+  deactivate Sock
+  deactivate Ctrl
+else Sin huecos disponibles (FA-07)
+  Ctrl --> UI : ResultadoListaEspera.correcto([], "No hay huecos disponibles")
+  deactivate Ctrl
+  UI --> PA : Informa de falta de disponibilidad
+end
+
+== 6.5. Retirar entrada (baja lógica) y error de conexión ==
+PA -> UI : pulsa «Retirar», introduce motivo y confirma
+UI -> Ctrl : retirar(idEntrada, motivo)
+activate Ctrl
+Ctrl -> Sock : retirarEntrada(RetirarEntradaRequestDTO)
+activate Sock
+alt Conexión activa
+  Sock -> MP : "RETIRAR_ESPERA;idEntrada;motivo"
+  activate MP
+  MP -> Op : RETIRAR_ESPERA(args)
+  activate Op
+  Op -> Svc : retirarEntrada(reqDTO)
+  activate Svc
+  Svc -> DAO : marcarRetirada(idEntrada, motivo, ahora)
+  activate DAO
+  DAO -> BD : UPDATE lista_espera SET estado='RETIRADA',\nmotivo_retirada=?, fecha_resolucion=?\nWHERE id=? AND estado='EN_ESPERA'
+  BD --> DAO : 1 fila actualizada
+  DAO --> Svc : true
+  deactivate DAO
+  Svc --> Op : entradaRetirada
+  deactivate Svc
+  Op --> MP : "OK;<entrada>"
+  deactivate Op
+  MP --> Sock : "OK;<entrada>"
+  deactivate MP
+  Sock --> Ctrl : EntradaListaEspera
+  Ctrl --> UI : ResultadoListaEspera.correcto(entradaRetirada)
+  UI --> PA : Confirma retirada y actualiza lista
+else Error de red en cualquier operación (FA-11)
+  Sock --> Ctrl : throw ExcepcionServicioListasEspera(SIN_CONEXION)
+  Ctrl --> UI : ResultadoListaEspera.error("Sin conexión con el servidor")
+  UI --> PA : Informa del error conservando los datos introducidos
+end
+deactivate Sock
+deactivate Ctrl
+deactivate UI
+
+@enduml

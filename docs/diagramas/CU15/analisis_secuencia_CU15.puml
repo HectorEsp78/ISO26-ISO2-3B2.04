@@ -1,0 +1,181 @@
+@startuml analisis_secuencia_CU15
+skinparam style strictuml
+skinparam shadowing false
+autonumber
+hide footbox
+
+title Diagrama de Secuencia de Análisis - CU15: Administrar listas de espera
+
+actor "Personal Administrativo" as PA
+boundary "PantallaListasEspera" as P <<boundary>>
+boundary "DialogosCU15\n(Alta/Prioridad/Hueco)" as D <<boundary>>
+control "GestorListasEspera" as G <<control>>
+entity "EntradaListaEspera" as E <<entity>>
+entity "Solicitud\n(CU06)" as Sol <<entity>>
+entity "Paciente\n(CU12)" as Pac <<entity>>
+entity "Agenda\n(CU14)" as Ag <<entity>>
+entity "Cita\n(CU13)" as Cit <<entity>>
+
+== 6.1. Consultar y filtrar lista de espera ==
+PA -> P : Acceder a «Listas de espera» e indicar filtros opcionales
+activate P
+P -> G : consultarListaEspera(filtro)
+activate G
+G -> E : buscarOrdenadas(filtro)
+activate E
+E --> G : listaOrdenada [prioridad + FIFO (RN-04)]
+deactivate E
+
+alt Hay entradas coincidentes
+  G --> P : listaOrdenada
+  P --> PA : Mostrar tabla ordenada por prioridad y fecha de entrada
+  PA -> P : Seleccionar una entrada
+  P --> PA : Mostrar detalle completo de la entrada
+else Sin resultados (FA-04)
+  G --> P : lista vacía
+  P --> PA : Informar de que no hay entradas para los filtros indicados
+end
+deactivate G
+
+== 6.2. Registrar entrada en lista de espera ==
+PA -> P : Pulsar «Añadir a lista de espera»
+P -> D : abrirFormularioAlta()
+activate D
+PA -> D : Seleccionar solicitud pendiente, revisar prioridad, observaciones y confirmar
+D -> G : registrarEntrada(idSolicitud, prioridad, observaciones)
+activate G
+G -> Sol : obtener(idSolicitud)
+activate Sol
+Sol --> G : solicitud
+deactivate Sol
+G -> Pac : comprobarActivo(solicitud.dniPaciente)
+activate Pac
+Pac --> G : estadoPaciente
+deactivate Pac
+G -> E : existeActivaPorSolicitud(idSolicitud)
+activate E
+E --> G : existeActiva
+deactivate E
+
+alt Datos válidos, solicitud PENDIENTE_DE_CITAR, paciente ACTIVO y sin duplicado (RN-02, RN-03)
+  G -> E : crear(solicitud, prioridad, observaciones) [estado = EN_ESPERA]
+  activate E
+  E --> G : entradaCreada
+  deactivate E
+  G --> D : entradaCreada
+  D --> P : Cerrar formulario y refrescar tabla
+  P --> PA : Confirmar alta en lista de espera
+else Dato inválido (FA-01), solicitud/paciente no válidos (FA-02) o duplicada (FA-03)
+  G --> D : Motivo del rechazo
+  D --> PA : Mostrar error sin registrar
+end
+deactivate G
+deactivate D
+
+== 6.3. Establecer o modificar prioridad ==
+PA -> P : Seleccionar entrada EN_ESPERA y pulsar «Cambiar prioridad»
+P -> D : abrirDialogoPrioridad(entrada)
+activate D
+PA -> D : Indicar nuevaPrioridad, motivo y confirmar
+D -> G : cambiarPrioridad(idEntrada, nuevaPrioridad, motivo)
+activate G
+G -> E : obtener(idEntrada)
+activate E
+E --> G : entrada
+deactivate E
+
+alt Entrada EN_ESPERA, prioridad distinta y motivo obligatorio (RN-05, RN-09)
+  G -> E : cambiarPrioridad(nuevaPrioridad, motivo) [conserva fechaEntrada]
+  activate E
+  E --> G : entradaActualizada
+  deactivate E
+  G --> D : entradaActualizada
+  D --> P : Cerrar diálogo y reordenar tabla
+  P --> PA : Confirmar cambio de prioridad
+else Sin motivo o misma prioridad (FA-05) / Entrada no EN_ESPERA (FA-06)
+  G --> D : Motivo del rechazo
+  D --> PA : Mostrar error sin modificar prioridad
+end
+deactivate G
+deactivate D
+
+== 6.4. Consultar huecos disponibles y asignar cita ==
+PA -> P : Seleccionar entrada EN_ESPERA y pulsar «Asignar hueco»
+P -> D : abrirDialogoAsignarHueco(entrada)
+activate D
+PA -> D : Elegir recurso y rango de fechas y pulsar «Buscar huecos»
+D -> G : consultarHuecosDisponibles(idEntrada, idRecurso, desde, hasta)
+activate G
+G -> Ag : consultarFranjasDisponibles(idRecurso, desde, hasta)
+activate Ag
+Ag --> G : agendasAbiertas [o respaldo horario DEC-044 si no hay agenda]
+deactivate Ag
+G -> Cit : buscarCitasProgramadas(idRecurso, desde, hasta)
+activate Cit
+Cit --> G : citasOcupadas
+deactivate Cit
+G -> G : Calcular huecos libres donde cabe la duración de la prueba (RN-06)
+
+alt Existen huecos disponibles
+  G --> D : listaHuecos
+  D --> PA : Mostrar huecos disponibles
+  PA -> D : Seleccionar hueco y confirmar asignación
+  D -> G : asignarHueco(idEntrada, idRecurso, inicio, duracion)
+  G -> Cit : crearCitaProgramada(paciente, tipoPrueba, recurso, inicio, duracion, idSolicitud)
+  activate Cit
+  Cit --> G : resultadoCita
+  deactivate Cit
+
+  alt Cita creada sin solapes ni conflictos de agenda (RN-07)
+    G -> Sol : marcarCitada(idSolicitud, cita.id)
+    activate Sol
+    Sol --> G : solicitudCitada
+    deactivate Sol
+    G -> E : marcarAsignada(idEntrada, cita.id) [estado = ASIGNADA]
+    activate E
+    E --> G : entradaAsignada
+    deactivate E
+    G --> D : Asignación completada (cita + entrada)
+    D --> P : Cerrar diálogo y actualizar lista
+    P --> PA : Confirmar cita asignada
+  else Solape, fuera de agenda (FA-08) o paciente/solicitud inválidos (FA-09)
+    G --> D : Motivo del conflicto (sin cambios parciales)
+    D --> PA : Mostrar error y refrescar huecos disponibles
+  end
+else No hay huecos disponibles (FA-07)
+  G --> D : lista vacía
+  D --> PA : Informar de que no hay huecos y permitir cambiar recurso o fechas
+end
+deactivate G
+deactivate D
+
+== 6.5. Retirar entrada de la lista de espera ==
+PA -> P : Seleccionar entrada EN_ESPERA y pulsar «Retirar»
+P --> PA : Solicitar motivo de retirada y confirmación
+alt Personal Administrativo indica motivo y confirma
+  PA -> P : Introducir motivo y confirmar
+  P -> G : retirarEntrada(idEntrada, motivo)
+  activate G
+  G -> E : obtener(idEntrada)
+  activate E
+  E --> G : entrada
+  deactivate E
+  alt Entrada EN_ESPERA y motivo válido (RN-08, RN-09)
+    G -> E : retirar(motivo) [estado = RETIRADA, baja lógica]
+    activate E
+    E --> G : entradaRetirada
+    deactivate E
+    G --> P : Confirmación de retirada
+    P --> PA : Mostrar confirmación y actualizar lista
+  else Entrada ya ASIGNADA/RETIRADA (FA-06) o sin motivo (FA-10)
+    G --> P : Error de validación
+    P --> PA : Mostrar error sin modificar estado
+  end
+  deactivate G
+else Desiste de retirar (FA-10)
+  PA -> P : Cancelar retirada
+  P --> PA : Mantener entrada sin cambios
+end
+
+deactivate P
+@enduml
