@@ -1,0 +1,348 @@
+@startuml diseno_clases_CU15
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+!pragma layout smetana
+set separator none
+left to right direction
+
+title Diagrama de Clases de Diseño - CU15: Administrar listas de espera
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  enum EstadoListaEspera {
+    EN_ESPERA
+    ASIGNADA
+    RETIRADA
+  }
+
+  enum Prioridad <<CU06>> {
+    URGENTE
+    PREFERENTE
+    ORDINARIO
+  }
+
+  class EntradaListaEspera <<DTO record>> {
+    + id: long
+    + idSolicitud: long
+    + dniPaciente: String
+    + idTipoPrueba: int
+    + prioridad: Prioridad
+    + fechaEntrada: LocalDateTime
+    + estado: EstadoListaEspera
+    + motivoCambioPrioridad: String
+    + motivoRetirada: String
+    + idCitaAsignada: Long
+    + fechaResolucion: LocalDateTime
+    + observaciones: String
+    + enEspera(): boolean
+  }
+
+  class AltaListaEsperaRequestDTO <<DTO record>> {
+    + idSolicitud: Long
+    + prioridad: Prioridad
+    + observaciones: String
+  }
+
+  class CambiarPrioridadRequestDTO <<DTO record>> {
+    + idEntrada: long
+    + nuevaPrioridad: Prioridad
+    + motivo: String
+  }
+
+  class AsignarHuecoRequestDTO <<DTO record>> {
+    + idEntrada: long
+    + idRecurso: Integer
+    + inicio: LocalDateTime
+    + duracionMinutos: Integer
+  }
+
+  class RetirarEntradaRequestDTO <<DTO record>> {
+    + idEntrada: long
+    + motivo: String
+  }
+
+  class FiltroListaEsperaDTO <<DTO record>> {
+    + idTipoPrueba: Integer
+    + prioridad: Prioridad
+    + estado: EstadoListaEspera
+    + dniPaciente: String
+  }
+
+  class HuecoDisponibleDTO <<DTO record>> {
+    + idRecurso: int
+    + inicio: LocalDateTime
+    + fin: LocalDateTime
+    + duracionMinutos: int
+  }
+
+  class AsignacionHuecoResponseDTO <<DTO record>> {
+    + entrada: EntradaListaEspera
+    + cita: Cita
+  }
+
+  class Cita <<CU13>> {
+    + id: long
+    + dniPaciente: String
+    + idTipoPrueba: int
+    + idRecurso: int
+    + inicio: LocalDateTime
+    + duracionMinutos: int
+    + estado: EstadoCita
+  }
+
+  class Recurso <<CU13>> {
+    + id: int
+    + nombre: String
+  }
+
+  class TipoPrueba <<CU13>> {
+    + id: int
+    + nombre: String
+    + duracionMinutos: int
+  }
+
+  class ProtocoloListasEspera <<utilidad>> {
+    + LISTAR_ESPERA: String
+    + REGISTRAR_ESPERA: String
+    + CAMBIAR_PRIORIDAD_ESPERA: String
+    + CONSULTAR_HUECOS_ESPERA: String
+    + ASIGNAR_HUECO_ESPERA: String
+    + RETIRAR_ESPERA: String
+    + peticionListar(f: FiltroListaEsperaDTO): String
+    + peticionRegistrar(r: AltaListaEsperaRequestDTO): String
+    + peticionCambiarPrioridad(r: CambiarPrioridadRequestDTO): String
+    + peticionConsultarHuecos(idEntrada: long, idRecurso: int, desde: LocalDate, hasta: LocalDate): String
+    + peticionAsignarHueco(r: AsignarHuecoRequestDTO): String
+    + peticionRetirar(r: RetirarEntradaRequestDTO): String
+    + respuestaEntradas(entradas: List<EntradaListaEspera>): String
+    + respuestaHuecos(huecos: List<HuecoDisponibleDTO>): String
+    + respuestaAsignacion(res: AsignacionHuecoResponseDTO): String
+    + respuestaError(codigo: CodigoError, detalle: String): String
+  }
+
+  class ProtocoloCitas <<CU13>> {
+    + LISTAR_TIPOS_PRUEBA: String
+    + LISTAR_RECURSOS: String
+  }
+
+  enum CodigoError <<CU15>> {
+    ENTRADA_ESPERA_NO_ENCONTRADA
+    ENTRADA_ESPERA_DUPLICADA
+    ENTRADA_ESPERA_NO_MODIFICABLE
+    PRIORIDAD_SIN_CAMBIO
+    SIN_HUECOS_DISPONIBLES
+  }
+
+  EntradaListaEspera --> EstadoListaEspera
+  EntradaListaEspera --> Prioridad
+  AsignacionHuecoResponseDTO --> EntradaListaEspera
+  AsignacionHuecoResponseDTO --> Cita
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  class OperacionesListasEspera <<red>> {
+    - service: IListaEsperaService
+    + registrar(m: ManejadorPeticiones, s: IListaEsperaService): void
+    - responder(args: List<String>, op: Supplier<String>): String
+  }
+
+  class ManejadorPeticiones <<CU12>> {
+    + registrar(nombre: String, operacion: Function<List<String>, String>): void
+    + atender(linea: String): String
+  }
+
+  interface IListaEsperaService {
+    + buscarEntradas(filtro: FiltroListaEsperaDTO): List<EntradaListaEspera>
+    + registrarEntrada(req: AltaListaEsperaRequestDTO): EntradaListaEspera
+    + cambiarPrioridad(req: CambiarPrioridadRequestDTO): EntradaListaEspera
+    + consultarHuecos(idEntrada: long, idRecurso: int, desde: LocalDate, hasta: LocalDate): List<HuecoDisponibleDTO>
+    + asignarHueco(req: AsignarHuecoRequestDTO): AsignacionHuecoResponseDTO
+    + retirarEntrada(req: RetirarEntradaRequestDTO): EntradaListaEspera
+  }
+
+  class ListaEsperaService {
+    + MAX_MOTIVO: int = 255
+    + MAX_OBSERVACIONES: int = 500
+    - dao: IListaEsperaDAO
+    - pacientes: IPacienteService
+    - solicitudes: ISolicitudService
+    - citas: ICitaService
+    - agendas: IAgendaService
+    - reloj: Clock
+    + buscarEntradas(filtro: FiltroListaEsperaDTO): List<EntradaListaEspera>
+    + registrarEntrada(req: AltaListaEsperaRequestDTO): EntradaListaEspera
+    + cambiarPrioridad(req: CambiarPrioridadRequestDTO): EntradaListaEspera
+    + consultarHuecos(idEntrada: long, idRecurso: int, desde: LocalDate, hasta: LocalDate): List<HuecoDisponibleDTO>
+    + asignarHueco(req: AsignarHuecoRequestDTO): AsignacionHuecoResponseDTO
+    + retirarEntrada(req: RetirarEntradaRequestDTO): EntradaListaEspera
+    - calcularHuecosEnFranja(idRecurso: int, inicio: LocalDateTime, fin: LocalDateTime, ocupadas: List<Cita>, duracion: int): List<HuecoDisponibleDTO>
+  }
+
+  interface IListaEsperaDAO {
+    + buscar(filtro: FiltroListaEsperaDTO): List<EntradaListaEspera>
+    + buscarPorId(id: long): Optional<EntradaListaEspera>
+    + existeActivaPorSolicitud(idSolicitud: long): boolean
+    + crear(entrada: EntradaListaEspera): EntradaListaEspera
+    + actualizarPrioridad(id: long, prioridad: Prioridad, motivo: String): boolean
+    + marcarAsignada(id: long, idCita: long, fechaResolucion: LocalDateTime): boolean
+    + marcarRetirada(id: long, motivo: String, fechaResolucion: LocalDateTime): boolean
+  }
+
+  class ListaEsperaDAO {
+    - conexiones: FabricaConexiones
+    + buscar(filtro: FiltroListaEsperaDTO): List<EntradaListaEspera>
+    + buscarPorId(id: long): Optional<EntradaListaEspera>
+    + existeActivaPorSolicitud(idSolicitud: long): boolean
+    + crear(entrada: EntradaListaEspera): EntradaListaEspera
+    + actualizarPrioridad(id: long, prioridad: Prioridad, motivo: String): boolean
+    + marcarAsignada(id: long, idCita: long, fechaResolucion: LocalDateTime): boolean
+    + marcarRetirada(id: long, motivo: String, fechaResolucion: LocalDateTime): boolean
+  }
+
+  class ListaEsperaException {
+    - codigo: CodigoError
+    - detalle: String
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+
+  interface IPacienteService <<CU12>> {
+    + comprobar(dni: String): EstadoPaciente
+  }
+
+  interface ISolicitudService <<CU06>> {
+    + obtenerSolicitud(id: long): Solicitud
+    + asignarCita(idSolicitud: long, idCita: long): Solicitud
+  }
+
+  interface ICitaService <<CU13>> {
+    + asignarCita(datos: DatosCita): Cita
+    + buscarCitas(dni: String, desde: LocalDate, hasta: LocalDate, estado: EstadoCita): List<Cita>
+    + cancelarCita(id: long, motivo: String): Cita
+    + listarTiposPrueba(): List<TipoPrueba>
+    + listarRecursos(): List<Recurso>
+  }
+
+  interface IAgendaService <<CU14>> {
+    + consultarDisponibilidad(idRecurso: Integer, desde: LocalDate, hasta: LocalDate): List<Agenda>
+    + comprobar(idRecurso: int, inicio: LocalDateTime, fin: LocalDateTime): ResultadoAgenda
+  }
+
+  class FabricaConexiones <<CU12>> {
+    + abrir(): Connection
+  }
+
+  ListaEsperaService ..|> IListaEsperaService
+  ListaEsperaDAO ..|> IListaEsperaDAO
+  OperacionesListasEspera --> IListaEsperaService : delega
+  OperacionesListasEspera ..> ManejadorPeticiones : registra
+  OperacionesListasEspera ..> ProtocoloListasEspera : codifica/decodifica
+  ListaEsperaService --> IListaEsperaDAO : persiste
+  ListaEsperaService --> IPacienteService : comprueba activo (RN-02)
+  ListaEsperaService --> ISolicitudService : consulta solicitud (RN-02)
+  ListaEsperaService --> ICitaService : consulta ocupados y crea cita (RN-06, RN-07)
+  ListaEsperaService --> IAgendaService : consulta franjas DISPONIBLE (RN-06)
+  ListaEsperaService ..> ListaEsperaException : lanza
+  ListaEsperaDAO --> FabricaConexiones : JDBC MySQL
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaListasEspera <<presentación JavaFX>> {
+    - gestor: GestorListasEsperaCliente
+    - tablaEntradas: TableView<EntradaListaEspera>
+    + cargarEntradas(): void
+    + onAnadirEntrada(): void
+    + onCambiarPrioridad(): void
+    + onAsignarHueco(): void
+    + onRetirarEntrada(): void
+  }
+
+  class FormularioEntradaEspera <<presentación JavaFX>> {
+    - gestor: GestorListasEsperaCliente
+    + mostrar(): Optional<EntradaListaEspera>
+  }
+
+  class DialogoCambiarPrioridad <<presentación JavaFX>> {
+    - gestor: GestorListasEsperaCliente
+    + mostrar(entrada: EntradaListaEspera): Optional<EntradaListaEspera>
+  }
+
+  class DialogoAsignarHueco <<presentación JavaFX>> {
+    - gestor: GestorListasEsperaCliente
+    + mostrar(entrada: EntradaListaEspera): Optional<AsignacionHuecoResponseDTO>
+  }
+
+  class GestorListasEsperaCliente <<lógica / control>> {
+    - servicio: IServicioListasEspera
+    + cargarCatalogos(): ResultadoListaEspera<Void>
+    + buscar(filtro: FiltroListaEsperaDTO): ResultadoListaEspera<List<EntradaListaEspera>>
+    + registrar(idSolicitud: String, prioridad: Prioridad, obs: String): ResultadoListaEspera<EntradaListaEspera>
+    + cambiarPrioridad(idEntrada: long, nueva: Prioridad, motivo: String): ResultadoListaEspera<EntradaListaEspera>
+    + consultarHuecos(idEntrada: long, idRecurso: Integer, desde: String, hasta: String): ResultadoListaEspera<List<HuecoDisponibleDTO>>
+    + asignarHueco(idEntrada: long, idRecurso: Integer, inicio: LocalDateTime, duracion: String): ResultadoListaEspera<AsignacionHuecoResponseDTO>
+    + retirar(idEntrada: long, motivo: String): ResultadoListaEspera<EntradaListaEspera>
+  }
+
+  class ResultadoListaEspera<T> <<DTO record>> {
+    + exito: boolean
+    + valor: T
+    + mensaje: String
+    + camposConError: List<String>
+  }
+
+  class MensajesListasEspera <<utilidad>>
+  class FormatosListasEspera <<utilidad>>
+
+  interface IServicioListasEspera {
+    + listarTiposPrueba(): List<TipoPrueba>
+    + listarRecursos(): List<Recurso>
+    + buscarEntradas(filtro: FiltroListaEsperaDTO): List<EntradaListaEspera>
+    + registrarEntrada(req: AltaListaEsperaRequestDTO): EntradaListaEspera
+    + cambiarPrioridad(req: CambiarPrioridadRequestDTO): EntradaListaEspera
+    + consultarHuecos(idEntrada: long, idRecurso: int, desde: LocalDate, hasta: LocalDate): List<HuecoDisponibleDTO>
+    + asignarHueco(req: AsignarHuecoRequestDTO): AsignacionHuecoResponseDTO
+    + retirarEntrada(req: RetirarEntradaRequestDTO): EntradaListaEspera
+  }
+
+  class ServicioListasEsperaSocket {
+    - host: String
+    - puerto: int
+  }
+
+  class ServicioListasEsperaEnMemoria
+
+  class FabricaServicioListasEspera {
+    + crear(propiedades: Properties): IServicioListasEspera
+  }
+
+  class ExcepcionServicioListasEspera {
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+
+  PantallaListasEspera --> GestorListasEsperaCliente
+  PantallaListasEspera ..> FormularioEntradaEspera : abre
+  PantallaListasEspera ..> DialogoCambiarPrioridad : abre
+  PantallaListasEspera ..> DialogoAsignarHueco : abre
+  FormularioEntradaEspera --> GestorListasEsperaCliente
+  DialogoCambiarPrioridad --> GestorListasEsperaCliente
+  DialogoAsignarHueco --> GestorListasEsperaCliente
+  GestorListasEsperaCliente --> IServicioListasEspera : utiliza
+  GestorListasEsperaCliente ..> ResultadoListaEspera : retorna
+  GestorListasEsperaCliente ..> MensajesListasEspera
+  GestorListasEsperaCliente ..> FormatosListasEspera
+  ServicioListasEsperaSocket ..|> IServicioListasEspera
+  ServicioListasEsperaEnMemoria ..|> IServicioListasEspera
+  FabricaServicioListasEspera ..> IServicioListasEspera : crea
+  IServicioListasEspera ..> ExcepcionServicioListasEspera : lanza
+  ServicioListasEsperaSocket ..> ProtocoloListasEspera
+  ServicioListasEsperaSocket ..> ProtocoloCitas : reutiliza catálogos
+}
+
+ServicioListasEsperaSocket ..> ManejadorPeticiones : TCP (DEC-039)\nuna línea por petición
+GestorListasEsperaCliente ..> AltaListaEsperaRequestDTO : construye
+GestorListasEsperaCliente ..> CambiarPrioridadRequestDTO : construye
+GestorListasEsperaCliente ..> AsignarHuecoRequestDTO : construye
+GestorListasEsperaCliente ..> RetirarEntradaRequestDTO : construye
+IListaEsperaService ..> AsignacionHuecoResponseDTO : retorna
+
+@enduml

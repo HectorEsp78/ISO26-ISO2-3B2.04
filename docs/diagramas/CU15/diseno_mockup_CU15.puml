@@ -1,0 +1,87 @@
+@startsalt diseno_mockup_CU15
+{
+  {+
+    {* Sistema de Radiodiagnóstico (SESCAM) - CU15: Administrar listas de espera }
+    {
+      <b>Tipo de prueba:</b> | ^Todos los tipos^ | <b>Prioridad:</b> | ^Todas (URG / PREF / ORD)^
+      <b>Estado:</b> | ^EN_ESPERA^ | <b>DNI Paciente:</b> | " 12345678Z    " | [ Buscar ] | [ Limpiar ]
+    }
+    ==
+    {
+      {#
+        <b>ID</b> | <b>Solicitud</b> | <b>Paciente (DNI)</b> | <b>Tipo de prueba</b> | <b>Prioridad</b> | <b>Fecha entrada</b> | <b>Estado</b>
+        101 | SOL-45 | 12345678Z | RMN Craneal (30 min) | URGENTE    | 08/12/2026 09:15 | EN_ESPERA
+        104 | SOL-52 | 87654321X | TAC Tórax (20 min)   | URGENTE    | 09/12/2026 08:30 | EN_ESPERA
+        102 | SOL-47 | 44556677L | Ecografía (15 min)   | PREFERENTE | 08/12/2026 11:00 | EN_ESPERA
+        103 | SOL-49 | 11223344M | RMN Craneal (30 min) | ORDINARIO  | 08/12/2026 14:20 | EN_ESPERA
+      }
+    }
+    --
+    {
+      <b>Detalle entrada 101:</b> | Paciente: 12345678Z · SOL-45 (PENDIENTE_DE_CITAR) · Obs: "Paciente con dolor agudo"
+    }
+    --
+    { [ + Añadir a lista ] | [ Cambiar prioridad ] | [ Asignar hueco ] | [ Retirar ] }
+    <i>Orden: Prioridad (URGENTE > PREFERENTE > ORDINARIO) y antigüedad FIFO (RN-04).</i>
+  }
+  .
+  {+
+    {* 6.2: Añadir entrada a lista de espera }
+    ==
+    {
+      <b>Solicitud pendiente *:</b> | ^SOL-55 · 33445566K · TAC Tórax (PREFERENTE)^
+      <b>Prioridad inicial *:</b>   | ^PREFERENTE^
+      <b>Observaciones:</b>         | " Requiere horario de mañana               "
+    }
+    --
+    <i>Valida solicitud PENDIENTE_DE_CITAR, paciente ACTIVO y no duplicada (RN-02, RN-03).</i>
+    { [  Registrar entrada  ] | [  Cancelar  ] }
+  }
+  .
+  {+
+    {* 6.3: Cambiar prioridad (Entrada 102 · 44556677L) }
+    ==
+    {
+      <b>Prioridad actual:</b>    | PREFERENTE
+      <b>Nueva prioridad *:</b>   | ^URGENTE^
+      <b>Motivo del cambio *:</b> | " Empeoramiento clínico comunicado         "
+    }
+    --
+    <i>Conserva la fecha de entrada original (RN-05).</i>
+    { [  Guardar prioridad  ] | [  Cancelar  ] }
+  }
+  .
+  {+
+    {* 6.4: Consultar huecos y asignar cita (Entrada 101 · RMN Craneal · 30 min) }
+    ==
+    {
+      <b>Recurso *:</b> | ^Sala RMN 1^ | <b>Desde *:</b> | " 10/12/2026 " | <b>Hasta *:</b> | " 15/12/2026 " | [ Buscar huecos ]
+    }
+    --
+    {
+      {#
+        <b>Fecha</b> | <b>Inicio</b> | <b>Fin</b> | <b>Recurso</b> | <b>Origen disponibilidad</b>
+        10/12/2026 | 09:00 | 09:30 | Sala RMN 1 | Agenda CU14 (franja DISPONIBLE)
+        10/12/2026 | 10:30 | 11:00 | Sala RMN 1 | Agenda CU14 (franja DISPONIBLE)
+        11/12/2026 | 08:30 | 09:00 | Sala RMN 1 | Horario provisional (DEC-044)
+      }
+    }
+    {
+      <b>Duración (min):</b> | " 30 " | [  Confirmar asignación  ] | [  Cancelar  ]
+    }
+    <i>Crea cita en CU13, enlaza solicitud a CITADA (CU06) y marca ASIGNADA (RN-07).</i>
+  }
+  .
+  {+
+    {* 6.5: Retirar entrada 103 }
+    ==
+    ¿Confirma retirar la entrada <b>103</b> (Paciente 11223344M · SOL-49)?
+    {
+      <b>Motivo retirada *:</b> | " Prueba realizada en otro centro          "
+    }
+    --
+    <i>Baja lógica: no borra el registro ni cancela la solicitud en CU06 (RN-08).</i>
+    { [  Confirmar retirada  ] | [  Cancelar  ] }
+  }
+}
+@endsalt
