@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera DialogoAsignarHueco (CU15, flujo 6.4): búsqueda de huecos disponibles y asignación atómica -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="es.uclm.esi.iso2.cliente.presentacion.DialogoAsignarHueco"
+      spacing="12" styleClass="raiz" prefWidth="720" prefHeight="520">
+    <padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
+
+    <Label text="Consultar huecos y asignar cita" styleClass="titulo"/>
+    <Label fx:id="etiquetaEntrada" styleClass="etiqueta" wrapText="true"/>
+
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Label text="Recurso *"/>
+        <ComboBox fx:id="comboRecurso" prefWidth="200" promptText="Elige un recurso"/>
+        <Label text="Desde *"/>
+        <TextField fx:id="campoDesde" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#buscarHuecos"/>
+        <Label text="Hasta *"/>
+        <TextField fx:id="campoHasta" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#buscarHuecos"/>
+        <Button fx:id="botonBuscarHuecos" text="Buscar huecos" onAction="#buscarHuecos"
+                styleClass="boton-principal"/>
+    </HBox>
+
+    <TableView fx:id="tablaHuecos" VBox.vgrow="ALWAYS"/>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Label text="Duración (min):"/>
+        <TextField fx:id="campoDuracion" prefColumnCount="5"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="botonCancelar" text="Cancelar" cancelButton="true" onAction="#cancelar"/>
+        <Button fx:id="botonConfirmar" text="Confirmar asignación" defaultButton="true"
+                onAction="#confirmar" styleClass="boton-principal"/>
+    </HBox>
+
+    <Label text="Crea la cita PROGRAMADA en CU13, enlaza la solicitud a CITADA (CU06) y marca la entrada como ASIGNADA (RN-07)."
+           styleClass="nota" wrapText="true"/>
+
+    <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+</VBox>

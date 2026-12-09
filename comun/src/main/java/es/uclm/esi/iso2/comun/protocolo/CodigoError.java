@@ -119,4 +119,16 @@ public enum CodigoError {
     FRANJA_NO_ENCONTRADA,
     /** La cita no cabe entera en una única franja disponible de la agenda (DEC-122). */
     FUERA_DE_AGENDA,
+
+    // --- CU15 ---
+    /** No existe ninguna entrada de lista de espera con ese identificador (FA-06). */
+    ENTRADA_ESPERA_NO_ENCONTRADA,
+    /** Ya existe una entrada EN_ESPERA para la misma solicitud (RN-03, FA-03). */
+    ENTRADA_ESPERA_DUPLICADA,
+    /** La entrada está ASIGNADA o RETIRADA y es de solo lectura (RN-09, FA-06). */
+    ENTRADA_ESPERA_NO_MODIFICABLE,
+    /** La nueva prioridad coincide con la prioridad actual (RN-05, FA-05). */
+    PRIORIDAD_SIN_CAMBIO,
+    /** No hay huecos disponibles para el recurso y rango de fechas elegidos (FA-07). */
+    SIN_HUECOS_DISPONIBLES,
 }

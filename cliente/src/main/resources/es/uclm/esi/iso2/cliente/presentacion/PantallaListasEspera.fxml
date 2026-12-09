@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaListasEspera (CU15): administrar listas de espera, prioridades y asignación de huecos -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaListasEspera"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Listas de espera" styleClass="titulo"/>
+            <Label text="Gestión ordenada por prioridad clínica (URGENTE, PREFERENTE, ORDINARIO) y antigüedad FIFO (RN-04)"
+                   styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="14" right="20" bottom="14" left="20"/></padding>
+
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Tipo"/>
+                <ComboBox fx:id="comboTipoPrueba" prefWidth="200"/>
+                <Label text="Prioridad"/>
+                <ComboBox fx:id="comboPrioridad" prefWidth="130"/>
+                <Label text="Estado"/>
+                <ComboBox fx:id="comboEstado" prefWidth="150"/>
+                <Label text="DNI"/>
+                <TextField fx:id="campoDni" promptText="12345678Z" prefColumnCount="10" onAction="#cargarEntradas"/>
+                <Button fx:id="botonBuscar" text="Buscar" onAction="#cargarEntradas" styleClass="boton-principal"/>
+                <Button fx:id="botonLimpiar" text="Limpiar" onAction="#limpiarFiltros"/>
+            </HBox>
+
+            <TableView fx:id="tablaEntradas" VBox.vgrow="ALWAYS"/>
+
+            <Label fx:id="etiquetaDetalle" styleClass="ficha" maxWidth="Infinity" wrapText="true"/>
+
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button fx:id="botonAnadir" text="+ Añadir a lista" onAction="#onAnadirEntrada"
+                        styleClass="boton-principal"/>
+                <Button fx:id="botonCambiarPrioridad" text="Cambiar prioridad" onAction="#onCambiarPrioridad"/>
+                <Button fx:id="botonAsignarHueco" text="Asignar hueco" onAction="#onAsignarHueco"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="botonRetirar" text="Retirar" onAction="#onRetirarEntrada"
+                        styleClass="boton-peligro"/>
+            </HBox>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>

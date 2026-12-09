@@ -15,7 +15,7 @@
         <radiodiagnostico.modo>socket</radiodiagnostico.modo>
         <radiodiagnostico.host>localhost</radiodiagnostico.host>
         <radiodiagnostico.puerto>5050</radiodiagnostico.puerto>
-        <!-- Pantalla que se abre al arrancar: menu (pestañas según rol), pacientes (CU12), citas (CU13), miscitas (CU01), historial (CU03), notificaciones (CU02), solicitudes (CU06), pruebas (CU10), informes (CU09), agendas (CU14) o disponibilidad (CU14) -->
+        <!-- Pantalla que se abre al arrancar: menu (pestañas según rol), pacientes (CU12), citas (CU13), miscitas (CU01), historial (CU03), notificaciones (CU02), solicitudes (CU06), pruebas (CU10), informes (CU09), agendas (CU14), disponibilidad (CU14) o listasespera (CU15) -->
         <radiodiagnostico.pantalla>menu</radiodiagnostico.pantalla>
         <!-- Rol de lanzamiento para el menú (provisional hasta CU23/CU18): administrativo, medico o paciente -->
         <radiodiagnostico.rol>administrativo</radiodiagnostico.rol>
