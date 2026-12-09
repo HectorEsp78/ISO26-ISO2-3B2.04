@@ -10,6 +10,7 @@ import es.uclm.esi.iso2.servidor.citas.ICitaService;
 import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteDAO;
 import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteServiceImpl;
 import es.uclm.esi.iso2.servidor.citaspaciente.ICitaPacienteService;
+import es.uclm.esi.iso2.servidor.gestionsolicitudes.GestionSolicitudesService;
 import es.uclm.esi.iso2.servidor.historial.HistorialDAO;
 import es.uclm.esi.iso2.servidor.historial.HistorialService;
 import es.uclm.esi.iso2.servidor.informes.AlmacenImagenesEnDisco;
@@ -40,6 +41,7 @@ import es.uclm.esi.iso2.servidor.red.OperacionesAgendas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
 import es.uclm.esi.iso2.servidor.red.OperacionesEnCurso;
+import es.uclm.esi.iso2.servidor.red.OperacionesGestionSolicitudes;
 import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
@@ -153,6 +155,10 @@ public final class Servidor implements AutoCloseable {
                         new EjecutorReprogramarCitas(citas)), Clock.systemDefaultZone()));
         // CU14: operaciones de agendas (DEC-120 y DEC-123). LISTAR_RECURSOS ya lo registra CU13.
         OperacionesAgendas.registrar(manejador, agendas);
+        // CU08: el médico consulta el detalle de sus solicitudes y las cancela con las interfaces de CU06 y CU13,
+        // sin cambiarlas (DEC-083, DEC-109 y DEC-124). La búsqueda es BUSCAR_SOLICITUDES, que ya registra CU06.
+        OperacionesGestionSolicitudes.registrar(manejador,
+                new GestionSolicitudesService(solicitudes, citas, catalogo));
 
         // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
