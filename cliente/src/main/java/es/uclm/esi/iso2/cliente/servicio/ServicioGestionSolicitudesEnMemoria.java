@@ -54,9 +54,12 @@ public class ServicioGestionSolicitudesEnMemoria implements ServicioGestionSolic
         tipos.put(3, "Mamografía");
         tipos.put(4, "TAC craneal");
         tipos.put(5, "Resonancia magnética de rodilla");
+        // Mismos recursos que 02_datos.sql
         recursos.put(1, "Sala de rayos X 1");
-        recursos.put(2, "Sala de ecografía 1");
-        recursos.put(3, "Equipo de TAC");
+        recursos.put(2, "Ecógrafo 1");
+        recursos.put(3, "Mamógrafo 1");
+        recursos.put(4, "TAC 1");
+        recursos.put(5, "Resonancia 1");
     }
 
     /**
@@ -69,7 +72,7 @@ public class ServicioGestionSolicitudesEnMemoria implements ServicioGestionSolic
         String medico = s.validador.normalizar(idMedico);
         s.anadirCita(new Cita(1, "X1234567L", 2, 2, hoy.plusDays(5).with(LocalTime.of(9, 30)), 30,
                 EstadoCita.PROGRAMADA, ""));
-        s.anadirCita(new Cita(2, "12345678Z", 4, 3, hoy.minusDays(1).with(LocalTime.of(12, 0)), 30,
+        s.anadirCita(new Cita(2, "12345678Z", 4, 4, hoy.minusDays(1).with(LocalTime.of(12, 0)), 30,
                 EstadoCita.REALIZADA, ""));
         s.anadirSolicitud(new Solicitud(1, "12345678Z", medico, 1, "Dolor torácico", "Descartar neumonía",
                 Prioridad.URGENTE, hoy.minusDays(5).withHour(9), EstadoSolicitud.PENDIENTE_DE_CITAR, null));
