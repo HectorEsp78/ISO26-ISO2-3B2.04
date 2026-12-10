@@ -33,8 +33,11 @@ public class HistorialService implements IHistorialService {
 
     @Override
     public List<PruebaHistorial> consultarHistorial(String dni, LocalDate desde, LocalDate hasta) {
-        String paciente = pacienteActivo(dni);
+        // Flujo 6.1: primero se validan el DNI/NIE y las fechas (paso 4) y después se comprueba
+        // el paciente (paso 5), así un rango invertido da CAMPO_NO_VALIDO sea cual sea el paciente.
+        comprobar(ValidadorHistorial.validarDni(dni));
         comprobar(ValidadorHistorial.validarRango(desde, hasta));
+        String paciente = pacienteActivo(dni);
         return dao.buscarPorPaciente(paciente, desde, hasta);
     }
 
