@@ -17,6 +17,9 @@ import es.uclm.esi.iso2.servidor.informes.AlmacenImagenesEnDisco;
 import es.uclm.esi.iso2.servidor.informes.IInformeService;
 import es.uclm.esi.iso2.servidor.informes.InformeDAO;
 import es.uclm.esi.iso2.servidor.informes.InformeService;
+import es.uclm.esi.iso2.servidor.listasespera.IListaEsperaService;
+import es.uclm.esi.iso2.servidor.listasespera.ListaEsperaDAO;
+import es.uclm.esi.iso2.servidor.listasespera.ListaEsperaService;
 import es.uclm.esi.iso2.servidor.notificaciones.CanalNotificacionSimulado;
 import es.uclm.esi.iso2.servidor.notificaciones.NotificacionDAO;
 import es.uclm.esi.iso2.servidor.notificaciones.NotificacionService;
@@ -44,6 +47,7 @@ import es.uclm.esi.iso2.servidor.red.OperacionesEnCurso;
 import es.uclm.esi.iso2.servidor.red.OperacionesGestionSolicitudes;
 import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
+import es.uclm.esi.iso2.servidor.red.OperacionesListasEspera;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
@@ -74,15 +78,18 @@ public final class Servidor implements AutoCloseable {
     private final ISolicitudService solicitudes;
     private final IConsultaPruebas consultaPruebas;
     private final ICitaPacienteService citasPaciente;
+    private final IListaEsperaService listasEspera;
     private final PlanificadorAvisos planificador;
 
     private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes,
-            IConsultaPruebas consultaPruebas, ICitaPacienteService citasPaciente, PlanificadorAvisos planificador) {
+            IConsultaPruebas consultaPruebas, ICitaPacienteService citasPaciente,
+            IListaEsperaService listasEspera, PlanificadorAvisos planificador) {
         this.sockets = sockets;
         this.pacientes = pacientes;
         this.solicitudes = solicitudes;
         this.consultaPruebas = consultaPruebas;
         this.citasPaciente = citasPaciente;
+        this.listasEspera = listasEspera;
         this.planificador = planificador;
     }
 
@@ -155,6 +162,11 @@ public final class Servidor implements AutoCloseable {
                         new EjecutorReprogramarCitas(citas)), Clock.systemDefaultZone()));
         // CU14: operaciones de agendas (DEC-120 y DEC-123). LISTAR_RECURSOS ya lo registra CU13.
         OperacionesAgendas.registrar(manejador, agendas);
+        // CU15: listas de espera reutilizando pacientes (CU12), solicitudes (CU06), citas (CU13) y agendas (CU14).
+        IListaEsperaService listasEspera = new ListaEsperaService(
+                new ListaEsperaDAO(conexiones), comprobadorPacientes, solicitudes, citas, agendas,
+                Clock.systemDefaultZone());
+        OperacionesListasEspera.registrar(manejador, listasEspera);
         // CU08: el médico consulta el detalle de sus solicitudes y las cancela con las interfaces de CU06 y CU13,
         // sin cambiarlas (DEC-083, DEC-109 y DEC-124). La búsqueda es BUSCAR_SOLICITUDES, que ya registra CU06.
         OperacionesGestionSolicitudes.registrar(manejador,
@@ -162,7 +174,7 @@ public final class Servidor implements AutoCloseable {
 
         // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
-                citasPaciente, new PlanificadorAvisos(notificaciones));
+                citasPaciente, listasEspera, new PlanificadorAvisos(notificaciones));
     }
 
     public void arrancar() {
@@ -192,6 +204,11 @@ public final class Servidor implements AutoCloseable {
     /** Servicio de gestión de citas del paciente (CU01). */
     public ICitaPacienteService citasPaciente() {
         return citasPaciente;
+    }
+
+    /** Servicio de administración de listas de espera (CU15). */
+    public IListaEsperaService listasEspera() {
+        return listasEspera;
     }
 
     @Override
