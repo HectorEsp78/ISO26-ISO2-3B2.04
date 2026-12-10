@@ -102,24 +102,35 @@ public class PantallaOperaciones {
 
     // ---- Lista (flujo 6.3) ----
 
+    /** Botón «Actualizar» y carga inicial: muestra «Conectando…» y deja la barra limpia al terminar. */
     @FXML
     private void actualizar() {
-        TareaOperaciones.ejecutar(() -> gestor.listar(null), this::ocupado, resultado -> {
-            if (resultado.exito()) {
-                cargando = true;
-                tablaOperaciones.setItems(FXCollections.observableArrayList(resultado.valor()));
-                tablaOperaciones.setPlaceholder(new Label(resultado.mensaje()));
-                seleccionarActual();
-                cargando = false;
-                if (resultado.valor().isEmpty()) {
-                    informar(resultado.mensaje());
-                }
-            } else {
-                tablaOperaciones.getItems().clear();
-                tablaOperaciones.setPlaceholder(new Label(""));
-                mostrarError(resultado);
-            }
-        });
+        recargarLista(true);
+    }
+
+    /**
+     * Vuelve a pedir la lista. Con {@code mostrarProgreso} a {@code false} (al terminar de guardar,
+     * confirmar o descartar) no toca la barra de mensajes, para que no tape el resultado de la
+     * operación que acaba de hacer el usuario.
+     */
+    private void recargarLista(boolean mostrarProgreso) {
+        TareaOperaciones.ejecutar(() -> gestor.listar(null), ocupado -> ocupado(ocupado, mostrarProgreso),
+                resultado -> {
+                    if (resultado.exito()) {
+                        cargando = true;
+                        tablaOperaciones.setItems(FXCollections.observableArrayList(resultado.valor()));
+                        tablaOperaciones.setPlaceholder(new Label(resultado.mensaje()));
+                        seleccionarActual();
+                        cargando = false;
+                        if (mostrarProgreso) {
+                            informar(resultado.valor().isEmpty() ? resultado.mensaje() : "");
+                        }
+                    } else {
+                        tablaOperaciones.getItems().clear();
+                        tablaOperaciones.setPlaceholder(new Label(""));
+                        mostrarError(resultado);
+                    }
+                });
     }
 
     private void seleccionarActual() {
@@ -137,7 +148,7 @@ public class PantallaOperaciones {
                 informar("");
             } else {
                 mostrarError(resultado);
-                actualizar();
+                recargarLista(false);
             }
         });
     }
@@ -216,7 +227,7 @@ public class PantallaOperaciones {
                 idActual = resultado.valor().id();
                 mostrar(resultado.valor());
                 informarCorrecto(resultado.mensaje());
-                actualizar();
+                recargarLista(false);
             } else {
                 mostrarError(resultado);
             }
@@ -251,7 +262,7 @@ public class PantallaOperaciones {
                 }
                 mostrarError(resultado);
             }
-            actualizar();
+            recargarLista(false);
         });
     }
 
@@ -278,17 +289,22 @@ public class PantallaOperaciones {
             } else {
                 mostrarError(resultado);
             }
-            actualizar();
+            recargarLista(false);
         });
     }
 
     // ---- Mensajes ----
 
     private void ocupado(boolean ocupado) {
+        ocupado(ocupado, true);
+    }
+
+    /** Bloquea los botones mientras se espera al servidor; el aviso «Conectando…» es opcional. */
+    private void ocupado(boolean ocupado, boolean mostrarProgreso) {
         for (Button b : new Button[] {botonNueva, botonActualizar, botonGuardar, botonConfirmar, botonDescartar}) {
             b.setDisable(ocupado);
         }
-        if (ocupado) {
+        if (ocupado && mostrarProgreso) {
             informar("Conectando con el servidor…");
         }
     }
