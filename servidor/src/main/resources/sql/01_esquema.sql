@@ -289,3 +289,31 @@ CREATE TABLE IF NOT EXISTS franja_agenda (
     CONSTRAINT ck_franja_agenda_horario CHECK (inicio < fin),
     INDEX idx_franja_agenda (id_agenda, inicio, fin)
 );
+
+-- ---------------------------------------------------------------------
+-- CU15 Administrar listas de espera
+-- Sin claves ajenas a solicitud (CU06), paciente (CU12) ni cita (CU13) para no
+-- atar el esquema al de otros casos de uso; el servidor comprueba todo antes
+-- de guardar a través de ISolicitudService, IPacienteService e ICitaService.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS lista_espera (
+    id                      BIGINT       NOT NULL AUTO_INCREMENT,
+    id_solicitud            BIGINT       NOT NULL,
+    dni_paciente            CHAR(9)      NOT NULL,
+    id_tipo_prueba          INT          NOT NULL,
+    prioridad               VARCHAR(10)  NOT NULL,
+    fecha_entrada           DATETIME     NOT NULL,
+    estado                  VARCHAR(10)  NOT NULL DEFAULT 'EN_ESPERA',
+    motivo_cambio_prioridad VARCHAR(255) NULL,
+    motivo_retirada         VARCHAR(255) NULL,
+    id_cita_asignada        BIGINT       NULL,
+    fecha_resolucion        DATETIME     NULL,
+    observaciones           VARCHAR(500) NULL,
+    CONSTRAINT pk_lista_espera PRIMARY KEY (id),
+    CONSTRAINT fk_lista_espera_tipo_prueba FOREIGN KEY (id_tipo_prueba) REFERENCES tipo_prueba (id),
+    CONSTRAINT ck_lista_espera_prioridad CHECK (prioridad IN ('URGENTE', 'PREFERENTE', 'ORDINARIO')),
+    CONSTRAINT ck_lista_espera_estado CHECK (estado IN ('EN_ESPERA', 'ASIGNADA', 'RETIRADA')),
+    INDEX idx_lista_espera_estado_prioridad (estado, prioridad, fecha_entrada),
+    INDEX idx_lista_espera_solicitud (id_solicitud, estado),
+    INDEX idx_lista_espera_paciente (dni_paciente)
+);
