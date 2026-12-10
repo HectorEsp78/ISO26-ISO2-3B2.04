@@ -129,6 +129,9 @@ public class ServicioListasEsperaEnMemoria implements IServicioListasEspera {
         if (req == null || req.idSolicitud() == null) {
             throw new ExcepcionServicioListasEspera(CodigoError.CAMPO_OBLIGATORIO, ProtocoloListasEspera.CAMPO_SOLICITUD);
         }
+        if (req.idSolicitud() <= 0) {
+            throw new ExcepcionServicioListasEspera(CodigoError.CAMPO_NO_VALIDO, ProtocoloListasEspera.CAMPO_SOLICITUD);
+        }
         String obs = req.observaciones().strip();
         if (obs.length() > MAX_OBSERVACIONES) {
             throw new ExcepcionServicioListasEspera(CodigoError.CAMPO_NO_VALIDO,
