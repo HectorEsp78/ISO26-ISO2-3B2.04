@@ -10,6 +10,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorNotificacionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorOperacionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorGestionSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAgendas;
@@ -21,6 +22,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioNotificaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOperaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioGestionSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.IServicioCitasPaciente;
 import es.uclm.esi.iso2.cliente.servicio.IServicioListasEspera;
@@ -38,6 +40,8 @@ import es.uclm.esi.iso2.cliente.servicio.ServicioInformesSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPacientes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPacientesSocket;
+import es.uclm.esi.iso2.cliente.servicio.ServicioGestionSolicitudes;
+import es.uclm.esi.iso2.cliente.servicio.ServicioGestionSolicitudesSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSolicitudesSocket;
 import javafx.application.Application;
@@ -66,7 +70,7 @@ public class AplicacionCliente extends Application {
      * {@code pacientes} (CU12), {@code citas} (CU13), {@code agendas} (CU14),
      * {@code disponibilidad} (CU14), {@code listasespera} (CU15), {@code miscitas} (CU01),
      * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
-     * {@code pruebas} (CU10) o {@code informes} (CU09).
+     * {@code missolicitudes} (CU08), {@code pruebas} (CU10) o {@code informes} (CU09).
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
@@ -82,6 +86,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_MIS_CITAS = "miscitas";
     public static final String PANTALLA_PRUEBAS = "pruebas";
     public static final String PANTALLA_SOLICITUDES = "solicitudes";
+    public static final String PANTALLA_MIS_SOLICITUDES = "missolicitudes";
     public static final String PANTALLA_INFORMES = "informes";
     public static final String PANTALLA_HISTORIAL = "historial";
     public static final String PANTALLA_NOTIFICACIONES = "notificaciones";
@@ -119,6 +124,10 @@ public class AplicacionCliente extends Application {
         }
         if (PANTALLA_SOLICITUDES.equals(pantalla)) {
             abrirSolicitudes(ventana);
+            return;
+        }
+        if (PANTALLA_MIS_SOLICITUDES.equals(pantalla)) {
+            abrirMisSolicitudes(ventana);
             return;
         }
         if (PANTALLA_INFORMES.equals(pantalla)) {
@@ -196,11 +205,12 @@ public class AplicacionCliente extends Application {
         pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
         Tab tabSolicitudes = crearPestana("Solicitudes (CU06)", () -> cargarSolicitudes(servicioSolicitudes));
+        Tab tabMisSolicitudes = crearPestana("Mis solicitudes (CU08)", this::cargarMisSolicitudes);
         Tab tabPruebas = crearPestana("Pruebas (CU10)", this::cargarPruebas);
         Tab tabInformes = crearPestana("Informes (CU09)", this::cargarInformes);
         Tab tabDisponibilidad = crearPestana("Disponibilidad (CU14)", this::cargarDisponibilidad);
 
-        pestanas.getTabs().addAll(tabSolicitudes, tabPruebas, tabInformes, tabDisponibilidad);
+        pestanas.getTabs().addAll(tabSolicitudes, tabMisSolicitudes, tabPruebas, tabInformes, tabDisponibilidad);
         cargarContenidoSiVacio(tabSolicitudes, () -> cargarSolicitudes(servicioSolicitudes));
 
         String donde = servicioSolicitudes instanceof ServicioSolicitudesSocket socket
@@ -335,6 +345,14 @@ public class AplicacionCliente extends Application {
         GestorSolicitudesCliente gestor = new GestorSolicitudesCliente(servicio,
                 FabricaServicioSolicitudes.idMedico(System::getProperty));
         return cargarFxml("PantallaSolicitudes.fxml", () -> new PantallaSolicitudes(gestor));
+    }
+
+    /** CU08: el médico consulta y cancela sus solicitudes (DEC-109 y DEC-124). */
+    private Parent cargarMisSolicitudes() {
+        ServicioGestionSolicitudes servicio = FabricaServicioGestionSolicitudes.crear(System::getProperty);
+        GestorGestionSolicitudesCliente gestor = new GestorGestionSolicitudesCliente(servicio,
+                FabricaServicioGestionSolicitudes.idMedico(System::getProperty));
+        return cargarFxml("PantallaGestionSolicitudes.fxml", () -> new PantallaGestionSolicitudes(gestor));
     }
 
     private Parent cargarPruebas() {
@@ -539,6 +557,31 @@ public class AplicacionCliente extends Application {
         ventana.setTitle("Radiodiagnóstico · Solicitudes de pruebas" + donde);
         ventana.setMinWidth(820);
         ventana.setMinHeight(520);
+        ventana.setScene(escena);
+        ventana.show();
+    }
+
+    /** Pantalla de CU08, provisional hasta que CU23 ofrezca el menú principal. */
+    private void abrirMisSolicitudes(Stage ventana) {
+        ServicioGestionSolicitudes servicio;
+        try {
+            servicio = FabricaServicioGestionSolicitudes.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        GestorGestionSolicitudesCliente gestor = new GestorGestionSolicitudesCliente(servicio,
+                FabricaServicioGestionSolicitudes.idMedico(System::getProperty));
+        Parent raiz = cargarFxml("PantallaGestionSolicitudes.fxml", () -> new PantallaGestionSolicitudes(gestor));
+
+        Scene escena = new Scene(raiz, 1000, 700);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        String donde = servicio instanceof ServicioGestionSolicitudesSocket socket
+                ? " · servidor " + socket.host() + ":" + socket.puerto()
+                : " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
+        ventana.setTitle("Radiodiagnóstico · Mis solicitudes de pruebas" + donde);
+        ventana.setMinWidth(860);
+        ventana.setMinHeight(560);
         ventana.setScene(escena);
         ventana.show();
     }
