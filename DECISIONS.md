@@ -3287,6 +3287,49 @@ Mantiene la misma separación presentación / lógica / servicio que el resto de
 
 ---
 
+## DEC-124: Operaciones del protocolo de CU08 y detalle de la solicitud
+
+**Fecha:** 09/12/2026
+
+### Decisión
+
+DEC-109 deja para el diseño de CU08 la operación de sockets que cancela una solicitud. Además, el detalle de una solicitud (flujo 6.2) necesita datos que `OBTENER_SOLICITUD` de CU06 no envía: el nombre del tipo de prueba y, si está citada, la cita y el nombre de su recurso. Por eso CU08 añade al módulo `comun`:
+
+- `DetalleSolicitud` (`comun.dominio`): record con `solicitud` (obligatoria), `nombreTipoPrueba`, `cita` (`null` si no tiene) y `nombreRecurso` (vacío si no hay cita). Ofrece `tieneCita()` y `sinCita(solicitud, nombreTipoPrueba)`.
+- `ProtocoloGestionSolicitudes` (`comun.protocolo`), con el mismo formato y escape que `Protocolo` (DEC-057):
+  - `OBTENER_DETALLE_SOLICITUD;idMedico;idSolicitud` responde `OK;<solicitud>;nombreTipoPrueba;n;[<cita>;nombreRecurso]`. `n` vale `0` si la solicitud no tiene cita y `1` si la tiene; solo entonces siguen la cita y el nombre del recurso. La cita va precedida de su número, como las listas de CU06 y CU13.
+  - `CANCELAR_SOLICITUD;idMedico;idSolicitud` responde `OK;<solicitud>` con la solicitud ya `CANCELADA`.
+  - `MOTIVO_CANCELACION = "Solicitud cancelada por el médico"` (RN-04).
+- La solicitud viaja con los 10 campos de `ProtocoloSolicitudes` (DEC-084) y la cita con los 9 de `ProtocoloCitas`. La búsqueda reutiliza `BUSCAR_SOLICITUDES` de CU06 (DEC-083) y los errores se envían con `ProtocoloSolicitudes.respuestaError`.
+- No se añaden códigos de error: CU08 usa `CAMPO_NO_VALIDO`, `SOLICITUD_NO_ENCONTRADA`, `SOLICITUD_NO_MODIFICABLE`, `CITA_NO_MODIFICABLE`, `SIN_CONEXION` y `RESPUESTA_NO_VALIDA`, que ya existen.
+- La consulta de las agendas de realización disponibles (RN-07, DEC-108) no se añade a CU08: la ofrece CU14 al médico en la pestaña «Disponibilidad (CU14)» con `CONSULTAR_DISPONIBILIDAD` (DEC-123).
+
+### Alternativas consideradas
+
+Ampliar `OBTENER_SOLICITUD` de CU06 con la cita y los nombres. Se descarta porque cambiaría la respuesta que ya leen el servidor y el cliente de CU06, y DEC-083 pide reutilizar CU06 sin modificarlo.
+
+Que el cliente pida por separado la solicitud, la cita (`BUSCAR_CITAS`) y los catálogos (`LISTAR_TIPOS_PRUEBA`, `LISTAR_RECURSOS`). Se descarta porque son cuatro peticiones para una sola pantalla y porque `BUSCAR_CITAS` es una operación del personal administrativo que no comprueba que la solicitud sea del médico (RN-01).
+
+Enviar siempre los campos de la cita, vacíos si no hay. Se descarta porque obligaría a leer una cita con campos vacíos; con `n` se sigue el mismo criterio que las listas.
+
+Integrar la consulta de agendas en el detalle de CU08. Se descarta porque CU14 ya la ofrece al médico y duplicaría pantalla y protocolo.
+
+### Justificación
+
+Una sola petición da al médico todo el detalle y la comprobación de que la solicitud es suya se hace en el servidor (RN-01, requisito de confidencialidad). Reutiliza los formatos de CU06 y CU13 sin modificar su código.
+
+### Consecuencias
+
+- `comun` gana `DetalleSolicitud` y `ProtocoloGestionSolicitudes`; no cambia ninguna clase existente.
+- El servidor registra `OBTENER_DETALLE_SOLICITUD` y `CANCELAR_SOLICITUD` en `OperacionesGestionSolicitudes`, y el cliente las usa en `ServicioGestionSolicitudesSocket`.
+- RN-07 de la especificación de CU08 queda cubierta por CU14 (DEC-123).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -3317,3 +3360,4 @@ Mantiene la misma separación presentación / lógica / servicio que el resto de
 | 08/12/2026 | Incorporadas las decisiones DEC-110 a DEC-116 derivadas del diseño de CU22 (ciclo de vida y caducidad, usuario provisional, tipos de operación y ejecutores, validación al guardar y al confirmar, protocolo y errores, modelo y tabla, y estructura del servidor y del cliente), pendientes de aprobación. |
 | 08/12/2026 | Incorporada la decisión DEC-117 (agenda de CU14 por recurso, integración blanda con CU13 y códigos de error propios de agendas), aprobada. |
 | 08/12/2026 | Incorporadas las decisiones DEC-118 a DEC-123 derivadas del análisis y diseño de CU14 (modelo de agenda y franjas, interfaz y reglas, protocolo y errores, tablas, integración con CU13 y estructura del cliente), pendientes de aprobación. |
+| 09/12/2026 | Incorporada la decisión DEC-124 derivada del diseño de CU08 (detalle de la solicitud, operaciones `OBTENER_DETALLE_SOLICITUD` y `CANCELAR_SOLICITUD`, y consulta de agendas cubierta por CU14), pendiente de aprobación. |
