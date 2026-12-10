@@ -24,7 +24,6 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -250,8 +249,6 @@ class HistorialServicePruebasCU03Test {
     }
 
     @Test
-    @Disabled("NC-CU03-01 (ver informe de pruebas): el servicio comprueba al paciente antes que las fechas, "
-            + "al revés de lo que dice el flujo 6.1 (pasos 4 y 5). Quitar @Disabled para reproducirlo.")
     @DisplayName("CP-CU03-65: paciente no registrado y hasta anterior a desde → CAMPO_NO_VALIDO en hasta (se validan antes las fechas)")
     void noRegistradoConRangoInvertido() {
         esperaError(historialFalla(NO_EXISTE, NOV_01, OCT_31), CodigoError.CAMPO_NO_VALIDO,
@@ -259,8 +256,6 @@ class HistorialServicePruebasCU03Test {
     }
 
     @Test
-    @Disabled("NC-CU03-01 (ver informe de pruebas): mismo orden de validación que CP-CU03-65. "
-            + "Quitar @Disabled para reproducirlo.")
     @DisplayName("CP-CU03-66: paciente de baja y hasta anterior a desde → CAMPO_NO_VALIDO en hasta (se validan antes las fechas)")
     void deBajaConRangoInvertido() {
         esperaError(historialFalla(DE_BAJA, NOV_01, OCT_31), CodigoError.CAMPO_NO_VALIDO,
