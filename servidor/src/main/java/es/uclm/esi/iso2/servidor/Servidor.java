@@ -17,6 +17,8 @@ import es.uclm.esi.iso2.servidor.informes.AlmacenImagenesEnDisco;
 import es.uclm.esi.iso2.servidor.informes.IInformeService;
 import es.uclm.esi.iso2.servidor.informes.InformeDAO;
 import es.uclm.esi.iso2.servidor.informes.InformeService;
+import es.uclm.esi.iso2.servidor.informesoperativos.InformeOperativoDAO;
+import es.uclm.esi.iso2.servidor.informesoperativos.InformeOperativoService;
 import es.uclm.esi.iso2.servidor.listasespera.IListaEsperaService;
 import es.uclm.esi.iso2.servidor.listasespera.ListaEsperaDAO;
 import es.uclm.esi.iso2.servidor.listasespera.ListaEsperaService;
@@ -47,6 +49,7 @@ import es.uclm.esi.iso2.servidor.red.OperacionesEnCurso;
 import es.uclm.esi.iso2.servidor.red.OperacionesGestionSolicitudes;
 import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
+import es.uclm.esi.iso2.servidor.red.OperacionesInformesOperativos;
 import es.uclm.esi.iso2.servidor.red.OperacionesListasEspera;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
@@ -171,6 +174,10 @@ public final class Servidor implements AutoCloseable {
         // sin cambiarlas (DEC-083, DEC-109 y DEC-124). La búsqueda es BUSCAR_SOLICITUDES, que ya registra CU06.
         OperacionesGestionSolicitudes.registrar(manejador,
                 new GestionSolicitudesService(solicitudes, citas, catalogo));
+        // CU16: informes operativos con una consulta de solo lectura (DEC-126). Los recursos y los tipos de prueba
+        // son los de CU13, que ya registra LISTAR_RECURSOS y LISTAR_TIPOS_PRUEBA para los filtros (DEC-127).
+        OperacionesInformesOperativos.registrar(manejador, new InformeOperativoService(
+                new InformeOperativoDAO(conexiones), citas, Clock.systemDefaultZone()));
 
         // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
