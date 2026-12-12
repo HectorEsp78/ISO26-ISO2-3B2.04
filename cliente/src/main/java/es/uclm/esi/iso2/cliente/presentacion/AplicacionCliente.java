@@ -3,6 +3,7 @@ package es.uclm.esi.iso2.cliente.presentacion;
 import es.uclm.esi.iso2.cliente.logica.GestorAgendasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesOperativosCliente;
@@ -18,6 +19,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAgendas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitasPaciente;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioEstadisticas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioHistorial;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioListasEspera;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioNotificaciones;
@@ -78,8 +80,8 @@ public class AplicacionCliente extends Application {
      * {@code pacientes} (CU12), {@code citas} (CU13), {@code agendas} (CU14),
      * {@code disponibilidad} (CU14), {@code listasespera} (CU15), {@code miscitas} (CU01),
      * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
-     * {@code missolicitudes} (CU08), {@code pruebas} (CU10), {@code informes} (CU09) o
-     * {@code informesoperativos} (CU16).
+     * {@code missolicitudes} (CU08), {@code pruebas} (CU10), {@code informes} (CU09),
+     * {@code informesoperativos} (CU16) o {@code estadisticas} (CU11, en la ventana del médico).
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
@@ -101,6 +103,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_INFORMES_OPERATIVOS = "informesoperativos";
     public static final String PANTALLA_HISTORIAL = "historial";
     public static final String PANTALLA_NOTIFICACIONES = "notificaciones";
+    public static final String PANTALLA_ESTADISTICAS = "estadisticas";
 
     @Override
     public void start(Stage ventana) throws IOException {
@@ -161,6 +164,10 @@ public class AplicacionCliente extends Application {
             abrirMenuPaciente(ventana, PANTALLA_NOTIFICACIONES);
             return;
         }
+        if (PANTALLA_ESTADISTICAS.equals(pantalla)) {
+            abrirMenuMedico(ventana, PANTALLA_ESTADISTICAS);
+            return;
+        }
         abrirMenuPorRol(ventana);
     }
 
@@ -214,6 +221,14 @@ public class AplicacionCliente extends Application {
     }
 
     private void abrirMenuMedico(Stage ventana) {
+        abrirMenuMedico(ventana, PANTALLA_SOLICITUDES);
+    }
+
+    /**
+     * @param pestanaInicial pestaña que se muestra al abrir: {@link #PANTALLA_SOLICITUDES} o
+     *                       {@link #PANTALLA_ESTADISTICAS} (CU11)
+     */
+    private void abrirMenuMedico(Stage ventana, String pestanaInicial) {
         ServicioSolicitudes servicioSolicitudes;
         try {
             servicioSolicitudes = FabricaServicioSolicitudes.crear(System::getProperty);
@@ -231,10 +246,16 @@ public class AplicacionCliente extends Application {
         Tab tabPruebas = crearPestana("Pruebas (CU10)", this::cargarPruebas);
         Tab tabInformes = crearPestana("Informes (CU09)", this::cargarInformes);
         Tab tabDisponibilidad = crearPestana("Disponibilidad (CU14)", this::cargarDisponibilidad);
+        Tab tabEstadisticas = crearPestana("Mis estadísticas (CU11)", this::cargarEstadisticas);
 
         pestanas.getTabs().addAll(tabSolicitudes, tabSeguimientos, tabMisSolicitudes, tabPruebas, tabInformes,
-                tabDisponibilidad);
-        cargarContenidoSiVacio(tabSolicitudes, () -> cargarSolicitudes(servicioSolicitudes));
+                tabDisponibilidad, tabEstadisticas);
+        if (PANTALLA_ESTADISTICAS.equals(pestanaInicial)) {
+            pestanas.getSelectionModel().select(tabEstadisticas);
+            cargarContenidoSiVacio(tabEstadisticas, this::cargarEstadisticas);
+        } else {
+            cargarContenidoSiVacio(tabSolicitudes, () -> cargarSolicitudes(servicioSolicitudes));
+        }
 
         String donde = servicioSolicitudes instanceof ServicioSolicitudesSocket socket
                 ? " · servidor " + socket.host() + ":" + socket.puerto()
@@ -376,6 +397,14 @@ public class AplicacionCliente extends Application {
         GestorGestionSolicitudesCliente gestor = new GestorGestionSolicitudesCliente(servicio,
                 FabricaServicioGestionSolicitudes.idMedico(System::getProperty));
         return cargarFxml("PantallaGestionSolicitudes.fxml", () -> new PantallaGestionSolicitudes(gestor));
+    }
+
+    /** CU11: el médico consulta las estadísticas de sus solicitudes (DEC-132). */
+    private Parent cargarEstadisticas() {
+        GestorEstadisticasCliente gestor = new GestorEstadisticasCliente(
+                FabricaServicioEstadisticas.crear(System::getProperty),
+                FabricaServicioEstadisticas.idMedico(System::getProperty));
+        return cargarFxml("PantallaEstadisticas.fxml", () -> new PantallaEstadisticas(gestor));
     }
 
     private Parent cargarPruebas() {
