@@ -1,6 +1,6 @@
 # Guía rápida de versionado
 
-**Versión:** 2.0 · **Fecha:** 08/12/2026 · **Decisión asociada:** DEC-098
+**Versión:** 2.1 · **Fecha:** 12/12/2026 · **Decisión asociada:** DEC-098
 
 > La profesora ha indicado que **la versión 1.0.0 es la que se entrega al final del proyecto**. Hasta entonces, todo va en `0.Y.Z`: el 0 indica que el producto aún no está terminado. Esta versión de la guía sustituye a la 1.0 (una sola versión, con la 1.0.0 en la primera release).
 
@@ -21,10 +21,10 @@ Los números de versión tienen la forma `X.Y.Z` (Semantic Versioning):
 | **Pom padre** (producto) | `<version>` del `pom.xml` raíz y `<version>` dentro de `<parent>` en `comun`, `servidor` y `cliente` | `0.1.0` (primera release) | **+0.1.0 en cada release**, en la rama `release/*`. Es el número del tag |
 | **Módulos** | `<version>` de `comun/pom.xml`, `servidor/pom.xml` y `cliente/pom.xml`, y la dependencia de `comun` en el `<dependencyManagement>` del `pom.xml` raíz | `0.1.0` (It1) | **+0.1.0 al cerrar una iteración que modifica ese módulo**, en el PR de cierre |
 
-- Entre dos releases, el padre de `develop` conserva el número de la última publicada. Solo cambian los módulos.
+- Tras publicar una release, el padre de `develop` pasa a la siguiente versión con `-SNAPSHOT` (por ejemplo, `0.3.0-SNAPSHOT`), en una rama `chore/version-0.Y.0-SNAPSHOT`.
 - Un módulo que la iteración no toca **no sube**. Por eso los módulos pueden tener números distintos (`comun` 0.8.0 y `cliente` 0.9.0, por ejemplo).
 - En la **entrega final**, el padre y los tres módulos pasan a **`1.0.0`**.
-- No se usa `-SNAPSHOT`: en los pom va siempre la versión exacta.
+- `-SNAPSHOT` solo se usa en el padre y en los `<parent>` de los módulos, y se quita en la rama `release/*`. La versión propia de los módulos nunca lo lleva.
 - Antes de la 1.0.0 no se usa el MAJOR: un cambio incompatible en `comun` o en el protocolo de sockets sube el MINOR y se anota en el PR.
 
 ## 3. Releases previstas
@@ -34,7 +34,7 @@ Siguen el Plan de Gestión de la Configuración:
 | Release (padre) | Casos de uso | Módulos al publicarla* |
 |---|---|---|
 | `v0.1.0` (publicada) | CU12, CU13, CU06, CU10, CU09 | `0.5.0` |
-| `v0.2.0` | CU01, CU02, CU03, CU08, CU14, CU15, CU22 | `0.12.0` |
+| `v0.2.0` (publicada) | CU01, CU02, CU03, CU08, CU14, CU15, CU22 | `0.12.0` |
 | `v0.3.0` | CU04, CU05, CU07, CU11, CU16, CU21 | `0.18.0` |
 | `v0.4.0` | CU17, CU18 | `0.20.0` |
 | **`v1.0.0`** (entrega final) | CU19, CU20, CU23, CU24 | **`1.0.0`** |
@@ -70,10 +70,11 @@ Una iteración (un CU) se cierra cuando sus issues (padre, servidor y cliente) e
 Se hace al terminar los CU de una release de la tabla 3, cuando sus PR de cierre ya están en `develop`.
 
 1. Rama `release/0.Y.0` desde `develop`.
-2. Subir **+0.1.0 el padre**: `<version>` del `pom.xml` raíz y los 3 `<parent>`. Los módulos no cambian.
+2. Quitar el `-SNAPSHOT` del **padre**: `<version>` del `pom.xml` raíz y los 3 `<parent>`. Los módulos no cambian.
 3. `mvn clean install`, commit `build(release): versión 0.Y.0` y PR `release/0.Y.0` → `main`, aprobado por otro miembro del equipo. En la rama solo se corrigen errores, y cada corrección sube el PATCH.
 4. Tras el merge, desde `main` actualizado: `git tag -a v0.Y.0 -m "…"`, `git push origin v0.Y.0` y crear la release de GitHub.
 5. PR `release/0.Y.0` → `develop`, para que `develop` tenga el padre nuevo y las correcciones.
+6. PR `chore/version-0.Y.0-SNAPSHOT` → `develop`, con el padre y los 3 `<parent>` en la siguiente versión.
 
 **Entrega final:** igual, con la rama `release/1.0.0`, pero en ella pasan a `1.0.0` el padre, **los tres módulos** y la dependencia de `comun`.
 
