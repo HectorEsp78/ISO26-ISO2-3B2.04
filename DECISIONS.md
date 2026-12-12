@@ -2338,17 +2338,17 @@ Cumple con los criterios de gestión de configuración y entregas incrementales 
 ---
 ## DEC-098: Guía de versionado
 
-**Fecha:** 07/12/2026 · **Modificada:** 08/12/2026
+**Fecha:** 07/12/2026 · **Modificada:** 12/12/2026
 
 ### Decisión
 
 Se adopta la guía `docs/guias/Guia_rapida_versionado.md` (versión 2.0). Los números de versión tienen la forma `X.Y.Z` (Semantic Versioning) y, según ha indicado la profesora, **la versión 1.0.0 es la que se entrega al final del proyecto**. Hay dos números distintos:
 
-- **Pom padre** (producto): `<version>` del `pom.xml` raíz y `<version>` dentro de `<parent>` en `comun`, `servidor` y `cliente`. Sube **+0.1.0 en cada *release***, en la rama `release/*`. Entre dos *releases* conserva el número de la última publicada, que es el del tag.
+Tras publicarla, el padre de `develop` pasa a la siguiente versión con `-SNAPSHOT`, en una rama `chore/*`.Sube **+0.1.0 en cada *release***, en la rama `release/*`. Entre dos *releases* conserva el número de la última publicada, que es el del tag.
 - **Módulos**: `<version>` de `comun`, `servidor` y `cliente`, y la dependencia de `comun` en el `<dependencyManagement>` del pom raíz. Cada uno sube **+0.1.0 al cerrar una iteración que lo modifica**, en el PR de cierre (`build/cierre-CUxx`). Un módulo que la iteración no toca conserva su número.
 - **X** vale 0 durante todo el desarrollo. En la entrega final, el padre y los tres módulos pasan a **1.0.0**.
 - **Z** solo sube en una rama `release/*` o `hotfix/*`, en el padre y en el módulo afectado.
-- No se usa `-SNAPSHOT`.
+- `-SNAPSHOT` solo se usa en el padre y en los `<parent>`, y se quita en la rama `release/*`.
 
 *Releases* previstas, según el Plan de Gestión de la Configuración: `v0.1.0` (CU12, CU13, CU06, CU10, CU09), `v0.2.0` (CU01, CU02, CU03, CU08, CU14, CU15, CU22), `v0.3.0` (CU04, CU05, CU07, CU11, CU16, CU21), `v0.4.0` (CU17, CU18) y `v1.0.0` (CU19, CU20, CU23, CU24), que es la entrega final.
 
@@ -3361,3 +3361,4 @@ Una sola petición da al médico todo el detalle y la comprobación de que la so
 | 08/12/2026 | Incorporada la decisión DEC-117 (agenda de CU14 por recurso, integración blanda con CU13 y códigos de error propios de agendas), aprobada. |
 | 08/12/2026 | Incorporadas las decisiones DEC-118 a DEC-123 derivadas del análisis y diseño de CU14 (modelo de agenda y franjas, interfaz y reglas, protocolo y errores, tablas, integración con CU13 y estructura del cliente), pendientes de aprobación. |
 | 09/12/2026 | Incorporada la decisión DEC-124 derivada del diseño de CU08 (detalle de la solicitud, operaciones `OBTENER_DETALLE_SOLICITUD` y `CANCELAR_SOLICITUD`, y consulta de agendas cubierta por CU14), pendiente de aprobación. |
+| 12/12/2026 | Modificada la decisión DEC-098 y la guía de versionado (versión 2.1): tras cada *release*, el pom padre de `develop` pasa a la siguiente versión con `-SNAPSHOT`, pendiente de aprobación. |
