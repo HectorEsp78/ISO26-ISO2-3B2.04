@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaMisCitas (CU01): consulta, confirmación, solicitud de cambio y cancelación -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaMisCitas"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="10">
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Label text="Mis Citas" styleClass="titulo"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="Paciente (DNI/NIE):" styleClass="etiqueta"/>
+                <TextField fx:id="campoDniPaciente" promptText="12345678Z" prefColumnCount="10"
+                           onAction="#cargarCitas"/>
+                <Button fx:id="botonActualizar" text="Actualizar" onAction="#cargarCitas"
+                        styleClass="boton-principal"/>
+            </HBox>
+            <Label fx:id="etiquetaPaciente" styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="12" right="20" bottom="12" left="20"/></padding>
+            <TableView fx:id="tablaCitas" VBox.vgrow="ALWAYS">
+                <placeholder>
+                    <Label text="No tiene citas programadas actualmente" wrapText="true"/>
+                </placeholder>
+                <columns>
+                    <TableColumn fx:id="columnaCodigo" text="Código" prefWidth="90"/>
+                    <TableColumn fx:id="columnaFecha" text="Fecha" prefWidth="110"/>
+                    <TableColumn fx:id="columnaHora" text="Hora" prefWidth="80"/>
+                    <TableColumn fx:id="columnaEspecialidad" text="Especialidad" prefWidth="240"/>
+                    <TableColumn fx:id="columnaFacultativo" text="Facultativo" prefWidth="220"/>
+                    <TableColumn fx:id="columnaEstado" text="Estado" prefWidth="150"/>
+                </columns>
+            </TableView>
+            <HBox spacing="8">
+                <Button fx:id="botonConfirmar" text="Confirmar cita" onAction="#onConfirmarCita"
+                        styleClass="boton-principal" disable="true"/>
+                <Button fx:id="botonSolicitarCambio" text="Solicitar cambio" onAction="#onSolicitarCambio"
+                        disable="true"/>
+                <Button fx:id="botonCancelar" text="Cancelar cita" onAction="#onCancelarCita"
+                        styleClass="boton-peligro" disable="true"/>
+            </HBox>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>

@@ -1,14 +1,34 @@
 package es.uclm.esi.iso2.servidor;
 
+import es.uclm.esi.iso2.servidor.agendas.AgendaDAO;
+import es.uclm.esi.iso2.servidor.agendas.AgendaService;
+import es.uclm.esi.iso2.servidor.agendas.IAgendaService;
 import es.uclm.esi.iso2.servidor.citas.CitaDAO;
 import es.uclm.esi.iso2.servidor.citas.CitaService;
 import es.uclm.esi.iso2.servidor.citas.ComprobacionPaciente;
 import es.uclm.esi.iso2.servidor.citas.ICitaService;
+import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteDAO;
+import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteServiceImpl;
+import es.uclm.esi.iso2.servidor.citaspaciente.ICitaPacienteService;
+import es.uclm.esi.iso2.servidor.gestionsolicitudes.GestionSolicitudesService;
+import es.uclm.esi.iso2.servidor.historial.HistorialDAO;
+import es.uclm.esi.iso2.servidor.historial.HistorialService;
 import es.uclm.esi.iso2.servidor.informes.AlmacenImagenesEnDisco;
 import es.uclm.esi.iso2.servidor.informes.IInformeService;
 import es.uclm.esi.iso2.servidor.informes.InformeDAO;
 import es.uclm.esi.iso2.servidor.informes.InformeService;
-import es.uclm.esi.iso2.servidor.informes.NotificadorSimulado;
+import es.uclm.esi.iso2.servidor.listasespera.IListaEsperaService;
+import es.uclm.esi.iso2.servidor.listasespera.ListaEsperaDAO;
+import es.uclm.esi.iso2.servidor.listasespera.ListaEsperaService;
+import es.uclm.esi.iso2.servidor.notificaciones.CanalNotificacionSimulado;
+import es.uclm.esi.iso2.servidor.notificaciones.NotificacionDAO;
+import es.uclm.esi.iso2.servidor.notificaciones.NotificacionService;
+import es.uclm.esi.iso2.servidor.operaciones.EjecutorAltaPaciente;
+import es.uclm.esi.iso2.servidor.operaciones.EjecutorProgramarCita;
+import es.uclm.esi.iso2.servidor.operaciones.EjecutorReprogramarCitas;
+import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoDAO;
+import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoService;
+import es.uclm.esi.iso2.servidor.notificaciones.PlanificadorAvisos;
 import es.uclm.esi.iso2.servidor.pacientes.CancelacionCitas;
 import es.uclm.esi.iso2.servidor.pacientes.IPacienteService;
 import es.uclm.esi.iso2.servidor.pacientes.PacienteDAO;
@@ -20,8 +40,15 @@ import es.uclm.esi.iso2.servidor.pruebas.PruebaService;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePrueba;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePruebaAdapter;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
+import es.uclm.esi.iso2.servidor.red.OperacionesAgendas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
+import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
+import es.uclm.esi.iso2.servidor.red.OperacionesEnCurso;
+import es.uclm.esi.iso2.servidor.red.OperacionesGestionSolicitudes;
+import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
+import es.uclm.esi.iso2.servidor.red.OperacionesListasEspera;
+import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
 import es.uclm.esi.iso2.servidor.red.OperacionesSolicitudes;
@@ -38,6 +65,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.List;
 
 /**
  * Monta las piezas del servidor: conexiones, servicios y operaciones del protocolo (DEC-091).
@@ -49,13 +77,20 @@ public final class Servidor implements AutoCloseable {
     private final IPacienteService pacientes;
     private final ISolicitudService solicitudes;
     private final IConsultaPruebas consultaPruebas;
+    private final ICitaPacienteService citasPaciente;
+    private final IListaEsperaService listasEspera;
+    private final PlanificadorAvisos planificador;
 
     private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes,
-            IConsultaPruebas consultaPruebas) {
+            IConsultaPruebas consultaPruebas, ICitaPacienteService citasPaciente,
+            IListaEsperaService listasEspera, PlanificadorAvisos planificador) {
         this.sockets = sockets;
         this.pacientes = pacientes;
         this.solicitudes = solicitudes;
         this.consultaPruebas = consultaPruebas;
+        this.citasPaciente = citasPaciente;
+        this.listasEspera = listasEspera;
+        this.planificador = planificador;
     }
 
     /**
@@ -86,8 +121,10 @@ public final class Servidor implements AutoCloseable {
         ICatalogoPruebas catalogo = new CatalogoPruebas(new CatalogoPruebasDAO(conexiones));
         ISolicitudService solicitudes = new SolicitudService(
                 new SolicitudDAO(conexiones), comprobadorPacientes, catalogo);
+        // CU14: agendas de los recursos. CitaService las consulta para decidir el horario (DEC-122).
+        IAgendaService agendas = new AgendaService(new AgendaDAO(conexiones), Clock.systemDefaultZone());
         // CU13 comprueba pacientes (DEC-064) y enlaza/libera solicitudes de CU06 (DEC-088 y DEC-089).
-        ICitaService citas = new CitaService(new CitaDAO(conexiones), comprobacion, solicitudes);
+        ICitaService citas = new CitaService(new CitaDAO(conexiones), comprobacion, solicitudes, agendas);
         // Al dar de baja a un paciente se cancelan sus citas pendientes (DEC-048).
         IPacienteService pacientes = new PacienteService(pacienteDao, citas::cancelarCitasPendientes);
 
@@ -101,17 +138,48 @@ public final class Servidor implements AutoCloseable {
         PruebaService pruebas = new PruebaService(new PruebaDAO(conexiones), citas, adaptadorSolicitudes,
                 pacientes, Clock.systemDefaultZone());
         OperacionesPruebas.registrar(manejador, pruebas);
+        // CU02 envía los avisos a los pacientes con el canal simulado hasta que exista un servicio real (DEC-104).
+        // Comprueba pacientes con CU12, busca citas con CU13 y lee la preparación del catálogo de CU06, sin cambiar ninguno.
+        NotificacionService notificaciones = new NotificacionService(new NotificacionDAO(conexiones), citas,
+                catalogo, comprobacion, new CanalNotificacionSimulado(), Clock.systemDefaultZone());
+        OperacionesNotificaciones.registrar(manejador, notificaciones);
         // CU09 consulta las pruebas con la interfaz de solo lectura de CU10 (DEC-075). El aviso al paciente
-        // es una versión simulada hasta que exista CU02 (DEC-069): solo cambia esta línea cuando exista.
-        IInformeService informes = new InformeService(new InformeDAO(conexiones), pruebas, new NotificadorSimulado(),
+        // lo envía CU02 a través de INotificador (DEC-069 y DEC-104): es la línea que DEC-069 dejó prevista.
+        IInformeService informes = new InformeService(new InformeDAO(conexiones), pruebas, notificaciones,
                 new AlmacenImagenesEnDisco(directorioImagenes));
         OperacionesInformes.registrar(manejador, informes);
+        // CU03: el paciente consulta su historial con una consulta de solo lectura (DEC-100); se identifica
+        // por DNI hasta que exista CU23 (DEC-099) y se comprueba con CU12 como en CU13 (DEC-064).
+        OperacionesHistorial.registrar(manejador, new HistorialService(new HistorialDAO(conexiones), comprobacion));
+        // CU01: el paciente consulta y gestiona sus citas integrándose sobre la tabla cita de CU13.
+        ICitaPacienteService citasPaciente = new CitaPacienteServiceImpl(
+                new CitaPacienteDAO(conexiones), comprobadorPacientes, citas, Clock.systemDefaultZone());
+        OperacionesCitasPaciente.registrar(manejador, citasPaciente);
+        // CU22 guarda lo que el usuario lleva escrito de un alta o una cita y lo confirma con CU12 y CU13 mediante sus
+        // interfaces, sin cambiarlas (DEC-112). El usuario se identifica como en DEC-099 hasta que exista CU23.
+        OperacionesEnCurso.registrar(manejador, new OperacionEnCursoService(new OperacionEnCursoDAO(conexiones),
+                List.of(new EjecutorAltaPaciente(pacientes), new EjecutorProgramarCita(citas),
+                        new EjecutorReprogramarCitas(citas)), Clock.systemDefaultZone()));
+        // CU14: operaciones de agendas (DEC-120 y DEC-123). LISTAR_RECURSOS ya lo registra CU13.
+        OperacionesAgendas.registrar(manejador, agendas);
+        // CU15: listas de espera reutilizando pacientes (CU12), solicitudes (CU06), citas (CU13) y agendas (CU14).
+        IListaEsperaService listasEspera = new ListaEsperaService(
+                new ListaEsperaDAO(conexiones), comprobadorPacientes, solicitudes, citas, agendas,
+                Clock.systemDefaultZone());
+        OperacionesListasEspera.registrar(manejador, listasEspera);
+        // CU08: el médico consulta el detalle de sus solicitudes y las cancela con las interfaces de CU06 y CU13,
+        // sin cambiarlas (DEC-083, DEC-109 y DEC-124). La búsqueda es BUSCAR_SOLICITUDES, que ya registra CU06.
+        OperacionesGestionSolicitudes.registrar(manejador,
+                new GestionSolicitudesService(solicitudes, citas, catalogo));
 
-        return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas);
+        // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
+        return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
+                citasPaciente, listasEspera, new PlanificadorAvisos(notificaciones));
     }
 
     public void arrancar() {
         sockets.arrancar();
+        planificador.arrancar();
     }
 
     public int puerto() {
@@ -133,8 +201,19 @@ public final class Servidor implements AutoCloseable {
         return consultaPruebas;
     }
 
+    /** Servicio de gestión de citas del paciente (CU01). */
+    public ICitaPacienteService citasPaciente() {
+        return citasPaciente;
+    }
+
+    /** Servicio de administración de listas de espera (CU15). */
+    public IListaEsperaService listasEspera() {
+        return listasEspera;
+    }
+
     @Override
     public void close() throws IOException {
+        planificador.close();
         sockets.close();
     }
 }

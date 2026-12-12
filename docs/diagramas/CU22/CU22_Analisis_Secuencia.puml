@@ -1,0 +1,71 @@
+@startuml CU22_Analisis_Secuencia
+title CU22 Guardar estado de operaciones en curso · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Personal Administrativo" as PA
+boundary "IU_OperacionesGuardadas" as IU
+control "GestorOperaciones" as GO
+entity "OperacionEnCurso" as OE
+entity "Paciente" as P
+entity "Cita" as C
+
+== Guardar una operación a medias (flujos 6.1 y 6.2) ==
+PA -> IU : elige el tipo de operación, escribe parte de los datos\ny pulsa «Guardar para después»
+IU -> GO : guardar(idOperacion, tipo, datos)
+GO -> GO : validar la forma de los datos\n(no su contenido)
+alt operación nueva
+  GO -> OE : crear(usuario, tipo, datos, EN_CURSO, caduca en 24 h)
+else operación ya guardada
+  GO -> OE : comprobar que es del usuario, está EN_CURSO y no ha caducado
+  GO -> OE : actualizar(datos, nueva caducidad)
+end
+GO --> IU : operación guardada
+IU --> PA : confirma que se ha guardado
+
+alt datos no válidos (FA-01)
+  GO --> IU : error con el dato afectado
+  IU --> PA : marca el dato y explica el error
+else la operación no existe, es de otro usuario o está caducada (FA-02)
+  GO --> IU : error
+  IU --> PA : explica el motivo
+end
+
+== Continuar una operación guardada (flujo 6.3) ==
+PA -> IU : abre «Operaciones guardadas»
+IU -> GO : listar(tipo)
+GO -> OE : buscar las del usuario EN_CURSO y no caducadas
+OE --> GO : operaciones
+GO --> IU : lista de operaciones
+IU --> PA : muestra la lista
+PA -> IU : elige una operación
+IU -> GO : recuperar(idOperacion)
+GO -> OE : buscar(idOperacion)
+GO --> IU : operación con todos sus datos
+IU --> PA : rellena el formulario con lo guardado
+
+== Confirmar (flujo 6.4) ==
+PA -> IU : completa los datos y pulsa «Confirmar»
+IU -> GO : guardar(idOperacion, tipo, datos)
+IU -> GO : confirmar(idOperacion)
+alt alta de paciente
+  GO -> P : dar de alta (CU12)
+else cita o lote de citas
+  GO -> C : asignar o reprogramar (CU13)
+end
+alt la operación real se acepta
+  GO -> OE : cambiarEstado(CONFIRMADA, resultado)
+  GO --> IU : operación confirmada
+  IU --> PA : muestra lo que se ha hecho
+else la operación real se rechaza (FA-03)
+  GO --> IU : error de la operación real
+  IU --> PA : explica el error; lo escrito sigue en pantalla\ny la operación sigue guardada
+end
+
+== Descartar (flujo 6.5) ==
+PA -> IU : pulsa «Descartar» y confirma
+IU -> GO : descartar(idOperacion)
+GO -> OE : cambiarEstado(DESCARTADA)
+GO --> IU : operación descartada
+IU --> PA : la quita de la lista
+@enduml

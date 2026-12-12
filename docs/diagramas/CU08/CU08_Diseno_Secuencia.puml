@@ -1,0 +1,80 @@
+@startuml CU08_Diseno_Secuencia
+title CU08 Gestionar solicitudes de pruebas · Diseño · Secuencia de «Cancelar solicitud»
+skinparam shadowing false
+hide footbox
+
+actor "Médico" as M
+participant ":PantallaGestionSolicitudes" as P
+participant ":TareaSegundoPlano" as T
+participant ":GestorGestionSolicitudesCliente" as G
+participant ":ServicioGestionSolicitudesSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesGestionSolicitudes" as O
+participant ":GestionSolicitudesService" as GS
+participant ":ISolicitudService\n(SolicitudService de CU06)" as SOL
+participant ":ICitaService\n(CitaService de CU13)" as CIT
+database "MySQL" as BD
+
+M -> P : selecciona una solicitud y pulsa «Cancelar solicitud»
+P -> G : esCancelable(solicitud)
+G --> P : true (PENDIENTE_DE_CITAR o CITADA)
+P --> M : diálogo de confirmación\n(avisa de que también se cancela la cita, si la tiene)
+alt el médico no confirma (FA-05)
+  M -> P : pulsa «No»
+  P --> M : no se realiza ningún cambio
+else el médico confirma
+  M -> P : pulsa «Sí»
+  P -> T : ejecutar(() -> gestor.cancelar(id), ...)
+  T -> G : cancelar(idSolicitud)
+  G -> SS : cancelar(idMedico, idSolicitud)
+  SS -> SS : ProtocoloGestionSolicitudes.peticionCancelar(idMedico, id)
+  SS -> MP : "CANCELAR_SOLICITUD;idMedico;idSolicitud"  (socket TCP)
+  MP -> O : operación registrada CANCELAR_SOLICITUD(campos)
+  O -> GS : cancelarSolicitud(idMedico, idSolicitud)
+  GS -> SOL : obtenerSolicitud(idSolicitud)
+  SOL -> BD : SELECT ... FROM solicitud WHERE id = ?
+  BD --> SOL : fila
+  SOL --> GS : Solicitud
+  GS -> GS : solicitudPropia(idMedico, solicitud)\n(RN-01)
+  GS -> GS : comprobar estado\nPENDIENTE_DE_CITAR o CITADA (RN-03)
+  opt solicitud CITADA (RN-04, DEC-109)
+    GS -> CIT : cancelarCita(idCita, MOTIVO_CANCELACION)
+    CIT -> BD : UPDATE cita SET estado = 'CANCELADA', motivo = ?
+    CIT -> SOL : desasignarCita(idCita) (DEC-089)
+    SOL -> BD : UPDATE solicitud SET estado = 'PENDIENTE_DE_CITAR', id_cita = NULL
+    CIT --> GS : Cita CANCELADA
+  end
+  GS -> SOL : marcarCancelada(idSolicitud)
+  SOL -> BD : UPDATE solicitud SET estado = 'CANCELADA'
+  SOL --> GS : Solicitud CANCELADA
+  GS --> O : Solicitud
+  O -> O : ProtocoloSolicitudes.respuestaOk(solicitud)
+  O --> MP : "OK;<solicitud>"
+  MP --> SS : "OK;<solicitud>"
+  SS -> SS : ProtocoloSolicitudes.solicitudDesdeCampos(campos, 0)
+  SS --> G : Solicitud
+  G --> T : ResultadoSolicitudes.correcto(solicitud, «Solicitud cancelada»)
+  T --> P : resultado (hilo JavaFX)
+  P --> M : actualiza la fila y el detalle con el estado CANCELADA
+end
+
+alt no existe o es de otro médico (FA-04)
+  GS --> O : SolicitudException(SOLICITUD_NO_ENCONTRADA)
+else REALIZADA o CANCELADA (FA-06)
+  GS --> O : SolicitudException(SOLICITUD_NO_MODIFICABLE)
+else la cita no se puede cancelar (FA-07)
+  CIT --> GS : CitaException(CITA_NO_MODIFICABLE)
+  GS --> O : SolicitudException(CITA_NO_MODIFICABLE)\n(la solicitud no se cancela)
+end
+note over O, SS
+  En los tres casos: ProtocoloSolicitudes.respuestaError(código, detalle) → "ERROR;<código>;<detalle>"
+  → ExcepcionServicioSolicitudes → MensajesGestionSolicitudes.mensaje(código) → ResultadoSolicitudes.error(...)
+end note
+
+alt sin conexión con el servidor (FA-08)
+  SS --> G : ExcepcionServicioSolicitudes(SIN_CONEXION)
+  G --> T : ResultadoSolicitudes.sinConexion(mensaje)
+  T --> P : resultado
+  P --> M : «No hay conexión con el servidor»\ny conserva los filtros
+end
+@enduml

@@ -1,0 +1,26 @@
+@startsalt CU02_Mockup
+title CU02 · Mockup · Mis notificaciones
+{+
+  <b>Radiodiagnóstico · Mis notificaciones</b> | . | . | . | [Actualizar]
+  ==
+  {
+    <b>Paciente:</b> | "12345678Z       "
+  }
+  ..
+  {#
+    . | Tipo | Asunto | Fecha | Estado
+    <b>●</b> | <b>Informe disponible</b> | <b>Su informe ya está disponible</b> | <b>07/12/2026 10:15</b> | <b>Enviada</b>
+    <b>●</b> | <b>Recordatorio de cita</b> | <b>Cita mañana a las 09:00</b> | <b>07/12/2026 09:00</b> | <b>Enviada</b>
+    . | Preparación de la prueba | Ecografía abdominal: ayuno | 05/12/2026 09:00 | Leída
+    . | Recordatorio de cita | Cita el 03/12 a las 11:30 | 02/12/2026 11:30 | Leída
+  }
+  ..
+  {+
+    <b>Asunto:</b> Su informe ya está disponible
+    <b>Tipo:</b> Informe disponible · <b>Fecha:</b> 07/12/2026 10:15
+    Su informe médico ya está disponible. Consúltelo con su médico.
+  }
+  ..
+  [Abrir notificación] | [Cerrar]
+}
+@endsalt

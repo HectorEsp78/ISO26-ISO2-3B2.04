@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera de CU08: consultar y cancelar las solicitudes de pruebas del médico (mockup CU08) -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaGestionSolicitudes"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Mis solicitudes de pruebas" styleClass="titulo"/>
+            <Label fx:id="etiquetaMedico" styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="14" right="20" bottom="14" left="20"/></padding>
+
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="DNI/NIE"/>
+                <TextField fx:id="filtroDni" promptText="12345678Z" prefColumnCount="10" onAction="#buscar"/>
+                <Label text="Estado"/>
+                <ComboBox fx:id="filtroEstado"/>
+                <Label text="Desde"/>
+                <TextField fx:id="filtroDesde" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#buscar"/>
+                <Label text="Hasta"/>
+                <TextField fx:id="filtroHasta" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#buscar"/>
+                <Button fx:id="botonBuscar" text="Buscar" defaultButton="true" onAction="#buscar"/>
+                <Button fx:id="botonLimpiar" text="Limpiar" onAction="#limpiar"/>
+            </HBox>
+
+            <TableView fx:id="tabla" VBox.vgrow="ALWAYS" prefHeight="220"/>
+
+            <Label fx:id="tituloDetalle" text="Detalle de la solicitud" styleClass="etiqueta"/>
+            <GridPane fx:id="detalle" hgap="12" vgap="4">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="150"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+                <Label text="Paciente" GridPane.rowIndex="0"/>
+                <Label fx:id="valorPaciente" text="—" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Tipo de prueba" GridPane.rowIndex="1"/>
+                <Label fx:id="valorTipo" text="—" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Prioridad" GridPane.rowIndex="2"/>
+                <Label fx:id="valorPrioridad" text="—" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="Fecha de solicitud" GridPane.rowIndex="3"/>
+                <Label fx:id="valorFecha" text="—" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                <Label text="Estado" GridPane.rowIndex="4"/>
+                <Label fx:id="valorEstado" text="—" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                <Label text="Indicación clínica" GridPane.rowIndex="5"/>
+                <Label fx:id="valorIndicacion" text="—" wrapText="true" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                <Label text="Justificación" GridPane.rowIndex="6"/>
+                <Label fx:id="valorJustificacion" text="—" wrapText="true" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+                <Label text="Cita" GridPane.rowIndex="7"/>
+                <Label fx:id="valorCita" text="—" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+            </GridPane>
+
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Las agendas de realización disponibles se consultan en la pestaña «Disponibilidad (CU14)»."
+                       styleClass="nota" wrapText="true"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="botonCancelar" text="Cancelar solicitud" disable="true" onAction="#cancelar"/>
+            </HBox>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>

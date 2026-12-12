@@ -1,0 +1,45 @@
+@startuml CU03_Mockup
+title CU03 Consultar historial de pruebas · Mockup de las pantallas
+salt
+{
+  {+
+  <b>Mi historial de pruebas
+  <i>Pruebas diagnósticas que te han realizado y sus informes.
+  ==
+  { DNI/NIE * | "12345678Z  " | Desde | "dd/mm/aaaa" | Hasta | "dd/mm/aaaa" | [Consultar] | [Quitar fechas] }
+  ==
+  {#
+   Fecha y hora     | Prueba               | Médico  | Informe
+   20/11/2026 08:00 | TAC craneal          | medico1 | Disponible
+   15/11/2026 10:30 | Ecografía abdominal  | medico2 | Pendiente
+   01/10/2026 09:00 | Radiografía de tórax | medico1 | Disponible
+  }
+  [Ver detalle e informe]
+  <i>3 pruebas realizadas. / mensajes de error
+  }
+  .
+  {+
+  <b>Prueba del 01/10/2026 09:00
+  ==
+  <b>Prueba:        | Radiografía de tórax
+  <b>Realizada el:  | 01/10/2026 09:00
+  <b>Médico:        | medico1
+  <b>Observaciones: | Sin incidencias
+  ==
+  <b>Informe
+  Finalizado el 02/10/2026 12:00
+  Hallazgos
+  {SI
+   Campos pulmonares sin alteraciones.
+   Silueta cardiaca normal.
+  }
+  Conclusión
+  {SI
+   Estudio normal.
+  }
+  <i>(Si no hay informe finalizado: «El informe de esta prueba
+  <i>todavía no está disponible. Te avisaremos cuando lo esté.»)
+  [Cerrar]
+  }
+}
+@enduml

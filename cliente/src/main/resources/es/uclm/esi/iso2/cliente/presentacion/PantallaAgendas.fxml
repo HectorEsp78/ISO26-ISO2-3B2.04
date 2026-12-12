@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera de CU14: administrar la agenda diaria de un recurso y sus franjas -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaAgendas"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Agendas de recursos" styleClass="titulo"/>
+            <Label text="Agenda diaria de cada sala o equipo, con sus franjas disponibles o bloqueadas"
+                   styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="14" right="20" bottom="14" left="20"/></padding>
+
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Recurso"/>
+                <ComboBox fx:id="comboRecurso" promptText="Elige una sala o equipo" prefWidth="240"/>
+                <Label text="Fecha"/>
+                <TextField fx:id="filtroFecha" promptText="dd/mm/aaaa" prefColumnCount="10" onAction="#buscar"/>
+                <Button fx:id="botonBuscar" text="Buscar" onAction="#buscar"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="botonNueva" text="Nueva agenda" onAction="#nuevaAgenda"
+                        styleClass="boton-principal"/>
+            </HBox>
+
+            <Label fx:id="etiquetaAgenda" styleClass="etiqueta" wrapText="true"/>
+
+            <TableView fx:id="tabla" VBox.vgrow="ALWAYS"/>
+
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button fx:id="botonAnadir" text="Añadir franja" onAction="#anadirFranja"/>
+                <Button fx:id="botonModificar" text="Modificar…" onAction="#modificarFranja"/>
+                <Button fx:id="botonBloquear" text="Bloquear" onAction="#bloquearFranja"/>
+                <Button fx:id="botonDesbloquear" text="Desbloquear" onAction="#desbloquearFranja"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="botonCerrar" text="Cerrar agenda" onAction="#cerrarAgenda"/>
+                <Button fx:id="botonEliminar" text="Eliminar agenda" onAction="#eliminarAgenda"/>
+            </HBox>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>

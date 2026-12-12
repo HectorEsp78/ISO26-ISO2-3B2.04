@@ -39,3 +39,18 @@ VALUES
     (3, 'Mamógrafo 1'),
     (4, 'TAC 1'),
     (5, 'Resonancia 1');
+
+-- ---------------------------------------------------------------------
+-- CU14 Administrar agendas: agenda de ejemplo (DEC-121).
+-- ---------------------------------------------------------------------
+INSERT IGNORE INTO agenda (id, id_recurso, fecha, apertura, cierre, estado, observaciones)
+VALUES
+    (1, 1, '2026-12-09', '08:00', '20:00', 'ABIERTA', 'Jornada de ejemplo');
+
+INSERT IGNORE INTO franja_agenda (id, id_agenda, inicio, fin, estado, motivo_bloqueo)
+VALUES
+    (1, 1, '08:00', '10:00', 'DISPONIBLE', NULL),
+    (2, 1, '10:00', '11:00', 'BLOQUEADA', 'Mantenimiento'),
+    (3, 1, '11:00', '14:00', 'DISPONIBLE', NULL),
+    (4, 1, '14:00', '15:00', 'BLOQUEADA', 'Comida'),
+    (5, 1, '15:00', '20:00', 'DISPONIBLE', NULL);

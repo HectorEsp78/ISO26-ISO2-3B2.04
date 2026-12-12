@@ -1,0 +1,151 @@
+@startuml CU22_Diseno_Clases
+title CU22 Guardar estado de operaciones en curso · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+set separator none
+left to right direction
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  class OperacionEnCurso <<DTO record>> {
+    +id : long
+    +idUsuario : String
+    +tipo : TipoOperacion
+    +datos : Map<String,String>
+    +estado : EstadoOperacion
+    +resultado : String
+    +creada : LocalDateTime
+    +actualizada : LocalDateTime
+    +caduca : LocalDateTime
+    +caducada(ahora) : boolean
+    +conDatos(datos, ahora, caduca) : OperacionEnCurso
+    +conEstado(estado, resultado, ahora) : OperacionEnCurso
+    +resumen() : ResumenOperacion
+  }
+  class ResumenOperacion <<DTO record>> {
+    +id : long
+    +tipo : TipoOperacion
+    +estado : EstadoOperacion
+    +descripcion : String
+    +actualizada : LocalDateTime
+    +caduca : LocalDateTime
+  }
+  enum TipoOperacion {
+    ALTA_PACIENTE
+    PROGRAMAR_CITA
+    REPROGRAMAR_CITAS
+    +campos() : List<CampoOperacion>
+    +resumir(datos) : String
+  }
+  enum EstadoOperacion {
+    EN_CURSO
+    CONFIRMADA
+    DESCARTADA
+  }
+  class CampoOperacion <<DTO record>> {
+    +nombre : String
+    +etiqueta : String
+    +ayuda : String
+    +multilinea : boolean
+  }
+  class ValidadorOperacionEnCurso <<utilidad>> {
+    +validarUsuario(idUsuario) : Optional<ErrorCampo>
+    +validarTipo(tipo) : Optional<ErrorCampo>
+    +validarDatos(tipo, datos) : Optional<ErrorCampo>
+    +normalizar(datos) : Map<String,String>
+  }
+  class ProtocoloOperaciones <<utilidad>> {
+    +peticionGuardar(...) : String
+    +respuestaOk(operacion) : String
+    +respuestaLista(resumenes) : String
+    +operacionDesdeCampos(campos) : OperacionEnCurso
+    +listaDesdeCampos(campos) : List<ResumenOperacion>
+  }
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  interface IOperacionEnCursoService <<interface>> {
+    +guardar(idUsuario, id, tipo, datos) : OperacionEnCurso
+    +recuperar(idUsuario, id) : OperacionEnCurso
+    +listar(idUsuario, tipo) : List<ResumenOperacion>
+    +confirmar(idUsuario, id) : OperacionEnCurso
+    +descartar(idUsuario, id) : OperacionEnCurso
+  }
+  class OperacionEnCursoService {
+    +CADUCIDAD : Duration = 24 h
+  }
+  interface IOperacionEnCursoDAO <<interface>> {
+    +insertar(operacion) : OperacionEnCurso
+    +buscarPorId(id) : Optional<OperacionEnCurso>
+    +listarEnCurso(idUsuario, tipo, ahora) : List<OperacionEnCurso>
+    +actualizar(operacion) : boolean
+  }
+  class OperacionEnCursoDAO
+  class OperacionEnCursoException {
+    +codigo : CodigoError
+    +detalle : String
+  }
+  interface EjecutorOperacion <<interface>> {
+    +tipo() : TipoOperacion
+    +ejecutar(datos) : String
+  }
+  class EjecutorAltaPaciente
+  class EjecutorProgramarCita
+  class EjecutorReprogramarCitas
+  class OperacionesEnCurso <<sockets>> {
+    +registrar(manejador, servicio)
+  }
+  interface "IPacienteService\n(CU12)" as IPS <<interface>>
+  interface "ICitaService\n(CU13)" as ICS <<interface>>
+}
+
+IOperacionEnCursoService <|.. OperacionEnCursoService
+IOperacionEnCursoDAO <|.. OperacionEnCursoDAO
+EjecutorOperacion <|.. EjecutorAltaPaciente
+EjecutorOperacion <|.. EjecutorProgramarCita
+EjecutorOperacion <|.. EjecutorReprogramarCitas
+OperacionEnCursoService --> IOperacionEnCursoDAO
+OperacionEnCursoService --> EjecutorOperacion : uno por tipo
+OperacionEnCursoService ..> ValidadorOperacionEnCurso
+OperacionEnCursoService ..> OperacionEnCursoException
+OperacionesEnCurso --> IOperacionEnCursoService
+OperacionesEnCurso ..> ProtocoloOperaciones
+EjecutorAltaPaciente --> IPS
+EjecutorProgramarCita --> ICS
+EjecutorReprogramarCitas --> ICS
+OperacionEnCurso --> TipoOperacion
+OperacionEnCurso --> EstadoOperacion
+TipoOperacion --> CampoOperacion
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaOperaciones <<presentación>>
+  class TareaOperaciones <<presentación>>
+  class GestorOperacionesCliente <<lógica>> {
+    +guardar(id, tipo, datos) : ResultadoOperaciones<OperacionEnCurso>
+    +listar(tipo) : ResultadoOperaciones<List<ResumenOperacion>>
+    +recuperar(id) : ResultadoOperaciones<OperacionEnCurso>
+    +confirmar(id) : ResultadoOperaciones<OperacionEnCurso>
+    +descartar(id) : ResultadoOperaciones<OperacionEnCurso>
+  }
+  class ResultadoOperaciones<T> <<lógica>>
+  class MensajesOperaciones <<lógica>>
+  class FormatosOperaciones <<lógica>>
+  interface ServicioOperaciones <<interface>>
+  class ServicioOperacionesSocket
+  class ServicioOperacionesEnMemoria
+  class FabricaServicioOperaciones
+  class ExcepcionServicioOperaciones
+}
+
+PantallaOperaciones --> GestorOperacionesCliente
+PantallaOperaciones ..> TareaOperaciones
+GestorOperacionesCliente --> ServicioOperaciones
+GestorOperacionesCliente ..> MensajesOperaciones
+GestorOperacionesCliente ..> ResultadoOperaciones
+GestorOperacionesCliente ..> ValidadorOperacionEnCurso
+ServicioOperaciones <|.. ServicioOperacionesSocket
+ServicioOperaciones <|.. ServicioOperacionesEnMemoria
+FabricaServicioOperaciones ..> ServicioOperaciones
+ServicioOperacionesSocket ..> ProtocoloOperaciones
+ServicioOperacionesSocket ..> ExcepcionServicioOperaciones
+@enduml

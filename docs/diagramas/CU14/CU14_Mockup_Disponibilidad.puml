@@ -1,0 +1,20 @@
+@startsalt CU14_Mockup_Disponibilidad
+title CU14 · Mockup · Disponibilidad de recursos (Médico)
+{
+  {+
+  <b>Radiodiagnóstico · Disponibilidad de recursos</b>
+  ==
+  { Recurso | ^Sala de rayos X 1^ | Desde | "dd/mm/aaaa" | Hasta | "dd/mm/aaaa" | [Consultar] }
+  ==
+  {#
+   Fecha      | Recurso            | Inicio | Fin   | Estado
+   10/12/2026 | Sala de rayos X 1  | 08:00  | 09:00 | Disponible
+   10/12/2026 | Sala de rayos X 1  | 11:00  | 12:00 | Disponible
+   11/12/2026 | Sala de rayos X 1  | 08:00  | 10:00 | Disponible
+  }
+  <i>Consulta de solo lectura (DEC-108)</i>
+  }
+  ==
+  <color:green>Hay 3 franjas disponibles para citar.</color>
+}
+@endsalt

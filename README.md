@@ -10,7 +10,7 @@ Aplicación cliente/servidor en Java 21 con arquitectura multimódulo Maven (`co
 
 ---
 
-## Casos de uso incluidos en la versión `0.1.0` (Línea base)
+## Casos de uso incluidos en la versión `0.2.0`
 
 | Iteración | Caso de uso | Descripción |
 |---|---|---|
@@ -19,6 +19,13 @@ Aplicación cliente/servidor en Java 21 con arquitectura multimódulo Maven (`co
 | It3 | **CU06** · Solicitar prueba diagnóstica | Creación y consulta de solicitudes diagnósticas y catálogo de tipos de prueba |
 | It4 | **CU10** · Registrar realización de prueba | Registro de pruebas realizadas/canceladas e incidencias, actualizando cita y solicitud |
 | It5 | **CU09** · Gestionar informes | Creación, edición, finalización y consulta de informes e imágenes diagnósticas |
+| It6 | **CU01** · Gestionar citas | Consulta, confirmación, solicitud de cambio y cancelación de las citas propias por el paciente |
+| It7 | **CU02** · Enviar notificación | Avisos de informe disponible, recordatorios de cita e instrucciones de preparación |
+| It8 | **CU03** · Consultar historial de pruebas | Consulta por el paciente de sus pruebas y del detalle de cada una |
+| It9 | **CU08** · Gestionar solicitudes de pruebas | Consulta, filtrado, detalle y cancelación de las solicitudes propias por el médico |
+| It10 | **CU14** · Administrar agendas | Gestión de agendas y franjas horarias, y consulta de disponibilidad |
+| It11 | **CU15** · Administrar listas de espera | Consulta de la lista, cambio de prioridad y asignación de huecos |
+| It12 | **CU22** · Guardar estado de operaciones en curso | Guardado, recuperación, confirmación y descarte de operaciones sin terminar |
 
 ---
 
@@ -102,10 +109,11 @@ mvn javafx:run
 
 Por defecto (`menu`) se abre la ventana con las pestañas correspondientes al rol indicado mediante `-Dradiodiagnostico.rol`:
 
-- `administrativo` (por defecto): **Pacientes (CU12)** y **Citas médicas (CU13)**.
-- `medico`: **Solicitudes (CU06)**, **Pruebas (CU10)** e **Informes (CU09)**.
+- `administrativo` (por defecto): **Pacientes (CU12)**, **Citas médicas (CU13)**, **Agendas (CU14)**, **Listas de espera (CU15)** y **Operaciones guardadas (CU22)**.
+- `medico`: **Solicitudes (CU06)**, **Mis solicitudes (CU08)**, **Pruebas (CU10)**, **Informes (CU09)** y **Disponibilidad (CU14)**.
+- `paciente`: **Mis Citas (CU01)**, **Mi historial de pruebas (CU03)** y **Mis notificaciones (CU02)**.
 
-También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `solicitudes`, `pruebas` o `informes`).
+También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `solicitudes`, `missolicitudes`, `pruebas` o `informes`).
 
 Para ejecutar el cliente **sin servidor** usando datos de ejemplo en memoria (`-Dradiodiagnostico.modo=memoria`):
 

@@ -1,0 +1,70 @@
+@startuml CU03_Analisis_Clases
+!pragma layout smetana
+title CU03 Consultar historial de pruebas · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+allowmixing
+
+actor "Paciente" as PAC
+
+class "IU_HistorialPruebas" <<boundary>> {
+  + mostrarHistorial(pruebas)
+  + mostrarDetalle(prueba, informe)
+  + mostrarAviso(mensaje)
+  + marcarCampoErroneo(campo, mensaje)
+}
+
+class "GestorHistorial" <<control>> {
+  + consultarHistorial(dni, desde, hasta)
+  + consultarPrueba(dni, idPrueba)
+  - comprobarPaciente(dni)
+  - validarRango(desde, hasta)
+}
+
+class "Paciente (CU12)" as P <<entity>> {
+  dni
+  estado: ACTIVO | BAJA
+}
+
+class "Prueba (CU10)" as PR <<entity>> {
+  id
+  dniPaciente
+  idMedico
+  estado: REALIZADA | CANCELADA
+  fechaHoraRealizacion
+  observaciones
+}
+
+class "Solicitud (CU06)" as S <<entity>> {
+  id
+  tipoPrueba
+}
+
+class "TipoPrueba (CU06)" as TP <<entity>> {
+  nombre
+}
+
+class "Informe (CU09)" as INF <<entity>> {
+  hallazgos
+  conclusion
+  estado: BORRADOR | FINALIZADO
+  fechaFinalizacion
+}
+
+PAC -- "IU_HistorialPruebas" : consulta su historial
+"IU_HistorialPruebas" ..> "GestorHistorial" : pide historial y detalle
+"GestorHistorial" --> P : comprueba que existe y está activo (RN-01)
+"GestorHistorial" --> PR : lee sus pruebas REALIZADAS (RN-02)
+"GestorHistorial" --> INF : lee el informe solo si está FINALIZADO (RN-03)
+PR "1" --> "1" S : procede de
+S "*" --> "1" TP : es de tipo
+PR "1" --> "0..1" INF : tiene
+PR "*" --> "1" P : es de
+
+note bottom of "GestorHistorial"
+  Solo lectura: CU03 no crea ni cambia
+  ninguna entidad. Todas las entidades
+  son de otros casos de uso (DEC-094).
+end note
+@enduml

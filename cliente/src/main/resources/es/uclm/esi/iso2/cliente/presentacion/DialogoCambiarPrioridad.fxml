@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera DialogoCambiarPrioridad (CU15, flujo 6.3): cambio de prioridad conservando antigüedad -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="es.uclm.esi.iso2.cliente.presentacion.DialogoCambiarPrioridad"
+      spacing="14" styleClass="raiz" prefWidth="540">
+    <padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
+
+    <Label text="Cambiar prioridad" styleClass="titulo"/>
+    <Label fx:id="etiquetaEntrada" styleClass="etiqueta" wrapText="true"/>
+
+    <GridPane hgap="12" vgap="10">
+        <columnConstraints>
+            <ColumnConstraints minWidth="165"/>
+            <ColumnConstraints hgrow="ALWAYS" minWidth="280"/>
+        </columnConstraints>
+
+        <Label text="Prioridad actual" GridPane.rowIndex="0"/>
+        <Label fx:id="etiquetaPrioridadActual" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Nueva prioridad *" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="comboNuevaPrioridad" maxWidth="Infinity"
+                  GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Motivo del cambio *" GridPane.rowIndex="2"/>
+        <TextArea fx:id="areaMotivo" prefRowCount="3" wrapText="true"
+                  promptText="Motivo obligatorio (1 a 255 caracteres)"
+                  GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Label text="Conserva la fecha de entrada original para respetar la antigüedad dentro de la nueva prioridad (RN-05)."
+           styleClass="nota" wrapText="true"/>
+
+    <Label fx:id="mensaje" styleClass="mensaje-error" wrapText="true" maxWidth="Infinity"/>
+
+    <HBox spacing="8">
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="botonCancelar" text="Cancelar" cancelButton="true" onAction="#cancelar"/>
+        <Button fx:id="botonGuardar" text="Guardar prioridad" defaultButton="true" onAction="#guardar"
+                styleClass="boton-principal"/>
+    </HBox>
+</VBox>

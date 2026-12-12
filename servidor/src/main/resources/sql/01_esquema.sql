@@ -178,3 +178,142 @@ CREATE TABLE IF NOT EXISTS imagen (
     CONSTRAINT ck_imagen_tamano CHECK (tamano > 0),
     INDEX idx_imagen_prueba (id_prueba)
 );
+
+-- ---------------------------------------------------------------------
+-- CU02 Enviar notificación (DEC-106)
+-- dni_paciente no lleva clave ajena, como cita y solicitud: el servidor comprueba que el paciente
+-- existe y está activo antes de guardar (DEC-064). id_origen es el informe (CU09) o la cita (CU13).
+-- El UNIQUE sobre (tipo, id_origen) impide guardar dos veces el mismo aviso aunque dos revisiones
+-- coincidan (RN-03).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS notificacion (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    dni_paciente   CHAR(9)      NOT NULL,
+    tipo           VARCHAR(20)  NOT NULL,
+    id_origen      BIGINT       NOT NULL,
+    asunto         VARCHAR(100) NOT NULL,
+    mensaje        VARCHAR(500) NOT NULL,
+    estado         VARCHAR(10)  NOT NULL DEFAULT 'PENDIENTE',
+    intentos       INT          NOT NULL DEFAULT 0,
+    fecha_creacion DATETIME     NOT NULL,
+    fecha_envio    DATETIME     NULL,
+    fecha_lectura  DATETIME     NULL,
+    CONSTRAINT pk_notificacion PRIMARY KEY (id),
+    CONSTRAINT uk_notificacion_origen UNIQUE (tipo, id_origen),
+    CONSTRAINT ck_notificacion_tipo CHECK (tipo IN ('INFORME_DISPONIBLE', 'RECORDATORIO_CITA', 'PREPARACION_PRUEBA')),
+    CONSTRAINT ck_notificacion_estado CHECK (estado IN ('PENDIENTE', 'ENVIADA', 'LEIDA')),
+    CONSTRAINT ck_notificacion_intentos CHECK (intentos >= 0),
+    INDEX idx_notificacion_paciente (dni_paciente, fecha_creacion)
+);
+
+-- ---------------------------------------------------------------------
+-- CU01 Gestionar citas del paciente
+-- Se integra sobre la tabla cita de CU13 sin alterar sus estados ni columnas:
+--   - cita_estado_paciente registra el estado de gestión del paciente (CONFIRMADA o
+--     CAMBIO_SOLICITADO) mientras la cita siga PROGRAMADA en CU13.
+--   - solicitud_cambio registra las solicitudes de cambio de fecha/hora (FA-02).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cita_estado_paciente (
+    id_cita             BIGINT      NOT NULL,
+    estado_paciente     VARCHAR(20) NOT NULL,
+    fecha_actualizacion DATETIME    NOT NULL,
+    CONSTRAINT pk_cita_estado_paciente PRIMARY KEY (id_cita),
+    CONSTRAINT fk_cep_cita FOREIGN KEY (id_cita) REFERENCES cita (id) ON DELETE CASCADE,
+    CONSTRAINT ck_cep_estado CHECK (estado_paciente IN ('CONFIRMADA', 'CAMBIO_SOLICITADO'))
+);
+
+CREATE TABLE IF NOT EXISTS solicitud_cambio (
+    id               BIGINT       NOT NULL AUTO_INCREMENT,
+    id_cita          BIGINT       NOT NULL,
+    nueva_fecha_hora DATETIME     NOT NULL,
+    motivo_cambio    VARCHAR(250) NULL,
+    fecha_solicitud  DATETIME     NOT NULL,
+    CONSTRAINT pk_solicitud_cambio PRIMARY KEY (id),
+    CONSTRAINT fk_solicitud_cambio_cita FOREIGN KEY (id_cita) REFERENCES cita (id) ON DELETE CASCADE,
+    INDEX idx_solicitud_cambio_cita (id_cita)
+);
+
+-- ---------------------------------------------------------------------
+-- CU22 Guardar estado de operaciones en curso
+-- Guarda lo que un usuario lleva escrito de una operación compleja (alta de paciente, cita,
+-- reprogramación de varias citas) hasta que la confirma o la descarta. Los datos van en una
+-- columna con el formato del protocolo (n;campo;valor...) para poder añadir datos o tipos
+-- de operación sin cambiar la tabla. id_usuario es provisional hasta CU23 (DEC-111).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS operacion_en_curso (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    id_usuario   VARCHAR(20)  NOT NULL,
+    tipo         VARCHAR(30)  NOT NULL,
+    datos        TEXT         NOT NULL,
+    estado       VARCHAR(10)  NOT NULL DEFAULT 'EN_CURSO',
+    resultado    VARCHAR(255) NOT NULL DEFAULT '',
+    creada       DATETIME     NOT NULL,
+    actualizada  DATETIME     NOT NULL,
+    caduca       DATETIME     NOT NULL,
+    CONSTRAINT pk_operacion_en_curso PRIMARY KEY (id),
+    CONSTRAINT ck_operacion_tipo CHECK (tipo IN ('ALTA_PACIENTE', 'PROGRAMAR_CITA', 'REPROGRAMAR_CITAS')),
+    CONSTRAINT ck_operacion_estado CHECK (estado IN ('EN_CURSO', 'CONFIRMADA', 'DESCARTADA')),
+    INDEX idx_operacion_usuario (id_usuario, estado, actualizada)
+);
+
+-- ---------------------------------------------------------------------
+-- CU14 Administrar agendas (DEC-121)
+-- La agenda es diaria y de un único recurso de CU13. No lleva clave ajena a cita: la
+-- integración es blanda (DEC-117) y, si no hay agenda, se aplica DEC-044.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS agenda (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    id_recurso    INT          NOT NULL,
+    fecha         DATE         NOT NULL,
+    apertura      TIME         NOT NULL,
+    cierre        TIME         NOT NULL,
+    estado        VARCHAR(10)  NOT NULL DEFAULT 'ABIERTA',
+    observaciones VARCHAR(500) NULL,
+    CONSTRAINT pk_agenda PRIMARY KEY (id),
+    CONSTRAINT uk_agenda_recurso_fecha UNIQUE (id_recurso, fecha),
+    CONSTRAINT fk_agenda_recurso FOREIGN KEY (id_recurso) REFERENCES recurso (id),
+    CONSTRAINT ck_agenda_estado CHECK (estado IN ('ABIERTA', 'CERRADA')),
+    CONSTRAINT ck_agenda_horario CHECK (apertura < cierre)
+);
+
+CREATE TABLE IF NOT EXISTS franja_agenda (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    id_agenda      BIGINT       NOT NULL,
+    inicio         TIME         NOT NULL,
+    fin            TIME         NOT NULL,
+    estado         VARCHAR(10)  NOT NULL DEFAULT 'DISPONIBLE',
+    motivo_bloqueo VARCHAR(255) NULL,
+    CONSTRAINT pk_franja_agenda PRIMARY KEY (id),
+    CONSTRAINT fk_franja_agenda_agenda FOREIGN KEY (id_agenda) REFERENCES agenda (id) ON DELETE CASCADE,
+    CONSTRAINT ck_franja_agenda_estado CHECK (estado IN ('DISPONIBLE', 'BLOQUEADA')),
+    CONSTRAINT ck_franja_agenda_horario CHECK (inicio < fin),
+    INDEX idx_franja_agenda (id_agenda, inicio, fin)
+);
+
+-- ---------------------------------------------------------------------
+-- CU15 Administrar listas de espera
+-- Sin claves ajenas a solicitud (CU06), paciente (CU12) ni cita (CU13) para no
+-- atar el esquema al de otros casos de uso; el servidor comprueba todo antes
+-- de guardar a través de ISolicitudService, IPacienteService e ICitaService.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS lista_espera (
+    id                      BIGINT       NOT NULL AUTO_INCREMENT,
+    id_solicitud            BIGINT       NOT NULL,
+    dni_paciente            CHAR(9)      NOT NULL,
+    id_tipo_prueba          INT          NOT NULL,
+    prioridad               VARCHAR(10)  NOT NULL,
+    fecha_entrada           DATETIME     NOT NULL,
+    estado                  VARCHAR(10)  NOT NULL DEFAULT 'EN_ESPERA',
+    motivo_cambio_prioridad VARCHAR(255) NULL,
+    motivo_retirada         VARCHAR(255) NULL,
+    id_cita_asignada        BIGINT       NULL,
+    fecha_resolucion        DATETIME     NULL,
+    observaciones           VARCHAR(500) NULL,
+    CONSTRAINT pk_lista_espera PRIMARY KEY (id),
+    CONSTRAINT fk_lista_espera_tipo_prueba FOREIGN KEY (id_tipo_prueba) REFERENCES tipo_prueba (id),
+    CONSTRAINT ck_lista_espera_prioridad CHECK (prioridad IN ('URGENTE', 'PREFERENTE', 'ORDINARIO')),
+    CONSTRAINT ck_lista_espera_estado CHECK (estado IN ('EN_ESPERA', 'ASIGNADA', 'RETIRADA')),
+    INDEX idx_lista_espera_estado_prioridad (estado, prioridad, fecha_entrada),
+    INDEX idx_lista_espera_solicitud (id_solicitud, estado),
+    INDEX idx_lista_espera_paciente (dni_paciente)
+);

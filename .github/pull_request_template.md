@@ -40,7 +40,7 @@ CU · RF · Iteración · Módulo
 - [ ] Cobertura de al menos el 75 % en el módulo
 - [ ] Sin defectos críticos abiertos
 - [ ] Commits con Conventional Commits y referencia a la issue (#n)
-- [ ] Versión del módulo actualizada si procede (-SNAPSHOT en `develop`)
+- [ ] Versiones actualizadas si procede: +0.1.0 en los módulos tocados al cerrar la iteración, +0.1.0 en el padre en una release (DEC-098)
 - [ ] Wiki y `DECISIONS.md` al día
 - [ ] Horas reales apuntadas en la issue y en el Excel de imputaciones
 

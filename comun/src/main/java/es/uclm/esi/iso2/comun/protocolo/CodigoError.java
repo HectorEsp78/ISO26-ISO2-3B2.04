@@ -87,4 +87,48 @@ public enum CodigoError {
     IMAGEN_DEMASIADO_GRANDE,
     /** La imagen está registrada, pero su fichero no existe. */
     IMAGEN_NO_DISPONIBLE,
+
+    // --- CU01 ---
+    /** La cita no pertenece al paciente autenticado (RN-01). */
+    CITA_NO_AUTORIZADA,
+    /** No hay hueco disponible para la especialidad y facultativo en la fecha y hora propuestas (FE-03). */
+    SIN_DISPONIBILIDAD,
+
+    // --- CU02 ---
+    /** No existe la notificación, o no es del paciente que la consulta (FA-08, RN-07). */
+    NOTIFICACION_NO_ENCONTRADA,
+
+    // --- CU22 ---
+    /** No existe la operación en curso, o no es del usuario que la pide (RN-02, DEC-111). */
+    OPERACION_NO_ENCONTRADA,
+    /** La operación en curso lleva más de 24 horas sin actividad y ya no se puede usar (RN-04, DEC-110). */
+    OPERACION_CADUCADA,
+    /** La operación ya se confirmó o se descartó, y no se puede cambiar, confirmar ni descartar (RN-05). */
+    OPERACION_NO_EN_CURSO,
+
+    // --- CU14 ---
+    /** Ya existe una agenda para ese recurso y fecha (DEC-119). */
+    AGENDA_YA_EXISTE,
+    /** No existe ninguna agenda con ese identificador, recurso y fecha (DEC-119). */
+    AGENDA_NO_ENCONTRADA,
+    /** La agenda está cerrada y no admite cambios ni citas (DEC-119). */
+    AGENDA_CERRADA,
+    /** La franja se solapa con otra de la misma agenda (DEC-119). */
+    FRANJA_SOLAPADA,
+    /** No existe la franja en esa agenda (DEC-119). */
+    FRANJA_NO_ENCONTRADA,
+    /** La cita no cabe entera en una única franja disponible de la agenda (DEC-122). */
+    FUERA_DE_AGENDA,
+
+    // --- CU15 ---
+    /** No existe ninguna entrada de lista de espera con ese identificador (FA-06). */
+    ENTRADA_ESPERA_NO_ENCONTRADA,
+    /** Ya existe una entrada EN_ESPERA para la misma solicitud (RN-03, FA-03). */
+    ENTRADA_ESPERA_DUPLICADA,
+    /** La entrada está ASIGNADA o RETIRADA y es de solo lectura (RN-09, FA-06). */
+    ENTRADA_ESPERA_NO_MODIFICABLE,
+    /** La nueva prioridad coincide con la prioridad actual (RN-05, FA-05). */
+    PRIORIDAD_SIN_CAMBIO,
+    /** No hay huecos disponibles para el recurso y rango de fechas elegidos (FA-07). */
+    SIN_HUECOS_DISPONIBLES,
 }

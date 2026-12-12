@@ -1,0 +1,44 @@
+@startuml CU22_Diseno_Secuencia_guardar
+title CU22 Guardar estado de operaciones en curso · Diseño · Secuencia de «Guardar para después»
+skinparam shadowing false
+hide footbox
+
+actor "Personal Administrativo" as PA
+participant ":PantallaOperaciones" as P
+participant ":GestorOperacionesCliente" as G
+participant ":ServicioOperacionesSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesEnCurso" as O
+participant ":OperacionEnCursoService" as S
+participant ":OperacionEnCursoDAO" as DAO
+database "MySQL" as BD
+
+PA -> P : escribe parte de los datos y pulsa «Guardar para después»
+P -> G : guardar(idActual, tipo, datos)
+G -> G : ValidadorOperacionEnCurso.validarUsuario y validarDatos
+alt datos no válidos
+  G --> P : ResultadoOperaciones.error(mensaje, dato)
+  P --> PA : marca el dato y explica el error
+else datos válidos
+  G -> SS : guardar(idUsuario, id, tipo, datos normalizados)
+  SS -> MP : GUARDAR_OPERACION;idUsuario;id;tipo;n;campo;valor…
+  MP -> O : atender(argumentos)
+  O -> S : guardar(idUsuario, id, tipo, datos)
+  S -> S : validar usuario, tipo y datos
+  alt id vacío (operación nueva)
+    S -> DAO : insertar(EN_CURSO, caduca = ahora + 24 h)
+    DAO -> BD : INSERT INTO operacion_en_curso
+  else id indicado
+    S -> DAO : buscarPorId(id)
+    S -> S : comprobar usuario propio, EN_CURSO, no caducada, mismo tipo
+    S -> DAO : actualizar(datos, actualizada, caduca)
+    DAO -> BD : UPDATE … WHERE id = ? AND estado = 'EN_CURSO'
+  end
+  S --> O : operación guardada
+  O --> MP : OK;<operación>
+  MP --> SS : línea de respuesta
+  SS --> G : OperacionEnCurso
+  G --> P : ResultadoOperaciones.correcto(operación, «guardada, caduca a las 24 h»)
+  P --> PA : muestra el mensaje y actualiza la lista
+end
+@enduml

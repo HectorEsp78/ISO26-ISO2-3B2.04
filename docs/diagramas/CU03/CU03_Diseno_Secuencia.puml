@@ -1,0 +1,77 @@
+@startuml CU03_Diseno_Secuencia
+title CU03 Consultar historial de pruebas · Diseño · Diagrama de secuencia (6.1 y 6.2)
+skinparam shadowing false
+hide footbox
+
+actor Paciente
+participant ":PantallaHistorial" as UI
+participant ":GestorHistorialCliente" as G
+participant ":ServicioHistorialSocket" as SK
+participant ":ManejadorPeticiones" as MP
+participant "OperacionesHistorial" as OP
+participant ":HistorialService" as HS
+participant ":ComprobacionPaciente\n(CU12)" as CP
+participant ":HistorialDAO" as DAO
+database MySQL
+
+== 6.1 Consultar historial ==
+Paciente -> UI : DNI/NIE, desde, hasta y «Consultar»
+UI -> G : consultar(dni, desdeTexto, hastaTexto)
+G -> G : ValidadorHistorial.validarDni / validarRango
+alt dato no válido
+  G --> UI : ResultadoHistorial.error(mensaje, campo)
+  UI --> Paciente : marca el campo
+else datos correctos
+  G -> SK : consultar(dni, desde, hasta)
+  SK -> MP : "CONSULTAR_HISTORIAL;dni;desde;hasta"
+  MP -> OP : operación registrada
+  OP -> HS : consultarHistorial(dni, desde, hasta)
+  HS -> CP : comprobar(dni)
+  CP --> HS : ACTIVO
+  HS -> DAO : buscarPorPaciente(dni, desde, hasta)
+  DAO -> MySQL : SELECT prueba ⨝ solicitud ⨝ tipo_prueba\n⟕ informe FINALIZADO\nWHERE dni AND estado = 'REALIZADA'
+  MySQL --> DAO : filas
+  DAO --> HS : List<PruebaHistorial>
+  HS --> OP : lista
+  OP --> MP : "OK;n;<prueba>…"
+  MP --> SK : respuesta
+  SK --> G : List<PruebaHistorial>
+  G --> UI : ResultadoHistorial.correcto(lista, mensaje)
+  UI --> Paciente : tabla (o «No tienes pruebas realizadas»)
+end
+
+alt paciente no registrado / de baja
+  CP --> HS : PacienteException / BAJA
+  HS --> OP : HistorialException(PACIENTE_NO_ENCONTRADO | PACIENTE_DE_BAJA)
+  OP --> SK : "ERROR;<código>"
+  SK --> G : ExcepcionServicioHistorial
+  G --> UI : ResultadoHistorial.error(mensaje)
+end
+
+== 6.2 Ver detalle ==
+Paciente -> UI : selecciona una prueba y «Ver detalle e informe»
+UI -> G : obtener(dni, idPrueba)
+G -> SK : obtener(dni, idPrueba)
+SK -> MP : "OBTENER_PRUEBA_HISTORIAL;dni;idPrueba"
+MP -> OP
+OP -> HS : consultarPrueba(dni, idPrueba)
+HS -> CP : comprobar(dni)
+HS -> DAO : buscarDetalle(dni, idPrueba)
+DAO -> MySQL : misma consulta AND p.id = ?
+alt no es una prueba REALIZADA del paciente
+  DAO --> HS : Optional.empty()
+  HS --> OP : HistorialException(PRUEBA_NO_ENCONTRADA)
+  OP --> SK : "ERROR;PRUEBA_NO_ENCONTRADA"
+else encontrada
+  DAO --> HS : DetallePruebaHistorial
+  OP --> SK : "OK;<detalle>"
+  SK --> G : DetallePruebaHistorial
+  G --> UI : resultado (+ aviso si el informe no está disponible)
+  UI --> Paciente : diálogo con la prueba y el informe
+end
+
+note over SK
+  Sin conexión → SIN_CONEXION
+  y la pantalla avisa sin borrar lo escrito
+end note
+@enduml

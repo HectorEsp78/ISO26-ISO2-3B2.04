@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera FormularioEntradaEspera (CU15, flujo 6.2): alta de solicitud pendiente en lista de espera -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="es.uclm.esi.iso2.cliente.presentacion.FormularioEntradaEspera"
+      spacing="14" styleClass="raiz" prefWidth="540">
+    <padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
+
+    <Label text="Añadir entrada a lista de espera" styleClass="titulo"/>
+    <Label text="Valida que la solicitud exista en estado PENDIENTE_DE_CITAR, el paciente esté activo y no exista entrada duplicada (RN-02, RN-03)."
+           styleClass="nota" wrapText="true"/>
+
+    <GridPane hgap="12" vgap="10">
+        <columnConstraints>
+            <ColumnConstraints minWidth="165"/>
+            <ColumnConstraints hgrow="ALWAYS" minWidth="280"/>
+        </columnConstraints>
+
+        <Label text="ID de solicitud *" GridPane.rowIndex="0"/>
+        <TextField fx:id="campoIdSolicitud" promptText="Ej. 52 (solicitud PENDIENTE_DE_CITAR)"
+                   onAction="#guardar" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Prioridad inicial" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="comboPrioridad" maxWidth="Infinity"
+                  GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Observaciones" GridPane.rowIndex="2"/>
+        <TextArea fx:id="areaObservaciones" prefRowCount="3" wrapText="true"
+                  promptText="Texto opcional (máximo 500 caracteres)"
+                  GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Label fx:id="mensaje" styleClass="mensaje-error" wrapText="true" maxWidth="Infinity"/>
+
+    <HBox spacing="8">
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="botonCancelar" text="Cancelar" cancelButton="true" onAction="#cancelar"/>
+        <Button fx:id="botonGuardar" text="Registrar entrada" defaultButton="true" onAction="#guardar"
+                styleClass="boton-principal"/>
+    </HBox>
+</VBox>

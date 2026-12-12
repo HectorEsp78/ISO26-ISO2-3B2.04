@@ -1,0 +1,44 @@
+@startsalt CU14_Mockup_Agendas
+title CU14 · Mockup · Administración de agendas
+{
+  {+
+  <b>Radiodiagnóstico · Agendas de recursos</b> | . | . | . | [Nueva agenda]
+  ==
+  { Recurso | ^Sala de rayos X 1^ | Fecha | "dd/mm/aaaa" | [Buscar] }
+  ==
+  {#
+   Inicio | Fin   | Estado     | Motivo de bloqueo
+   08:00  | 09:00 | Disponible | .
+   09:00  | 10:00 | Bloqueada  | Reunión de servicio
+   10:00  | 12:00 | Disponible | .
+  }
+  { [Añadir franja] | [Modificar] | [Bloquear] | [Desbloquear] | [Cerrar agenda] | [Eliminar] }
+  <i>Mensajes de resultado o de error</i>
+  }
+  .
+  {+
+  <b>Nueva agenda / Modificar agenda</b>
+  ==
+  Recurso *      | ^Elige una sala o equipo^
+  Fecha *        | "dd/mm/aaaa"
+  Apertura *     | "hh:mm"
+  Cierre *       | "hh:mm"
+  Observaciones  | "Máximo 500 caracteres"
+  ==
+  <i>Mensaje de error del campo</i>
+  [Cerrar sin guardar] | [Guardar]
+  }
+  .
+  {+
+  <b>Nueva franja / Modificar franja</b>
+  ==
+  Inicio *           | "hh:mm"
+  Fin *              | "hh:mm"
+  Estado *           | ^Disponible^
+  Motivo de bloqueo  | "Máximo 255 caracteres"
+  ==
+  <i>El motivo es obligatorio al bloquear</i>
+  [Cerrar sin guardar] | [Guardar]
+  }
+}
+@endsalt

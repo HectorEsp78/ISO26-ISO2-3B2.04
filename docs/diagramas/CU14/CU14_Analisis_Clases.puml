@@ -1,0 +1,80 @@
+@startuml CU14_Analisis_Clases
+title CU14 Administrar agendas · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+actor "Personal administrativo" as PA
+actor "Médico" as M
+
+class IU_GestionAgendas <<boundary>> {
+  mostrarAgenda()
+  mostrarFormularioAgenda()
+  mostrarFormularioFranja()
+  mostrarDisponibilidad()
+  mostrarError(mensaje)
+  pedirConfirmacion()
+}
+
+class GestorAgendas <<control>> {
+  buscarAgenda(recurso, fecha)
+  crearAgenda(datos)
+  cerrarAgenda(id)
+  eliminarAgenda(id)
+  anadirFranja(idAgenda, datos)
+  modificarFranja(idAgenda, idFranja, datos)
+  bloquearFranja(idAgenda, idFranja, motivo)
+  desbloquearFranja(idAgenda, idFranja)
+  consultarDisponibilidad(recurso, desde, hasta)
+}
+
+class Agenda <<entity>> {
+  id
+  fecha
+  apertura
+  cierre
+  estado : ABIERTA | CERRADA
+  observaciones
+  franjas
+  disponible(inicio, fin)
+}
+
+class FranjaAgenda <<entity>> {
+  id
+  inicio
+  fin
+  estado : DISPONIBLE | BLOQUEADA
+  motivoBloqueo
+  solapaCon(otra)
+}
+
+class Recurso <<entity>> {
+  id
+  nombre
+}
+
+class Cita <<entity>> {
+  id
+  idRecurso
+  inicio
+  fin
+}
+
+PA -- IU_GestionAgendas
+M -- IU_GestionAgendas
+IU_GestionAgendas --> GestorAgendas
+GestorAgendas --> Agenda
+GestorAgendas --> Recurso : comprobar(recurso)
+Agenda "1" *-- "0..*" FranjaAgenda
+Agenda "0..*" --> "1" Recurso
+Cita ..> Agenda : comprueba la agenda\nsi existe (DEC-117)
+
+note right of Agenda
+  La agenda es diaria y de un único
+  recurso del catálogo de CU13 (DEC-117).
+  Una franja BLOQUEADA no cuenta como
+  disponibilidad.
+end note
+@enduml

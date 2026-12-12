@@ -1,0 +1,44 @@
+@startuml CU22_Diseno_Secuencia_confirmar
+title CU22 Guardar estado de operaciones en curso · Diseño · Secuencia de «Confirmar» un lote de citas
+skinparam shadowing false
+hide footbox
+
+actor "Personal Administrativo" as PA
+participant ":PantallaOperaciones" as P
+participant ":GestorOperacionesCliente" as G
+participant ":OperacionesEnCurso" as O
+participant ":OperacionEnCursoService" as S
+participant ":OperacionEnCursoDAO" as DAO
+participant ":EjecutorReprogramarCitas" as E
+participant ":ICitaService\n(CU13)" as CS
+
+PA -> P : completa el lote y pulsa «Confirmar»
+P -> G : guardar(id, REPROGRAMAR_CITAS, datos)
+G --> P : operación guardada (id)
+P -> G : confirmar(id)
+G -> O : CONFIRMAR_OPERACION;idUsuario;id
+O -> S : confirmar(idUsuario, id)
+S -> DAO : buscarPorId(id)
+S -> S : comprobar usuario propio, EN_CURSO y no caducada
+S -> E : ejecutar(datos)
+E -> E : leer todas las líneas del lote\n(una mal escrita → error sin tocar nada)
+loop por cada línea
+  E -> CS : obtenerCita(id)
+  E -> CS : reprogramarCita(id, recurso, inicio, duración)
+end
+alt todas aceptadas
+  E --> S : «n citas reprogramadas»
+  S -> DAO : actualizar(CONFIRMADA, resultado)
+  S --> O : operación CONFIRMADA
+  O --> G : OK;<operación>
+  G --> P : ResultadoOperaciones.correcto(operación, resultado)
+  P --> PA : muestra lo que se ha hecho y limpia el formulario
+else una cita falla (por ejemplo, solape)
+  E -> CS : reprogramarCita(anteriores)\nde la última a la primera
+  E --> S : OperacionEnCursoException(SOLAPE_RECURSO, «citas:2»)
+  S --> O : error (la operación sigue EN_CURSO)
+  O --> G : ERROR;SOLAPE_RECURSO;citas:2
+  G --> P : ResultadoOperaciones.error(«Línea 2: …», «citas»)
+  P --> PA : explica el error; lo escrito sigue en pantalla
+end
+@enduml

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaHistorial (CU03): flujos 6.1 (historial) y 6.2 (detalle) -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaHistorial"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Mi historial de pruebas" styleClass="titulo"/>
+            <Label text="Pruebas diagnósticas que te han realizado y sus informes." styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="14" right="20" bottom="14" left="20"/></padding>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="DNI/NIE *"/>
+                <TextField fx:id="campoDni" promptText="12345678Z" prefColumnCount="11" onAction="#consultar"/>
+                <Label text="Desde"/>
+                <TextField fx:id="filtroDesde" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#consultar"/>
+                <Label text="Hasta"/>
+                <TextField fx:id="filtroHasta" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#consultar"/>
+                <Button fx:id="botonConsultar" text="Consultar" defaultButton="true" onAction="#consultar"/>
+                <Button text="Quitar fechas" onAction="#limpiarFiltros"/>
+            </HBox>
+            <TableView fx:id="tablaHistorial" VBox.vgrow="ALWAYS"/>
+            <HBox spacing="8">
+                <Button fx:id="botonDetalle" text="Ver detalle e informe" disable="true"
+                        onAction="#verDetalle" styleClass="boton-principal"/>
+            </HBox>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>

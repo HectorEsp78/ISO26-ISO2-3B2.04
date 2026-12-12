@@ -1,0 +1,54 @@
+@startuml CU14_Diseno_Secuencia_disponibilidad
+title CU14 Administrar agendas · Diseño · Secuencia de «Consultar disponibilidad» (Médico, DEC-108)
+skinparam shadowing false
+hide footbox
+
+actor "Médico" as M
+participant ":PantallaDisponibilidad" as P
+participant ":GestorAgendasCliente" as G
+participant ":ServicioAgendasSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesAgendas" as O
+participant ":AgendaService" as AS
+participant ":AgendaDAO" as DAO
+database "MySQL" as BD
+
+M -> P : elige recurso y rango de fechas y pulsa «Consultar»
+P -> G : consultarDisponibilidad(idRecurso, desde, hasta)
+G -> G : validar que desde <= hasta
+alt rango no válido
+  G --> P : ResultadoAgendas.error(mensaje, campos)
+  P --> M : marca las fechas
+else rango válido
+  G -> SS : consultarDisponibilidad(idRecurso, desde, hasta)
+  SS -> SS : ProtocoloAgendas.peticionDisponibilidad(...)
+  SS -> MP : "CONSULTAR_DISPONIBILIDAD;idRecurso;desde;hasta"  (socket TCP)
+  MP -> O : operación registrada CONSULTAR_DISPONIBILIDAD(campos)
+  O -> AS : consultarDisponibilidad(idRecurso, desde, hasta)
+  AS -> DAO : buscar(idRecurso, desde, hasta)
+  DAO -> BD : SELECT agenda + franja_agenda
+  DAO --> AS : agendas del rango con sus franjas
+  AS -> AS : descartar agendas CERRADA\ny quedarse solo con las franjas DISPONIBLE
+  alt no hay ninguna franja disponible (FA-07)
+    AS --> O : lista vacía
+    O --> MP : "OK;0"
+    MP --> SS : "OK;0"
+    SS --> G : lista vacía
+    G --> P : ResultadoAgendas.correcto(lista, «no hay disponibilidad»)
+    P --> M : informa de que no hay franjas disponibles
+  else hay disponibilidad
+    AS --> O : agendas con franjas DISPONIBLE
+    O --> MP : "OK;<n>;<agenda>…"
+    MP --> SS : "OK;<n>;<agenda>…"
+    SS -> SS : ProtocoloAgendas.agendasDesdeCampos()
+    SS --> G : List<Agenda>
+    G --> P : ResultadoAgendas.correcto(lista, «hay disponibilidad»)
+    P --> M : muestra las franjas para citar
+  end
+end
+
+note over M, AS
+  La consulta es de solo lectura: el Médico
+  no crea ni modifica agendas (RN-01, DEC-108).
+end note
+@enduml

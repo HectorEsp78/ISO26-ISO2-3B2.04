@@ -1,0 +1,48 @@
+@startuml CU02_Diseno_Secuencia_consulta
+title CU02 · Diseño · Consulta de notificaciones (flujo 6.4)
+skinparam shadowing false
+hide footbox
+
+actor "Paciente" as P
+participant "PantallaNotificaciones" as UI
+participant "GestorNotificacionesCliente" as G
+participant "ServicioNotificacionesSocket" as SC
+participant "OperacionesNotificaciones" as OP
+participant "NotificacionService" as NS
+participant "NotificacionDAO" as DAO
+
+P -> UI : abre «Mis notificaciones»
+UI -> G : listar()
+G -> SC : listar(dni)
+SC -> OP : LISTAR_NOTIFICACIONES;dni
+OP -> NS : listarNotificaciones(dni)
+NS -> DAO : buscarDelPaciente(dni)
+DAO --> NS : notificaciones (más reciente primero)
+NS --> OP : lista
+OP --> SC : OK;<notificación>;…
+SC --> G : lista
+G --> UI : ResultadoNotificaciones
+UI --> P : tabla con las no leídas destacadas\n(o «no hay notificaciones», FA-07)
+
+P -> UI : selecciona una notificación
+UI -> G : abrir(id)
+G -> SC : abrir(dni, id)
+SC -> OP : ABRIR_NOTIFICACION;dni;id
+OP -> NS : abrirNotificacion(dni, id)
+NS -> DAO : buscarPorId(id)
+alt no existe o es de otro paciente (FA-08)
+  DAO --> NS : vacío, o con otro paciente
+  NS --> OP : NotificacionException(NOTIFICACION_NO_ENCONTRADA)
+  OP --> SC : ERROR;NOTIFICACION_NO_ENCONTRADA
+  SC --> G : ExcepcionNotificaciones
+  G --> UI : error con su mensaje
+else es suya
+  DAO --> NS : notificación
+  NS -> DAO : marcarLeida(id, ahora) si no lo estaba
+  NS --> OP : notificación LEIDA
+  OP --> SC : OK;<notificación>
+  SC --> G : notificación
+  G --> UI : contenido
+  UI --> P : muestra la notificación
+end
+@enduml

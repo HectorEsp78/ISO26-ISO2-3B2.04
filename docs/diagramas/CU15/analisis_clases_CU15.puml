@@ -1,0 +1,148 @@
+@startuml analisis_clases_CU15
+skinparam style strictuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+title Diagrama de Clases de Análisis - CU15: Administrar listas de espera
+
+actor "Personal Administrativo" as PA
+
+class "PantallaListasEspera" <<boundary>> {
+  + mostrarListaEspera(entradas)
+  + mostrarDetalleEntrada(entrada)
+  + mostrarSinResultados()
+  + pedirConfirmacionRetirada()
+  + mostrarMensajeExito(mensaje)
+  + mostrarMensajeError(mensaje)
+}
+
+class "FormularioEntradaEspera" <<boundary>> {
+  + mostrarFormulario(solicitudesPendientes)
+  + recogerDatosAlta()
+  + mostrarErrorValidacion(campo, mensaje)
+}
+
+class "DialogoCambiarPrioridad" <<boundary>> {
+  + mostrarPrioridadActual(entrada)
+  + recogerNuevaPrioridadYMotivo()
+  + mostrarErrorValidacion(campo, mensaje)
+}
+
+class "DialogoAsignarHueco" <<boundary>> {
+  + mostrarFormularioBusqueda(entrada, recursos)
+  + mostrarHuecosDisponibles(huecos)
+  + mostrarSinHuecos()
+  + recogerHuecoSeleccionado()
+}
+
+class "GestorListasEspera" <<control>> {
+  + consultarListaEspera(filtro)
+  + registrarEntrada(idSolicitud, prioridad, observaciones)
+  + cambiarPrioridad(idEntrada, nuevaPrioridad, motivo)
+  + consultarHuecosDisponibles(idEntrada, idRecurso, desde, hasta)
+  + asignarHueco(idEntrada, idRecurso, inicio, duracion)
+  + retirarEntrada(idEntrada, motivo)
+}
+
+class "EntradaListaEspera" <<entity>> {
+  - id: Long
+  - idSolicitud: Long
+  - dniPaciente: String
+  - idTipoPrueba: Integer
+  - prioridad: URGENTE | PREFERENTE | ORDINARIO
+  - fechaEntrada: DateTime
+  - estado: EN_ESPERA | ASIGNADA | RETIRADA
+  - motivoCambioPrioridad: String
+  - motivoRetirada: String
+  - idCitaAsignada: Long
+  - fechaResolucion: DateTime
+  - observaciones: String
+  + estaEnEspera(): boolean
+  + cambiarPrioridad(nuevaPrioridad, motivo)
+  + marcarAsignada(idCita, fechaResolucion)
+  + retirar(motivo, fechaResolucion)
+}
+
+class "HuecoDisponible" <<entity>> {
+  - idRecurso: Integer
+  - inicio: DateTime
+  - fin: DateTime
+  - duracionMinutos: Integer
+}
+
+class "Solicitud (CU06)" as EntSolicitud <<entity>> {
+  - id: Long
+  - dniPaciente: String
+  - idTipoPrueba: Integer
+  - prioridad: URGENTE | PREFERENTE | ORDINARIO
+  - estado: PENDIENTE_DE_CITAR | CITADA | REALIZADA | CANCELADA
+  - idCita: Long
+}
+
+class "Paciente (CU12)" as EntPaciente <<entity>> {
+  - dni: String
+  - estado: ACTIVO | BAJA
+}
+
+class "Cita (CU13)" as EntCita <<entity>> {
+  - id: Long
+  - dniPaciente: String
+  - idTipoPrueba: Integer
+  - idRecurso: Integer
+  - inicio: DateTime
+  - duracionMinutos: Integer
+  - estado: PROGRAMADA | CANCELADA | REALIZADA
+}
+
+class "Agenda (CU14)" as EntAgenda <<entity>> {
+  - id: Long
+  - idRecurso: Integer
+  - fecha: Date
+  - estado: ABIERTA | CERRADA
+  + franjasDisponibles()
+}
+
+class "Recurso (CU13)" as EntRecurso <<entity>> {
+  - id: Integer
+  - nombre: String
+}
+
+PA -- "PantallaListasEspera" : consulta, prioriza, asigna y retira
+PA -- "FormularioEntradaEspera" : registra entrada
+PA -- "DialogoCambiarPrioridad" : cambia prioridad
+PA -- "DialogoAsignarHueco" : busca y asigna hueco
+
+"PantallaListasEspera" ..> "FormularioEntradaEspera" : abre (6.2)
+"PantallaListasEspera" ..> "DialogoCambiarPrioridad" : abre (6.3)
+"PantallaListasEspera" ..> "DialogoAsignarHueco" : abre (6.4)
+
+"PantallaListasEspera" ..> "GestorListasEspera" : solicita consultas y retirada
+"FormularioEntradaEspera" ..> "GestorListasEspera" : envía alta
+"DialogoCambiarPrioridad" ..> "GestorListasEspera" : envía cambio de prioridad
+"DialogoAsignarHueco" ..> "GestorListasEspera" : consulta huecos y asigna cita
+
+"GestorListasEspera" --> "EntradaListaEspera" : consulta, crea y actualiza
+"GestorListasEspera" ..> "HuecoDisponible" : calcula (RN-06)
+"GestorListasEspera" --> EntSolicitud : verifica pendiente y enlaza cita (RN-02, RN-07)
+"GestorListasEspera" --> EntPaciente : verifica activo (RN-02)
+"GestorListasEspera" --> EntAgenda : consulta franjas DISPONIBLE (RN-06)
+"GestorListasEspera" --> EntCita : descuenta ocupados y crea cita (RN-06, RN-07)
+"GestorListasEspera" --> EntRecurso : consulta catálogo
+
+"EntradaListaEspera" "0..*" --> "1" EntSolicitud : corresponde a
+"EntradaListaEspera" "0..*" --> "1" EntPaciente : pertenece a
+"EntradaListaEspera" "0..1" --> "0..1" EntCita : resuelta con
+EntAgenda "0..*" --> "1" EntRecurso : define disponibilidad de
+"HuecoDisponible" "0..*" --> "1" EntRecurso : pertenece a
+
+note bottom of "EntradaListaEspera"
+  Ordenación por defecto (RN-04):
+  1. Prioridad: URGENTE > PREFERENTE > ORDINARIO
+  2. Antigüedad: fechaEntrada ascendente (FIFO)
+  Solo una entrada EN_ESPERA por solicitud (RN-03).
+end note
+
+@enduml

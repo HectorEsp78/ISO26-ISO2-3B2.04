@@ -1,0 +1,155 @@
+@startuml CU14_Diseno_Secuencia_agenda
+title CU14 Administrar agendas · Diseño · Secuencia de «Crear y gestionar una agenda»
+skinparam shadowing false
+hide footbox
+
+actor "Personal administrativo" as PA
+participant ":PantallaAgendas" as P
+participant ":GestorAgendasCliente" as G
+participant ":ServicioAgendasSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesAgendas" as O
+participant ":AgendaService" as AS
+participant ":AgendaDAO" as DAO
+database "MySQL" as BD
+
+== Crear agenda ==
+PA -> P : rellena «Nueva agenda» y pulsa «Guardar»
+P -> G : crear(entrada : EntradaAgenda)
+G -> G : validar recurso, fecha, apertura,\ncierre y observaciones (solo formato)
+alt formato incorrecto
+  G --> P : ResultadoAgendas.error(mensaje, campos)
+  P --> PA : marca los campos en rojo
+else formato correcto
+  G -> SS : crear(datos : DatosAgenda)
+  SS -> SS : ProtocoloAgendas.peticionCrear(datos)
+  SS -> MP : "CREAR_AGENDA;idRecurso;fecha;apertura;cierre;observaciones"  (socket TCP)
+  MP -> O : operación registrada CREAR_AGENDA(campos)
+  O -> AS : crearAgenda(datos)
+  AS -> DAO : existeRecurso(idRecurso)
+  DAO -> BD : SELECT recurso
+  AS -> AS : validar fecha no pasada (RN-06),\napertura < cierre y observaciones <= 500
+  AS -> DAO : buscarPorRecursoYFecha(idRecurso, fecha)
+  DAO -> BD : SELECT agenda
+  alt ya existe una agenda (FA-04)
+    AS --> O : AgendaException(AGENDA_YA_EXISTE)
+    O --> MP : "ERROR;AGENDA_YA_EXISTE"
+    MP --> SS : "ERROR;..."
+    SS --> G : ExcepcionServicioAgendas(código, detalle)
+    G -> G : MensajesAgendas.mensaje(código, detalle)
+    G --> P : ResultadoAgendas.error(...)
+    P --> PA : muestra el mensaje
+  else no existe
+    AS -> DAO : crear(agenda ABIERTA)
+    DAO -> BD : INSERT INTO agenda
+    DAO --> AS : agenda con id
+    AS --> O : agenda
+    O --> MP : "OK;<agenda>"
+    MP --> SS : "OK;<agenda>"
+    SS -> SS : ProtocoloAgendas.agendaDesdeCampos()
+    SS --> G : Agenda
+    G --> P : ResultadoAgendas.correcto(agenda, «agenda creada»)
+    P --> PA : muestra la agenda como ABIERTA
+  end
+end
+
+== Añadir una franja ==
+PA -> P : pulsa «Añadir franja»
+P -> G : anadirFranja(idAgenda, entrada : EntradaFranja)
+G -> G : validar horas y motivo de bloqueo
+alt datos no válidos
+  G --> P : ResultadoAgendas.error(mensaje, campos)
+else datos válidos
+  G -> SS : anadirFranja(idAgenda, datos : DatosFranja)
+  SS -> MP : "ANADIR_FRANJA;idAgenda;inicio;fin;estado;motivo"
+  MP -> O : atender(argumentos)
+  O -> AS : anadirFranja(idAgenda, datos)
+  AS -> DAO : buscarPorId(idAgenda)
+  DAO -> BD : SELECT agenda + franjas
+  AS -> AS : comprobar que la agenda está ABIERTA (RN-01),\nque la franja está dentro de la jornada\ny que inicio < fin
+  AS -> DAO : haySolape(idAgenda, 0, inicio, fin)
+  DAO -> BD : SELECT franja_agenda
+  alt la franja se solapa (FA-05)
+    AS --> O : AgendaException(FRANJA_SOLAPADA)
+    O --> MP : "ERROR;FRANJA_SOLAPADA"
+    MP --> SS : "ERROR;..."
+    SS --> G : ExcepcionServicioAgendas(...)
+    G --> P : ResultadoAgendas.error(...)
+    P --> PA : informa del solape y no guarda
+  else no se solapa
+    AS -> DAO : anadirFranja(idAgenda, franja)
+    DAO -> BD : INSERT INTO franja_agenda
+    DAO --> AS : franja con id
+    AS --> O : agenda actualizada
+    O --> MP : "OK;<agenda>"
+    MP --> SS : "OK;<agenda>"
+    SS --> G : Agenda
+    G --> P : ResultadoAgendas.correcto(agenda, «franja añadida»)
+    P --> PA : muestra la franja y recalcula la disponibilidad
+  end
+end
+
+== Bloquear o desbloquear una franja ==
+PA -> P : elige una franja y pulsa «Bloquear» o «Desbloquear»
+P -> G : bloquearFranja(idAgenda, idFranja, motivo)\no desbloquearFranja(idAgenda, idFranja)
+G -> G : validar el motivo (obligatorio al bloquear,\nmáximo 255 caracteres)
+alt el motivo no es válido
+  G --> P : ResultadoAgendas.error(mensaje, campos)
+else motivo válido
+  G -> SS : bloquearFranja(...) o desbloquearFranja(...)
+  SS -> MP : "BLOQUEAR_FRANJA;idAgenda;idFranja;motivo"\no "DESBLOQUEAR_FRANJA;idAgenda;idFranja"
+  MP -> O : atender(argumentos)
+  O -> AS : bloquearFranja(...) o desbloquearFranja(...)
+  AS -> DAO : buscarPorId(idAgenda) y buscarFranja(idAgenda, idFranja)
+  DAO -> BD : SELECT agenda + franja_agenda
+  alt la agenda está CERRADA o la franja no existe
+    AS --> O : AgendaException(AGENDA_CERRADA o FRANJA_NO_ENCONTRADA)
+    O --> MP : "ERROR;..."
+    MP --> SS : "ERROR;..."
+    SS --> G : ExcepcionServicioAgendas(...)
+    G --> P : ResultadoAgendas.error(...)
+  else se puede cambiar
+    AS -> DAO : modificarFranja(idAgenda, franja con nuevo estado)
+    DAO -> BD : UPDATE franja_agenda
+    AS --> O : agenda actualizada
+    O --> MP : "OK;<agenda>"
+    MP --> SS : "OK;<agenda>"
+    SS --> G : Agenda
+    G --> P : ResultadoAgendas.correcto(agenda, «franja actualizada»)
+    P --> PA : muestra el nuevo estado y la disponibilidad
+  end
+end
+
+== Cerrar o eliminar la agenda ==
+PA -> P : pulsa «Cerrar agenda» o «Eliminar»
+P --> PA : pide confirmación
+PA -> P : confirma
+P -> G : cerrar(id) o eliminar(id)
+G -> SS : cerrar(id) o eliminar(id)
+SS -> MP : "CERRAR_AGENDA;id" o "ELIMINAR_AGENDA;id"
+MP -> O : atender(argumentos)
+O -> AS : cerrarAgenda(id) o eliminarAgenda(id)
+AS -> DAO : buscarPorId(id)
+DAO -> BD : SELECT agenda
+alt la agenda no existe
+  AS --> O : AgendaException(AGENDA_NO_ENCONTRADA)
+  O --> MP : "ERROR;AGENDA_NO_ENCONTRADA"
+  MP --> SS : "ERROR;..."
+  SS --> G : ExcepcionServicioAgendas(...)
+  G --> P : ResultadoAgendas.error(...)
+else existe
+  alt cerrar
+    AS -> DAO : cambiarEstado(id, CERRADA)
+    DAO -> BD : UPDATE agenda SET estado = 'CERRADA'
+  else eliminar
+    AS -> DAO : borrar(id)
+    DAO -> BD : DELETE FROM agenda (franjas en cascada)
+  end
+  AS --> O : agenda cerrada o eliminada
+  O --> MP : "OK" o "OK;<agenda>"
+  MP --> SS : línea de respuesta
+  SS --> G : resultado
+  G --> P : ResultadoAgendas.correcto(...)
+  P --> PA : confirma que la agenda ya no está disponible
+end
+@enduml
