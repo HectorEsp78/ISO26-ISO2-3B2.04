@@ -1,0 +1,59 @@
+@startuml CU11_Diseno_Secuencia
+title CU11 Consultar estadísticas · Diseño · Diagrama de secuencia (6.1; 6.2 y 6.3 son iguales)
+skinparam shadowing false
+hide footbox
+
+actor "Médico" as MED
+participant ":PantallaEstadisticas" as UI
+participant ":GestorEstadisticasCliente" as G
+participant ":ServicioEstadisticasSocket" as SK
+participant ":ManejadorPeticiones" as MP
+participant "OperacionesEstadisticas" as OP
+participant ":EstadisticasService" as ES
+participant ":CitaService\n(CU13)" as CS
+participant ":EstadisticasDAO" as DAO
+participant "CalculadoraEstadisticas" as CAL
+database MySQL
+
+MED -> UI : «Solicitudes y adherencia», desde, hasta,\n[tipo] y «Consultar»
+UI -> G : solicitudes(desdeTexto, hastaTexto, idTipo)
+G -> G : FormatosEstadisticas.fecha(...)\nValidadorEstadisticas.validar(idMedico, desde, hasta)
+alt dato no válido (FA-01, FA-02)
+  G --> UI : ResultadoEstadisticas.error(mensaje, campo)
+  UI --> MED : marca el campo
+else datos correctos
+  G -> SK : solicitudes(idMedico, desde, hasta, idTipo)
+  SK -> MP : "ESTADISTICAS_SOLICITUDES;medico1;2026-12-01;2026-12-31;"
+  MP -> OP : operación registrada
+  OP -> ES : solicitudes(idMedico, desde, hasta, idTipo)
+  ES -> ES : ValidadorEstadisticas.validar(...)
+  ES -> CS : listarTiposPrueba()
+  CS --> ES : tipos
+  alt tipo de prueba inexistente (FA-03)
+    ES --> OP : EstadisticasException(CAMPO_NO_VALIDO, idTipoPrueba)
+    OP --> SK : "ERROR;CAMPO_NO_VALIDO;idTipoPrueba"
+  else correcto
+    ES -> DAO : solicitudes(idMedico, desde, hasta, idTipo)
+    DAO -> MySQL : SELECT solicitud s\nLEFT JOIN cita c (no CANCELADA)\nLEFT JOIN prueba p (REALIZADA)\nWHERE s.id_medico = ? AND fecha en el periodo
+    MySQL --> DAO : filas
+    DAO --> ES : List<DatoSolicitudMedico>
+    ES -> CAL : solicitudes(tipos, datos)
+    CAL --> ES : List<LineaSolicitudesMedico>
+    ES --> OP : líneas
+    OP --> SK : "OK;n;idTipo;tipo;pendientes;citadas;realizadas;canceladas…"
+  end
+  SK --> G : líneas / ExcepcionServicioEstadisticas
+  G -> G : añadir LineaSolicitudesMedico.total(lineas)
+  G --> UI : ResultadoEstadisticas.correcto(lineas, aviso)
+  UI --> MED : tabla con Total y adherencia
+end
+alt sin conexión (FA-07)
+  SK --> G : SIN_CONEXION
+  G --> UI : ResultadoEstadisticas.sinConexion(mensaje)
+  UI --> MED : mensaje, sin borrar lo escrito
+end
+note over ES, CAL
+  6.2 usa CalculadoraEstadisticas.esperas(tipos, datos, hoy) con el Clock del servidor;
+  6.3 usa listarRecursos() y CalculadoraEstadisticas.recursos(recursos, datos).
+end note
+@enduml
