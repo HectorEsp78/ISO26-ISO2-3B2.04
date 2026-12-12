@@ -3481,6 +3481,149 @@ Repite una estructura que el equipo conoce y deja toda la lógica fuera de JavaF
 
 ---
 
+## DEC-129: Cálculo de las estadísticas del médico
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+RF11 pide estadísticas de las solicitudes del médico, con tiempos de espera, uso de recursos y adherencia al seguimiento, pero no dice cómo se calculan. CU11 usa estas reglas:
+
+- **Qué entra.** Las solicitudes (CU06) del médico que consulta cuya fecha de solicitud está en el periodo, en cualquier estado. `desde` y `hasta` son obligatorias e incluyen el día completo. Se puede filtrar por un tipo de prueba.
+- **Solicitudes y adherencia, por tipo de prueba.**
+  - Se cuentan por estado: `PENDIENTE_DE_CITAR`, `CITADA`, `REALIZADA` y `CANCELADA`. El cliente añade una línea «Total».
+  - **Adherencia** = realizadas / (realizadas + canceladas), en porcentaje. Las pendientes y las citadas no cuentan porque todavía no se sabe si se harán. Sin ninguna terminada, no hay porcentaje.
+- **Tiempos de espera, por tipo de prueba y prioridad.** En días naturales desde el día de la solicitud, sin contar las horas, y nunca negativos:
+  - hasta el día de la cita, de las solicitudes que tienen una cita no cancelada (CU13);
+  - hasta el día en que se hizo la prueba, de las que tienen una prueba `REALIZADA` (CU10);
+  - hasta hoy, de las que siguen `PENDIENTE_DE_CITAR`.
+  - Los tres grupos se muestran por separado, con la media, el número de solicitudes y la máxima.
+- **Uso de recursos, por recurso.** Número de citas no canceladas de esas solicitudes y suma de su duración. El cliente muestra también qué parte del total supone cada recurso.
+
+### Alternativas consideradas
+
+Calcular la adherencia solo con los seguimientos de CU07. Se descarta por ahora porque CU07 todavía no está en `develop` y no se sabe cómo guardará la relación entre el seguimiento y sus solicitudes. Como CU07 crea solicitudes normales de CU06 (DEC-083), sus solicitudes ya entran en estas cuentas.
+
+Medir la espera hasta la entrada en la lista de espera (CU15). Se descarta porque no todas las solicitudes pasan por la lista de espera; la fecha de la solicitud la tienen todas.
+
+### Justificación
+
+Cada indicador tiene una única regla que se puede comprobar con datos conocidos y usa solo datos que ya existen, así que CU11 no obliga a cambiar CU06, CU10 ni CU13.
+
+### Consecuencias
+
+- Cuando CU07 esté integrado, se podrá añadir una adherencia solo de los seguimientos sin cambiar las demás estadísticas.
+- Una solicitud realizada suele tener cita y prueba, así que cuenta en la espera hasta la cita y en la espera hasta la prueba.
+- Si CU13 cancela la cita y la solicitud vuelve a `PENDIENTE_DE_CITAR` (DEC-089), pasa al grupo «sin cita».
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-130: Servicio y consulta de solo lectura de CU11
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+CU11 tiene su propio paquete `servidor.estadisticas`:
+
+| Clase | Responsabilidad |
+|---|---|
+| `IEstadisticasService` / `EstadisticasService` | Valida la consulta, pide las solicitudes al DAO y las pasa a la calculadora. |
+| `IEstadisticasDAO` / `EstadisticasDAO` | Una consulta `SELECT` sobre `solicitud`, con `LEFT JOIN` a `cita` (solo si no está cancelada) y a `prueba` (solo si está realizada). No lee el DNI ni el nombre del paciente. |
+| `CalculadoraEstadisticas` | Reglas de la DEC-129, sin acceso a la base de datos. |
+| `DatoSolicitudMedico` | Una fila de la consulta. |
+| `EstadisticasException` | Código de error y campo. |
+
+- El médico solo ve sus solicitudes: la consulta filtra por `id_medico` (RN-01). Mientras no exista CU23, el médico es el identificador provisional de CU06 (DEC-072).
+- La validación está en `comun` (`ValidadorEstadisticas`) y reutiliza sin cambios la del médico de CU06 (`ValidadorSolicitud`) y la del periodo de CU16 (`ValidadorInformeOperativo`).
+- Los tipos de prueba y los recursos se obtienen con `ICitaService.listarTiposPrueba()` y `listarRecursos()` (CU13), sin cambiarlos. Un tipo de prueba que no existe es `CAMPO_NO_VALIDO`.
+- El servicio recibe un `Clock` para calcular la espera hasta hoy y poder probarla con una fecha fija.
+- No hay tablas nuevas ni códigos de error nuevos.
+
+### Alternativas consideradas
+
+Usar `ISolicitudService.buscarSolicitudes` (CU06) y pedir la cita y la prueba de cada solicitud. Se descarta porque serían muchas consultas y devolverían datos del paciente que CU11 no necesita.
+
+Calcular los totales en SQL. Se descarta por lo mismo que en CU16 (DEC-126): las funciones de fechas de MySQL y H2 no son iguales y las reglas serían difíciles de probar.
+
+### Justificación
+
+Es la misma estructura que CU03 (DEC-100) y CU16 (DEC-126): las reglas se prueban sin base de datos y los datos personales no salen de ella.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-131: Operaciones del protocolo de sockets para CU11
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+Tres operaciones nuevas en `ProtocoloEstadisticas`, con el formato de `Protocolo` (DEC-057). Las tres llevan los mismos argumentos: `idMedico;desde;hasta;idTipoPrueba`, con las fechas en `aaaa-mm-dd` y el tipo de prueba vacío para «todos».
+
+| Petición | Respuesta | Campos por línea |
+|---|---|---|
+| `ESTADISTICAS_SOLICITUDES` | `OK;n;<línea>…` | 6: `idTipoPrueba;tipoPrueba;pendientes;citadas;realizadas;canceladas` |
+| `ESTADISTICAS_ESPERAS` | `OK;n;<línea>…` | 12: `idTipoPrueba;tipoPrueba;prioridad` y, para la espera hasta la cita, hasta la prueba y sin cita, `numero;totalDias;maximoDias` |
+| `ESTADISTICAS_RECURSOS` | `OK;n;<línea>…` | 4: `idRecurso;recurso;citas;minutos` |
+
+- Errores: `ERROR;CAMPO_OBLIGATORIO;<campo>` y `ERROR;CAMPO_NO_VALIDO;<campo>`, con `idMedico`, `desde`, `hasta` o `idTipoPrueba`. Un número de argumentos distinto de 4 es `PETICION_NO_VALIDA`.
+- La línea «Total» y los porcentajes no viajan: los calcula el cliente con `LineaSolicitudesMedico` y `LineaUsoRecurso`.
+- El filtro de tipos de prueba usa `LISTAR_TIPOS_PRUEBA`, que ya existe (CU13).
+
+### Alternativas consideradas
+
+Una sola operación que devuelva las tres estadísticas. Se descarta porque el médico consulta una cada vez y la respuesta sería más larga y más difícil de leer.
+
+### Justificación
+
+Sigue el mismo patrón que CU16 (DEC-127), que el equipo ya conoce.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-132: Estructura del cliente de CU11
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+El cliente sigue la misma estructura en capas que los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaEstadisticas` (+ FXML) y `TareaEstadisticas`. Sin lógica. |
+| Lógica (`logica`) | `GestorEstadisticasCliente`, `ResultadoEstadisticas<T>`, `MensajesEstadisticas` y `FormatosEstadisticas`. |
+| Servicio de red (`servicio`) | `ServicioEstadisticas` (interfaz), `ServicioEstadisticasSocket`, `ServicioEstadisticasEnMemoria`, `FabricaServicioEstadisticas` y `ExcepcionServicioEstadisticas`. |
+
+- Una sola pantalla con una lista para elegir la estadística; al cambiarla cambian las columnas de la tabla y se conservan las fechas y el filtro.
+- Se abre desde la pestaña «Mis estadísticas (CU11)» del rol médico, o con `-Dradiodiagnostico.pantalla=estadisticas`.
+- El médico es el de `-Dradiodiagnostico.medico` (por defecto `medico1`). Se añade esa propiedad a las opciones de `javafx:run` en `cliente/pom.xml`, porque hasta ahora no se pasaba.
+
+### Alternativas consideradas
+
+Tres pantallas, una por estadística. Se descarta porque comparten el periodo, el filtro y los mensajes, y el menú del médico ya tiene cinco pestañas.
+
+### Justificación
+
+Repite la estructura de CU16 (DEC-128) y deja toda la lógica fuera de JavaFX, donde se puede probar (DEC-060).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -3514,3 +3657,4 @@ Repite una estructura que el equipo conoce y deja toda la lógica fuera de JavaF
 | 09/12/2026 | Incorporada la decisión DEC-124 derivada del diseño de CU08 (detalle de la solicitud, operaciones `OBTENER_DETALLE_SOLICITUD` y `CANCELAR_SOLICITUD`, y consulta de agendas cubierta por CU14), pendiente de aprobación. |
 | 12/12/2026 | Modificada la decisión DEC-098 y la guía de versionado (versión 2.1): tras cada *release*, el pom padre de `develop` pasa a la siguiente versión con `-SNAPSHOT`, pendiente de aprobación. |
 | 12/12/2026 | Incorporadas las decisiones DEC-125 a DEC-128 derivadas del diseño de CU16 (cálculo de los informes operativos, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
+| 12/12/2026 | Incorporadas las decisiones DEC-129 a DEC-132 derivadas del análisis y diseño de CU11 (cálculo de las estadísticas del médico, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
