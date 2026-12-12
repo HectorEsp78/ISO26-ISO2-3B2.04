@@ -12,6 +12,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorOperacionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorGestionSolicitudesCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorSeguimientosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAgendas;
@@ -25,9 +26,11 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformesOperativos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioGestionSolicitudes;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSeguimientos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.IServicioCitasPaciente;
 import es.uclm.esi.iso2.cliente.servicio.IServicioListasEspera;
+import es.uclm.esi.iso2.cliente.servicio.IServicioSeguimientos;
 import es.uclm.esi.iso2.cliente.servicio.ServicioAgendas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioAgendasSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitas;
@@ -46,6 +49,7 @@ import es.uclm.esi.iso2.cliente.servicio.ServicioPacientes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPacientesSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioGestionSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioGestionSolicitudesSocket;
+import es.uclm.esi.iso2.cliente.servicio.ServicioSeguimientosSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSolicitudesSocket;
 import javafx.application.Application;
@@ -91,6 +95,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_MIS_CITAS = "miscitas";
     public static final String PANTALLA_PRUEBAS = "pruebas";
     public static final String PANTALLA_SOLICITUDES = "solicitudes";
+    public static final String PANTALLA_SEGUIMIENTOS = "seguimientos";
     public static final String PANTALLA_MIS_SOLICITUDES = "missolicitudes";
     public static final String PANTALLA_INFORMES = "informes";
     public static final String PANTALLA_INFORMES_OPERATIVOS = "informesoperativos";
@@ -130,6 +135,10 @@ public class AplicacionCliente extends Application {
         }
         if (PANTALLA_SOLICITUDES.equals(pantalla)) {
             abrirSolicitudes(ventana);
+            return;
+        }
+        if (PANTALLA_SEGUIMIENTOS.equals(pantalla)) {
+            abrirSeguimientos(ventana);
             return;
         }
         if (PANTALLA_MIS_SOLICITUDES.equals(pantalla)) {
@@ -217,12 +226,14 @@ public class AplicacionCliente extends Application {
         pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
         Tab tabSolicitudes = crearPestana("Solicitudes (CU06)", () -> cargarSolicitudes(servicioSolicitudes));
+        Tab tabSeguimientos = crearPestana("Seguimientos (CU07)", this::cargarSeguimientos);
         Tab tabMisSolicitudes = crearPestana("Mis solicitudes (CU08)", this::cargarMisSolicitudes);
         Tab tabPruebas = crearPestana("Pruebas (CU10)", this::cargarPruebas);
         Tab tabInformes = crearPestana("Informes (CU09)", this::cargarInformes);
         Tab tabDisponibilidad = crearPestana("Disponibilidad (CU14)", this::cargarDisponibilidad);
 
-        pestanas.getTabs().addAll(tabSolicitudes, tabMisSolicitudes, tabPruebas, tabInformes, tabDisponibilidad);
+        pestanas.getTabs().addAll(tabSolicitudes, tabSeguimientos, tabMisSolicitudes, tabPruebas, tabInformes,
+                tabDisponibilidad);
         cargarContenidoSiVacio(tabSolicitudes, () -> cargarSolicitudes(servicioSolicitudes));
 
         String donde = servicioSolicitudes instanceof ServicioSolicitudesSocket socket
@@ -387,6 +398,15 @@ public class AplicacionCliente extends Application {
     private Parent cargarInformesOperativos(ServicioInformesOperativos servicio) {
         GestorInformesOperativosCliente gestor = new GestorInformesOperativosCliente(servicio);
         return cargarFxml("PantallaInformesOperativos.fxml", () -> new PantallaInformesOperativos(gestor));
+    }
+
+    private Parent cargarSeguimientos() {
+        return cargarSeguimientos(FabricaServicioSeguimientos.crear(System::getProperty));
+    }
+
+    private Parent cargarSeguimientos(IServicioSeguimientos servicio) {
+        GestorSeguimientosCliente gestor = new GestorSeguimientosCliente(servicio);
+        return cargarFxml("PantallaSeguimientos.fxml", () -> new PantallaSeguimientos(gestor));
     }
 
     private Parent cargarHistorial(ServicioHistorial servicio) {
@@ -653,6 +673,29 @@ public class AplicacionCliente extends Application {
         ventana.setTitle("Radiodiagnóstico · Informes operativos" + donde);
         ventana.setMinWidth(900);
         ventana.setMinHeight(480);
+        ventana.setScene(escena);
+        ventana.show();
+    }
+
+    /** Pantalla de CU07, provisional hasta que CU23 ofrezca el menú principal. */
+    private void abrirSeguimientos(Stage ventana) {
+        IServicioSeguimientos servicio;
+        try {
+            servicio = FabricaServicioSeguimientos.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        Parent raiz = cargarSeguimientos(servicio);
+
+        Scene escena = new Scene(raiz, 1040, 620);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        String donde = servicio instanceof ServicioSeguimientosSocket socket
+                ? " · servidor " + socket.host() + ":" + socket.puerto()
+                : " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
+        ventana.setTitle("Radiodiagnóstico · Pruebas de seguimiento" + donde);
+        ventana.setMinWidth(900);
+        ventana.setMinHeight(500);
         ventana.setScene(escena);
         ventana.show();
     }

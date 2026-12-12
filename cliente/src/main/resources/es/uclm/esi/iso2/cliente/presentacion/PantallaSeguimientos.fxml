@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaSeguimientos"
+      spacing="10" styleClass="pantalla">
+    <padding>
+        <Insets top="14" right="14" bottom="14" left="14"/>
+    </padding>
+
+    <Label text="Pruebas de seguimiento (CU07)" styleClass="titulo"/>
+
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Label text="Médico:"/>
+        <TextField fx:id="campoMedico" prefWidth="110" promptText="MED-001"/>
+        <Label text="DNI Paciente:"/>
+        <TextField fx:id="campoDni" prefWidth="120" promptText="12345678Z"/>
+        <Label text="Tipo de prueba:"/>
+        <ComboBox fx:id="comboTipoPrueba" prefWidth="190"/>
+        <Label text="Estado:"/>
+        <ComboBox fx:id="comboEstado" prefWidth="130"/>
+        <Button fx:id="botonBuscar" text="Buscar" onAction="#cargarSeguimientos"/>
+        <Button fx:id="botonLimpiar" text="Limpiar" onAction="#onLimpiar"/>
+    </HBox>
+
+    <TableView fx:id="tablaSeguimientos" VBox.vgrow="ALWAYS"/>
+
+    <VBox spacing="4">
+        <Label fx:id="etiquetaDetalle" wrapText="true" text="Seleccione un seguimiento para ver su detalle."/>
+        <Label fx:id="etiquetaCiclos" wrapText="true" text=""/>
+    </VBox>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Button fx:id="botonNueva" text="+ Nueva prescripción de seguimiento" onAction="#onNuevaPrescripcion"/>
+        <Button fx:id="botonDetalle" text="Ver detalle" onAction="#onVerDetalle" disable="true"/>
+        <Button fx:id="botonFinalizar" text="Finalizar seguimiento" onAction="#onFinalizarSeguimiento" disable="true"/>
+    </HBox>
+
+    <Label fx:id="mensaje" wrapText="true"/>
+</VBox>
