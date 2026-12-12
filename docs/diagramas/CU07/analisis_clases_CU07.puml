@@ -1,0 +1,139 @@
+@startuml analisis_clases_CU07
+skinparam style strictuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+top to bottom direction
+allowmixing
+
+title Diagrama de Clases de Análisis - CU07: Prescribir prueba de seguimiento
+
+actor "Médico" as Med
+actor "Temporizador\ndel servidor" as Temp
+
+class "PantallaSeguimientos" <<boundary>> {
+  + mostrarSeguimientos(seguimientos)
+  + mostrarDetalleSeguimiento(seguimiento, solicitudes)
+  + mostrarSinResultados()
+  + mostrarMensajeExito(mensaje)
+  + mostrarMensajeError(mensaje)
+}
+
+class "FormularioPrescripcionSeguimiento" <<boundary>> {
+  + mostrarFormulario(tiposPruebaActivos)
+  + mostrarRequisitosTipoPrueba(tipoPrueba)
+  + recogerDatosPrescripcion()
+  + mostrarErrorValidacion(campo, mensaje)
+}
+
+class "DialogoFinalizarSeguimiento" <<boundary>> {
+  + mostrarDatosSeguimiento(seguimiento)
+  + recogerMotivoFinalizacion()
+  + mostrarErrorValidacion(campo, mensaje)
+}
+
+class "PlanificadorSeguimientos" <<control>> {
+  + arrancar()
+  + revisarSeguimientos()
+  + detener()
+}
+
+class "GestorSeguimientos" <<control>> {
+  + prescribirSeguimiento(idMedico, datos)
+  + consultarSeguimientos(idMedico, filtro)
+  + obtenerDetalleSeguimiento(idMedico, idSeguimiento)
+  + generarNecesidadesCita()
+  + finalizarSeguimiento(idMedico, idSeguimiento, motivo)
+}
+
+class "PrescripcionSeguimiento" <<entity>> {
+  - id: Long
+  - dniPaciente: String
+  - idMedico: String
+  - idTipoPrueba: Integer
+  - indicacionClinica: String
+  - justificacion: String
+  - prioridad: URGENTE | PREFERENTE | ORDINARIO
+  - intervaloPeriodicidad: Integer
+  - unidadPeriodicidad: DIAS | SEMANAS | MESES | ANOS
+  - fechaPrimeraRevision: Date
+  - fechaProximaRevision: Date
+  - fechaFin: Date
+  - maxRevisiones: Integer
+  - revisionesGeneradas: Integer
+  - fechaPrescripcion: DateTime
+  - estado: ACTIVO | FINALIZADO
+  - motivoFinalizacion: String
+  - fechaFinalizacion: DateTime
+  + estaActivo(): boolean
+  + requiereGenerarCita(hoy, antelacionDias): boolean
+  + calcularSiguienteRevision(): Date
+  + registrarCicloGenerado(idSolicitud)
+  + finalizar(motivo, fechaFinalizacion)
+}
+
+class "CicloSeguimiento" <<entity>> {
+  - numeroCiclo: Integer
+  - fechaPrevista: Date
+  - idSolicitud: Long
+  - fechaGeneracion: DateTime
+}
+
+class "Solicitud (CU06)" as EntSolicitud <<entity>> {
+  - id: Long
+  - dniPaciente: String
+  - idMedico: String
+  - idTipoPrueba: Integer
+  - prioridad: URGENTE | PREFERENTE | ORDINARIO
+  - estado: PENDIENTE_DE_CITAR | CITADA | REALIZADA | CANCELADA
+}
+
+class "TipoPrueba (CU06)" as EntTipoPrueba <<entity>> {
+  - id: Integer
+  - nombre: String
+  - preparacionPrevia: String
+  - requiereContraste: boolean
+  - requiereConsentimiento: boolean
+  - activo: boolean
+}
+
+class "Paciente (CU12)" as EntPaciente <<entity>> {
+  - dni: String
+  - nombre: String
+  - estado: ACTIVO | BAJA
+}
+
+Med -- "PantallaSeguimientos" : consulta y gestiona seguimientos
+Med -- "FormularioPrescripcionSeguimiento" : prescribe seguimiento
+Med -- "DialogoFinalizarSeguimiento" : finaliza seguimiento
+Temp -- "PlanificadorSeguimientos" : dispara revisión periódica (6.3)
+
+"PantallaSeguimientos" ..> "FormularioPrescripcionSeguimiento" : abre (6.1)
+"PantallaSeguimientos" ..> "DialogoFinalizarSeguimiento" : abre (6.4)
+
+"PantallaSeguimientos" ..> "GestorSeguimientos" : consulta y solicita detalle
+"FormularioPrescripcionSeguimiento" ..> "GestorSeguimientos" : envía prescripción
+"DialogoFinalizarSeguimiento" ..> "GestorSeguimientos" : solicita finalización anticipada
+"PlanificadorSeguimientos" ..> "GestorSeguimientos" : invoca generarNecesidadesCita()
+
+"GestorSeguimientos" --> "PrescripcionSeguimiento" : crea, consulta y actualiza
+"GestorSeguimientos" --> "CicloSeguimiento" : controla idempotencia (RN-08)
+"GestorSeguimientos" --> EntSolicitud : crea PENDIENTE_DE_CITAR (RN-07)
+"GestorSeguimientos" --> EntTipoPrueba : verifica activo y requisitos (RN-02)
+"GestorSeguimientos" --> EntPaciente : verifica activo (RN-02, RN-09)
+
+"PrescripcionSeguimiento" "1" *-- "0..*" "CicloSeguimiento" : registra ciclos generados
+"CicloSeguimiento" "0..1" --> "1" EntSolicitud : origina
+"PrescripcionSeguimiento" "0..*" --> "1" EntPaciente : pertenece a
+"PrescripcionSeguimiento" "0..*" --> "1" EntTipoPrueba : prescribe
+
+note bottom of "PrescripcionSeguimiento"
+  Especialización de Solicitud (CU06):
+  - Periodicidad: DIAS (1-365), SEMANAS (1-52),
+    MESES (1-60), ANOS (1-5) (RN-04).
+  - Antelación por defecto: 15 días (RN-07).
+  - Finaliza por maxRevisiones, fechaFin,
+    baja de paciente o decisión médica (RN-09, RN-10).
+end note
+
+@enduml

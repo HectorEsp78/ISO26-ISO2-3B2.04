@@ -1,0 +1,239 @@
+@startuml diseno_secuencia_CU07
+skinparam style strictuml
+skinparam shadowing false
+autonumber
+hide footbox
+
+title Diagrama de Secuencia de Diseño - CU07: Prescribir prueba de seguimiento
+
+actor "Médico" as Med
+participant ":PantallaSeguimientos" as UI
+participant ":GestorSeguimientosCliente" as Ctrl
+participant ":IServicioSeguimientos\n(Socket)" as Sock
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesSeguimientos" as Op
+participant ":PlanificadorSeguimientos" as Plan
+participant ":ISeguimientoService" as Svc
+participant ":IPacienteService\n(CU12)" as PacSvc
+participant ":ICatalogoPruebas\n(CU06)" as Cat
+participant ":ISolicitudService\n(CU06)" as SolSvc
+participant ":ISeguimientoDAO" as DAO
+database "MySQL" as BD
+
+== 6.1. Prescribir prueba de seguimiento ==
+Med -> UI : pulsa «Nueva prescripción», completa datos y confirma
+activate UI
+UI -> Ctrl : prescribir(PrescribirSeguimientoRequestDTO)
+activate Ctrl
+Ctrl -> Sock : prescribirSeguimiento(reqDTO)
+activate Sock
+Sock -> MP : "PRESCRIBIR_SEGUIMIENTO;idMedico;dni;tipo;indicacion;justif;prio;int;uni;f1;fFin;maxRev"
+activate MP
+MP -> Op : PRESCRIBIR_SEGUIMIENTO(args)
+activate Op
+Op -> Svc : prescribirSeguimiento(reqDTO)
+activate Svc
+Svc -> Svc : validador.validarPrescripcion(reqDTO, hoy)
+Svc -> PacSvc : comprobar(reqDTO.dniPaciente())
+activate PacSvc
+PacSvc --> Svc : EstadoPaciente
+deactivate PacSvc
+Svc -> Cat : obtenerTipoPrueba(reqDTO.idTipoPrueba())
+activate Cat
+Cat --> Svc : TipoPrueba
+deactivate Cat
+
+alt Datos válidos, paciente ACTIVO y tipo de prueba activo (RN-01 a RN-06)
+  Svc -> DAO : crear(PrescripcionSeguimiento[estado=ACTIVO, rev=0])
+  activate DAO
+  DAO -> BD : INSERT INTO prescripcion_seguimiento ...
+  BD --> DAO : id generado
+  DAO --> Svc : seguimientoCreado
+  deactivate DAO
+
+  opt fechaPrimeraRevision <= hoy + antelacionDias (RN-07)
+    Svc -> SolSvc : crearSolicitud(idMedico, DatosSolicitud)
+    activate SolSvc
+    SolSvc --> Svc : solicitudCreada (PENDIENTE_DE_CITAR)
+    deactivate SolSvc
+    Svc -> DAO : registrarCiclo(CicloSeguimiento[ciclo=1, solicitud.id])
+    activate DAO
+    DAO -> BD : INSERT INTO ciclo_seguimiento ...
+    BD --> DAO : ok
+    DAO --> Svc : void
+    deactivate DAO
+    Svc -> DAO : actualizarAvance(id, 1, siguienteFecha, estado, ...)
+    activate DAO
+    DAO -> BD : UPDATE prescripcion_seguimiento SET ...
+    BD --> DAO : 1 fila actualizada
+    DAO --> Svc : true
+    deactivate DAO
+  end
+
+  Svc --> Op : seguimientoCreado
+  Op --> MP : "OK;<seguimiento>"
+  MP --> Sock : "OK;<seguimiento>"
+  Sock --> Ctrl : PrescripcionSeguimiento
+  Ctrl --> UI : ResultadoSeguimiento.correcto(seguimiento)
+  UI --> Med : Confirma prescripción y actualiza tabla
+else Validación fallida (FA-01 a FA-05)
+  Svc --> Op : throw SeguimientoException\n(CAMPO_OBLIGATORIO / PACIENTE_DE_BAJA /\nTIPO_PRUEBA_INACTIVO / PERIODICIDAD_NO_VALIDA / VIGENCIA_NO_VALIDA)
+  Op --> MP : "ERROR;<codigo>;<detalle>"
+  MP --> Sock : "ERROR;<codigo>;<detalle>"
+  Sock --> Ctrl : throw ExcepcionServicioSeguimientos
+  Ctrl --> UI : ResultadoSeguimiento.error(mensaje, campo)
+  UI --> Med : Muestra error en el campo afectado sin registrar
+end
+deactivate Svc
+deactivate Op
+deactivate MP
+deactivate Sock
+deactivate Ctrl
+
+== 6.2. Consultar y filtrar prescripciones de seguimiento ==
+Med -> UI : aplica filtros opcionales y pulsa «Buscar»
+UI -> Ctrl : buscar(idMedico, FiltroSeguimientosDTO)
+activate Ctrl
+Ctrl -> Sock : buscarSeguimientos(idMedico, filtro)
+activate Sock
+Sock -> MP : "BUSCAR_SEGUIMIENTOS;idMedico;dni;idTipo;estado"
+activate MP
+MP -> Op : BUSCAR_SEGUIMIENTOS(args)
+activate Op
+Op -> Svc : buscarSeguimientos(idMedico, filtro)
+activate Svc
+Svc -> DAO : buscarPorMedico(idMedico, filtro)
+activate DAO
+DAO -> BD : SELECT ... FROM prescripcion_seguimiento\nWHERE id_medico=? ... ORDER BY estado, fecha_proxima_revision ASC
+BD --> DAO : ResultSet
+DAO --> Svc : List<PrescripcionSeguimiento>
+deactivate DAO
+Svc --> Op : List<PrescripcionSeguimiento>
+deactivate Svc
+Op --> MP : "OK;<n>;<seg1>;..."
+deactivate Op
+MP --> Sock : "OK;<n>;<seg1>;..."
+deactivate MP
+Sock --> Ctrl : List<PrescripcionSeguimiento>
+deactivate Sock
+
+alt Hay resultados
+  Ctrl --> UI : ResultadoSeguimiento.correcto(lista)
+  UI --> Med : Muestra tabla y permite abrir detalle (OBTENER_SEGUIMIENTO)
+else Lista vacía (FA-07)
+  Ctrl --> UI : ResultadoSeguimiento.correcto([], "Sin seguimientos")
+  UI --> Med : Informa de ausencia de resultados
+end
+deactivate Ctrl
+
+== 6.3. Generación automática de necesidades de cita (temporizador) ==
+Plan -> Svc : revisarSeguimientos() [ScheduledExecutorService, cada hora]
+activate Plan
+activate Svc
+Svc -> DAO : buscarActivosHasta(hoy.plusDays(antelacionDias))
+activate DAO
+DAO -> BD : SELECT ... FROM prescripcion_seguimiento\nWHERE estado='ACTIVO' AND fecha_proxima_revision <= ?
+BD --> DAO : ResultSet
+DAO --> Svc : List<PrescripcionSeguimiento>
+deactivate DAO
+
+loop Para cada seguimiento elegible
+  Svc -> PacSvc : comprobar(seg.dniPaciente())
+  activate PacSvc
+  PacSvc --> Svc : EstadoPaciente
+  deactivate PacSvc
+
+  alt Paciente ACTIVO y tipo de prueba activo en Catálogo
+    Svc -> DAO : existeCiclo(seg.id(), seg.revisionesGeneradas() + 1)
+    activate DAO
+    DAO -> BD : SELECT COUNT(*) FROM ciclo_seguimiento\nWHERE id_seguimiento=? AND numero_ciclo=?
+    BD --> DAO : 0 / 1
+    DAO --> Svc : boolean
+    deactivate DAO
+
+    alt No existe ciclo generado (RN-08)
+      Svc -> SolSvc : crearSolicitud(seg.idMedico(), DatosSolicitud)
+      activate SolSvc
+      SolSvc --> Svc : Solicitud (PENDIENTE_DE_CITAR)
+      deactivate SolSvc
+      Svc -> DAO : registrarCiclo(CicloSeguimiento)
+      activate DAO
+      DAO -> BD : INSERT INTO ciclo_seguimiento ...
+      BD --> DAO : ok
+      DAO --> Svc : void
+      deactivate DAO
+      Svc -> Svc : calcularSiguienteFecha(...) y comprobar maxRevisiones / fechaFin (RN-09)
+      Svc -> DAO : actualizarAvance(seg.id(), nuevasRev, nuevaFecha, nuevoEstado, ...)
+      activate DAO
+      DAO -> BD : UPDATE prescripcion_seguimiento SET ...
+      BD --> DAO : 1 fila actualizada
+      DAO --> Svc : true
+      deactivate DAO
+    else Ciclo ya generado (FA-09)
+      Svc -> Svc : Omitir (idempotencia)
+    end
+  else Paciente dado de baja (FA-08, RN-09)
+    Svc -> DAO : marcarFinalizado(seg.id(), "Baja del paciente", ahora)
+    activate DAO
+    DAO -> BD : UPDATE prescripcion_seguimiento SET estado='FINALIZADO' ...
+    BD --> DAO : 1 fila actualizada
+    DAO --> Svc : true
+    deactivate DAO
+  end
+end
+Svc --> Plan : int generadas
+deactivate Svc
+deactivate Plan
+
+== 6.4. Finalizar anticipadamente y error de conexión ==
+Med -> UI : selecciona seguimiento ACTIVO, introduce motivo y confirma
+UI -> Ctrl : finalizar(idMedico, idSeguimiento, motivo)
+activate Ctrl
+Ctrl -> Sock : finalizarSeguimiento(FinalizarSeguimientoRequestDTO)
+activate Sock
+alt Conexión activa
+  Sock -> MP : "FINALIZAR_SEGUIMIENTO;idMedico;idSeguimiento;motivo"
+  activate MP
+  MP -> Op : FINALIZAR_SEGUIMIENTO(args)
+  activate Op
+  Op -> Svc : finalizarSeguimiento(reqDTO)
+  activate Svc
+  Svc -> DAO : buscarPorId(idSeguimiento)
+  activate DAO
+  DAO --> Svc : Optional<PrescripcionSeguimiento>
+  deactivate DAO
+
+  alt Propio, estado ACTIVO y motivo 1..255 (RN-10)
+    Svc -> DAO : marcarFinalizado(idSeguimiento, motivo, ahora)
+    activate DAO
+    DAO -> BD : UPDATE prescripcion_seguimiento SET estado='FINALIZADO',\nmotivo_finalizacion=?, fecha_finalizacion=?\nWHERE id=? AND estado='ACTIVO'
+    BD --> DAO : 1 fila actualizada
+    DAO --> Svc : true
+    deactivate DAO
+    Svc --> Op : seguimientoFinalizado
+    Op --> MP : "OK;<seguimiento>"
+    MP --> Sock : "OK;<seguimiento>"
+    Sock --> Ctrl : PrescripcionSeguimiento
+    Ctrl --> UI : ResultadoSeguimiento.correcto(seguimientoFinalizado)
+    UI --> Med : Confirma finalización y actualiza tabla
+  else No existe, ajeno, ya FINALIZADO o sin motivo (FA-10)
+    Svc --> Op : throw SeguimientoException\n(SEGUIMIENTO_NO_ENCONTRADO / NO_MODIFICABLE / CAMPO_OBLIGATORIO)
+    Op --> MP : "ERROR;<codigo>;<detalle>"
+    MP --> Sock : "ERROR;<codigo>;<detalle>"
+    Sock --> Ctrl : throw ExcepcionServicioSeguimientos
+    Ctrl --> UI : ResultadoSeguimiento.error(mensaje)
+    UI --> Med : Muestra alerta de error
+  end
+  deactivate Svc
+  deactivate Op
+  deactivate MP
+else Sin conexión con el servidor (FA-11)
+  Sock --> Ctrl : throw ExcepcionServicioSeguimientos(SIN_CONEXION)
+  Ctrl --> UI : ResultadoSeguimiento.error("Sin conexión con el servidor")
+  UI --> Med : Informa del error conservando datos en pantalla
+end
+deactivate Sock
+deactivate Ctrl
+deactivate UI
+
+@enduml
