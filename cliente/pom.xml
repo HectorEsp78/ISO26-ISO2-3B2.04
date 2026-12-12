@@ -8,7 +8,7 @@
     </parent>
 
     <artifactId>cliente</artifactId>
-    <version>0.7.0</version>
+    <version>0.12.0</version>
 
     <properties>
         <!-- Servicio que usa el cliente al arrancar: socket (servidor real) o memoria (sin servidor). DEC-059 -->
