@@ -1,0 +1,46 @@
+@startuml CU16_Mockup
+title CU16 Generar informes operativos · Mockup de la pantalla (los tres informes)
+salt
+{
+  {+
+  <b>Informes operativos
+  ==
+  { Informe | ^Ocupación de las agendas^ | Desde | "01/12/2026" | Hasta | "31/12/2026" | Recurso | ^Todos los recursos^ | [Generar] | [Limpiar] }
+  ==
+  {#
+   Recurso           | Minutos disponibles | Minutos ocupados | Ocupación              | Citas fuera de agenda
+   Ecógrafo 1        | 0                   | 0                | Sin agenda             | 3
+   Mamógrafo 1       | 0                   | 0                | Sin franjas disponibles| 0
+   Sala de rayos X 1 | 600                 | 165              | 27,5 %                 | 1
+   TAC 1             | 600                 | 420              | 70,0 %                 | 0
+  }
+  <i>Las citas fuera de agenda no se incluyen en el porcentaje.</i>
+  }
+  .
+  {+
+  <b>Informes operativos
+  ==
+  { Informe | ^Tiempos de espera^ | Desde | "01/12/2026" | Hasta | "31/12/2026" | Tipo de prueba | ^Todos los tipos^ | [Generar] | [Limpiar] }
+  ==
+  {#
+   Tipo de prueba      | Prioridad  | Asignadas | Espera media | Espera máxima | En espera | Espera media hasta hoy | Espera máxima hasta hoy
+   Ecografía abdominal | Preferente | 4         | 3,5 días     | 6 días        | 1         | 2,0 días               | 2 días
+   TAC craneal         | Urgente    | 2         | 1,0 días     | 1 día         | 0         | —                      | —
+   TAC craneal         | Ordinario  | 0         | —            | —             | 3         | 6,3 días               | 9 días
+  }
+  }
+  .
+  {+
+  <b>Informes operativos
+  ==
+  { Informe | ^Cancelaciones^ | Desde | "01/12/2026" | Hasta | "31/12/2026" | Tipo de prueba | ^Todos los tipos^ | [Generar] | [Limpiar] }
+  ==
+  {#
+   Tipo de prueba       | Citas | Canceladas | Porcentaje | Por el paciente | Por el médico | Baja del paciente | Otros motivos
+   Ecografía abdominal  | 20    | 3          | 15,0 %     | 2               | 0             | 0                 | 1
+   Radiografía de tórax | 40    | 4          | 10,0 %     | 1               | 1             | 1                 | 1
+   <b>Total             | 60    | 7          | 11,7 %     | 3               | 1             | 1                 | 2
+  }
+  }
+}
+@enduml

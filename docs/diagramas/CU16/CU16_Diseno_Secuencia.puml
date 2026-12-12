@@ -1,0 +1,79 @@
+@startuml CU16_Diseno_Secuencia
+title CU16 Generar informes operativos · Diseño · Secuencia de «Informe de ocupación»
+skinparam shadowing false
+hide footbox
+
+actor "Personal\nAdministrativo" as A
+participant ":PantallaInformes\nOperativos" as P
+participant ":TareaInformes\nOperativos" as T
+participant ":GestorInformes\nOperativosCliente" as G
+participant ":ServicioInformes\nOperativosSocket" as SS
+participant ":Manejador\nPeticiones" as MP
+participant ":Operaciones\nInformesOperativos" as O
+participant ":InformeOperativo\nService" as S
+participant ":ICitaService\n(CU13)" as CIT
+participant ":InformeOperativo\nDAO" as D
+participant "Calculadora\nInformes" as C
+database "MySQL" as BD
+
+A -> P : elige «Ocupación», las fechas y un recurso\ny pulsa «Generar»
+P -> T : ejecutar(() -> gestor.ocupacion(...), ...)
+T -> G : ocupacion(desde, hasta, idRecurso)
+G -> G : convierte las fechas y llama a\nValidadorInformeOperativo.validarPeriodo
+alt falta una fecha o el periodo no es válido (FA-01, FA-02)
+  G --> T : ResultadoInformesOperativos.error(mensaje, campo)
+  T --> P : resultado (hilo JavaFX)
+  P --> A : marca el campo; no se llama al servidor
+else periodo válido
+  G -> SS : ocupacion(desde, hasta, idRecurso)
+  SS -> MP : "INFORME_OCUPACION;desde;hasta;idRecurso" (socket TCP)
+  MP -> O : operación registrada (campos)
+  O -> S : ocupacion(desde, hasta, idRecurso)
+  S -> S : validarPeriodo(desde, hasta)\n(el servidor también valida)
+  S -> CIT : listarRecursos()
+  CIT --> S : recursos
+  alt el recurso no existe (FA-03)
+    S --> O : InformeOperativoException(CAMPO_NO_VALIDO, idRecurso)
+    O --> MP : "ERROR;CAMPO_NO_VALIDO;idRecurso"
+    MP --> SS : la misma línea
+    SS --> G : ExcepcionServicioInformesOperativos
+    G --> T : ResultadoInformesOperativos.error(mensaje, campo)
+    T --> P : resultado
+    P --> A : marca el campo
+  else el recurso existe o no se ha indicado
+    S -> D : franjas(desde, hasta, idRecurso)
+    D -> BD : SELECT ... FROM agenda LEFT JOIN franja_agenda ...
+    BD --> D : filas
+    D --> S : List<DatoFranja>
+    S -> D : citasNoCanceladas(desde, hasta, idRecurso)
+    D -> BD : SELECT id_recurso, inicio, fin FROM cita\nWHERE estado <> 'CANCELADA' ...
+    BD --> D : filas
+    D --> S : List<DatoCita>
+    S -> C : ocupacion(recursos, franjas, citas)
+    C --> S : List<LineaOcupacion>\n(RN-03 a RN-05)
+    S --> O : List<LineaOcupacion>
+    O -> O : ProtocoloInformesOperativos.respuestaOcupacion(lineas)
+    O --> MP : "OK;n;<ocupación>…"
+    MP --> SS : la misma línea
+    SS -> SS : ocupacionDesdeCampos(campos)
+    SS --> G : List<LineaOcupacion>
+    G --> T : ResultadoInformesOperativos.correcto(lineas, "")
+    T --> P : resultado
+    P --> A : tabla por recurso; «Sin agenda» o «Sin franjas\ndisponibles» en lugar del porcentaje (FA-05)
+  end
+end
+
+alt sin conexión con el servidor (FA-07)
+  SS --> G : ExcepcionServicioInformesOperativos(SIN_CONEXION)
+  G --> T : ResultadoInformesOperativos.sinConexion(mensaje)
+  T --> P : resultado
+  P --> A : informa del error y conserva los criterios
+end
+
+note over A, BD
+  Los otros dos informes siguen los mismos pasos y solo cambian la consulta y el cálculo:
+  · Tiempos de espera: entradasEspera(...) une lista_espera y solicitud en una consulta (RN-06 y RN-07); CalculadoraInformes.esperas(tipos, entradas, hoy).
+  · Cancelaciones: motivosCitas(...) lee el tipo de prueba, el estado y el motivo; CalculadoraInformes.cancelaciones(tipos, citas).
+  En ambos, el filtro es el tipo de prueba (FA-04) y una lista vacía muestra «No hay datos en el periodo» (FA-06).
+end note
+@enduml

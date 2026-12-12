@@ -1,0 +1,149 @@
+@startuml CU16_Analisis_Clases
+title CU16 Generar informes operativos · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+allowmixing
+
+actor "Personal\nAdministrativo" as A
+
+class PantallaInformesOperativos <<boundary>> {
+  elegirInforme(tipo)
+  mostrarCriterios(recursos, tiposPrueba)
+  introducirCriterios(desde, hasta, filtro)
+  mostrarOcupacion(informe)
+  mostrarEsperas(informe)
+  mostrarCancelaciones(informe)
+  mostrarMensaje(mensaje, campo)
+}
+
+class GestorInformesOperativos <<control>> {
+  obtenerRecursos()
+  obtenerTiposPrueba()
+  generarOcupacion(desde, hasta, idRecurso)
+  generarEsperas(desde, hasta, idTipoPrueba)
+  generarCancelaciones(desde, hasta, idTipoPrueba)
+  validarPeriodo(desde, hasta)
+}
+
+class InformeOcupacion <<entity>> {
+  recurso
+  minutosDisponibles
+  minutosOcupados
+  citasFueraDeAgenda
+  porcentaje()
+}
+
+class InformeEsperas <<entity>> {
+  tipoPrueba
+  prioridad
+  asignadas
+  esperaMediaAsignadas
+  esperaMaximaAsignadas
+  enEspera
+  esperaMediaEnEspera
+  esperaMaximaEnEspera
+}
+
+class InformeCancelaciones <<entity>> {
+  tipoPrueba
+  totalCitas
+  canceladas
+  canceladasPorMotivo
+  porcentaje()
+}
+
+class Agenda <<entity>> {
+  id
+  idRecurso
+  fecha
+  estado : ABIERTA | CERRADA
+}
+
+class FranjaAgenda <<entity>> {
+  inicio
+  fin
+  estado : DISPONIBLE | BLOQUEADA
+}
+
+class Cita <<entity>> {
+  id
+  idTipoPrueba
+  idRecurso
+  inicio
+  duracionMinutos
+  estado : PROGRAMADA | CANCELADA | REALIZADA
+  motivoCancelacion
+}
+
+class EntradaListaEspera <<entity>> {
+  id
+  idSolicitud
+  idTipoPrueba
+  prioridad : URGENTE | PREFERENTE | ORDINARIO
+  fechaEntrada
+  fechaResolucion
+  estado : EN_ESPERA | ASIGNADA | RETIRADA
+}
+
+class Solicitud <<entity>> {
+  id
+  estado : PENDIENTE_DE_CITAR | CITADA | REALIZADA | CANCELADA
+}
+
+class Recurso <<entity>> {
+  id
+  nombre
+}
+
+class TipoPrueba <<entity>> {
+  id
+  nombre
+}
+
+A -- PantallaInformesOperativos
+PantallaInformesOperativos --> GestorInformesOperativos
+GestorInformesOperativos ..> InformeOcupacion : calcula
+GestorInformesOperativos ..> InformeEsperas : calcula
+GestorInformesOperativos ..> InformeCancelaciones : calcula
+GestorInformesOperativos --> Agenda : consulta (CU14)
+GestorInformesOperativos --> Cita : consulta (CU13)
+GestorInformesOperativos --> EntradaListaEspera : consulta (CU15)
+GestorInformesOperativos --> Solicitud : estado (CU06)
+GestorInformesOperativos --> Recurso : catálogo (CU13)
+GestorInformesOperativos --> TipoPrueba : catálogo (CU06)
+Agenda "1" *-- "0..*" FranjaAgenda
+Agenda "0..*" --> "1" Recurso
+Cita "0..*" --> "1" Recurso
+Cita "0..*" --> "1" TipoPrueba
+EntradaListaEspera "0..*" --> "1" Solicitud
+EntradaListaEspera "0..*" --> "1" TipoPrueba
+
+note bottom of InformeOcupacion
+  RN-03: disponibles = franjas DISPONIBLE.
+  RN-04: ocupados = citas no canceladas que
+  caben enteras en una de esas franjas.
+  RN-05: las demás citas no canceladas
+  se cuentan como «fuera de agenda».
+end note
+
+note bottom of InformeEsperas
+  RN-06: entradas registradas en el periodo,
+  sin las RETIRADA.
+  RN-07: EN_ESPERA solo cuenta si su solicitud
+  sigue PENDIENTE_DE_CITAR.
+end note
+
+note bottom of InformeCancelaciones
+  RN-09: las citas se cuentan por su fecha de inicio.
+  RN-10: cuatro grupos de motivos; no se muestra
+  el texto libre.
+end note
+
+note bottom of GestorInformesOperativos
+  RN-02: solo consulta. No modifica los datos
+  de CU06, CU13, CU14 ni CU15.
+  RN-11: los informes son agregados,
+  sin datos personales.
+end note
+@enduml
