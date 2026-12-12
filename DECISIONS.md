@@ -2342,9 +2342,9 @@ Cumple con los criterios de gestión de configuración y entregas incrementales 
 
 ### Decisión
 
-Se adopta la guía `docs/guias/Guia_rapida_versionado.md` (versión 2.0). Los números de versión tienen la forma `X.Y.Z` (Semantic Versioning) y, según ha indicado la profesora, **la versión 1.0.0 es la que se entrega al final del proyecto**. Hay dos números distintos:
+Se adopta la guía `docs/guias/Guia_rapida_versionado.md` (versión 2.1). Los números de versión tienen la forma `X.Y.Z` (Semantic Versioning) y, según ha indicado la profesora, **la versión 1.0.0 es la que se entrega al final del proyecto**. Hay dos números distintos:
 
-Tras publicarla, el padre de `develop` pasa a la siguiente versión con `-SNAPSHOT`, en una rama `chore/*`.Sube **+0.1.0 en cada *release***, en la rama `release/*`. Entre dos *releases* conserva el número de la última publicada, que es el del tag.
+- **Pom padre** (producto): `<version>` del `pom.xml` raíz y `<version>` dentro de `<parent>` en `comun`, `servidor` y `cliente`. Sube **+0.1.0 en cada *release***, en la rama `release/*`, y es el número del tag. Tras publicarla, el padre de `develop` pasa a la siguiente versión con `-SNAPSHOT`, en una rama `chore/*`.
 - **Módulos**: `<version>` de `comun`, `servidor` y `cliente`, y la dependencia de `comun` en el `<dependencyManagement>` del pom raíz. Cada uno sube **+0.1.0 al cerrar una iteración que lo modifica**, en el PR de cierre (`build/cierre-CUxx`). Un módulo que la iteración no toca conserva su número.
 - **X** vale 0 durante todo el desarrollo. En la entrega final, el padre y los tres módulos pasan a **1.0.0**.
 - **Z** solo sube en una rama `release/*` o `hotfix/*`, en el padre y en el módulo afectado.
@@ -3330,6 +3330,157 @@ Una sola petición da al médico todo el detalle y la comprobación de que la so
 
 ---
 
+## DEC-125: Cálculo de los informes operativos
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+RF16 pide informes de ocupación de las agendas, tiempos de espera y cancelaciones, pero no dice cómo se calculan. CU16 usa estas reglas:
+
+- **Periodo.** `desde` y `hasta` son obligatorias e incluyen el día completo. `hasta` puede ser futura.
+- **Ocupación, por recurso.**
+  - Tiempo disponible: suma de las franjas `DISPONIBLE` de las agendas del periodo, estén `ABIERTA` o `CERRADA`.
+  - Tiempo ocupado: suma de la duración de las citas `PROGRAMADA` o `REALIZADA` que caben enteras en una de esas franjas.
+  - Las demás citas no canceladas se cuentan aparte como «fuera de agenda», por ejemplo las de los días sin agenda (DEC-044 y DEC-122).
+  - Sin tiempo disponible no hay porcentaje. Se distingue «sin agenda» de «sin franjas disponibles».
+- **Tiempos de espera, por tipo de prueba y prioridad.**
+  - Se incluyen las entradas de la lista de espera (CU15) cuya fecha de entrada está en el periodo, salvo las `RETIRADA`.
+  - Una entrada `ASIGNADA` espera desde su fecha de entrada hasta su fecha de resolución; una `EN_ESPERA`, hasta el día actual. Los dos grupos se muestran por separado.
+  - Una entrada `EN_ESPERA` cuya solicitud ya no está `PENDIENTE_DE_CITAR` no se incluye.
+  - La espera se mide en días naturales entre las dos fechas, sin contar las horas.
+- **Cancelaciones, por tipo de prueba.**
+  - Las citas se asignan al periodo por su fecha de inicio.
+  - Los motivos se agrupan en `GrupoMotivo`: `PACIENTE` (CU01), `MEDICO` (CU08), `BAJA_PACIENTE` (CU12) y `OTROS`. El texto libre no se envía al cliente.
+
+### Alternativas consideradas
+
+Contar las cancelaciones por la fecha en que se cancelaron. Se descarta porque la tabla `cita` no guarda esa fecha y habría que cambiar CU13.
+
+No contar las agendas `CERRADA`. Se descarta porque cerrar una agenda impide citar en ella, pero sus citas se mantienen: la ocupación de un día pasado cambiaría al cerrar su agenda.
+
+Mostrar el motivo de cancelación tal como se escribió. Se descarta porque es texto libre: no se podría agrupar y podría contener datos personales.
+
+### Justificación
+
+Cada indicador tiene una única regla que se puede comprobar con datos conocidos. Las reglas usan solo datos que ya existen, así que CU16 no obliga a cambiar CU13, CU14 ni CU15.
+
+### Consecuencias
+
+- Las citas que CU15 cancela por un conflicto técnico se cuentan en `OTROS`. Reprogramar una cita no cuenta como cancelación (DEC-045).
+- Si se borra una agenda (DEC-122), su tiempo desaparece del informe y sus citas pasan a «fuera de agenda».
+- Si cambia el texto fijo de un motivo en CU01, CU08 o CU12, CU16 sigue funcionando, porque usa sus constantes, pero las citas antiguas pasarían a `OTROS`.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-126: Servicio y consulta de solo lectura de CU16
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+CU16 tiene su propio paquete `servidor.informesoperativos`, separado de `servidor.informes` (informes clínicos de CU09):
+
+| Clase | Responsabilidad |
+|---|---|
+| `IInformeOperativoService` / `InformeOperativoService` | Valida los criterios, pide los datos al DAO y los pasa a la calculadora. |
+| `IInformeOperativoDAO` / `InformeOperativoDAO` | Cuatro consultas `SELECT`, una por conjunto de datos. Solo lee las columnas necesarias: nunca el DNI ni el nombre del paciente. |
+| `CalculadoraInformes` | Reglas de la DEC-125, sin acceso a la base de datos. |
+| `InformeOperativoException` | Código de error y campo. |
+
+- El DAO lee `agenda`, `franja_agenda`, `cita`, `lista_espera` y `solicitud`. No escribe en ninguna tabla. Es el mismo criterio que CU03 (DEC-100).
+- Los recursos y los tipos de prueba se obtienen con `ICitaService.listarRecursos()` y `listarTiposPrueba()`, que ya existen e incluyen los tipos inactivos.
+- El servicio recibe un `Clock` para calcular la espera hasta hoy y poder probarla con una fecha fija.
+
+### Alternativas consideradas
+
+Usar `IAgendaService.buscarAgendas`, `ICitaService.buscarCitas` e `IListaEsperaService.buscarEntradas`. Se descarta porque devuelven las citas y las entradas completas, con el DNI; la lista de espera no se puede filtrar por fecha y habría que pedir el estado de cada solicitud por separado.
+
+Calcular los totales en SQL. Se descarta porque las funciones de fechas de MySQL y de H2, que se usa en las pruebas (DEC-093), no son iguales, y porque las reglas quedarían repartidas en consultas difíciles de probar.
+
+### Justificación
+
+Las reglas quedan en una clase que se prueba sin base de datos, y los datos personales no salen de la base de datos. A cambio, si cambian esas tablas, hay que revisar `InformeOperativoDAO`.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-127: Operaciones del protocolo de sockets para CU16
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+Se añaden tres operaciones en `ProtocoloInformesOperativos` (módulo `comun`), con el formato y el escape de la DEC-057. Las fechas son `aaaa-mm-dd` y el filtro vacío no restringe:
+
+| Petición | Respuesta correcta |
+|---|---|
+| `INFORME_OCUPACION;desde;hasta;idRecurso` | `OK;n;<ocupación>…` |
+| `INFORME_ESPERAS;desde;hasta;idTipoPrueba` | `OK;n;<espera>…` |
+| `INFORME_CANCELACIONES;desde;hasta;idTipoPrueba` | `OK;n;<cancelación>…` |
+
+- `<ocupación>` son 6 campos: `idRecurso;recurso;agendas;minutosDisponibles;minutosOcupados;citasFueraDeAgenda`.
+- `<espera>` son 9 campos: `idTipoPrueba;tipoPrueba;prioridad;asignadas;diasAsignadas;maximoAsignadas;enEspera;diasEnEspera;maximoEnEspera`.
+- `<cancelación>` son 7 campos: `idTipoPrueba;tipoPrueba;totalCitas;paciente;medico;bajaPaciente;otros`.
+- Se envían totales, no medias ni porcentajes: los calculan los propios registros de `comun`, con el mismo código en el cliente y en el servidor.
+- La ocupación devuelve siempre una línea por recurso, también si no tiene agenda. Las esperas y las cancelaciones solo devuelven líneas con datos; `n` vale `0` si no hay ninguna.
+- Las listas para los filtros reutilizan `LISTAR_RECURSOS` y `LISTAR_TIPOS_PRUEBA` de CU13 (DEC-065).
+
+No se crean códigos de error: se usan `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO`, con el campo `desde`, `hasta`, `idRecurso` o `idTipoPrueba`.
+
+### Alternativas consideradas
+
+Una sola operación `GENERAR_INFORME` con el tipo como campo. Se descarta porque cada informe devuelve campos distintos y habría que interpretar la respuesta según la petición.
+
+### Justificación
+
+Mantiene la forma del resto de protocolos y evita tocar `CodigoError`, que comparten todos.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-128: Estructura del cliente de CU16
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+El cliente sigue la misma estructura en capas que los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaInformesOperativos` (+ FXML) y `TareaInformesOperativos`. Sin lógica. |
+| Lógica (`logica`) | `GestorInformesOperativosCliente`, `ResultadoInformesOperativos<T>`, `MensajesInformesOperativos` y `FormatosInformesOperativos`. |
+| Servicio de red (`servicio`) | `ServicioInformesOperativos` (interfaz), `ServicioInformesOperativosSocket`, `ServicioInformesOperativosEnMemoria`, `FabricaServicioInformesOperativos` y `ExcepcionServicioInformesOperativos`. |
+
+- Una sola pantalla con una lista para elegir el informe. Al cambiarlo, cambian el filtro (recurso o tipo de prueba) y las columnas de la tabla; las fechas se conservan.
+- Se abre desde la pestaña «Informes operativos (CU16)» del rol administrativo o con `-Dradiodiagnostico.pantalla=informesoperativos`.
+- El gestor comprueba el periodo con el mismo `ValidadorInformeOperativo` de `comun` que usa el servidor.
+
+### Alternativas consideradas
+
+Tres pantallas, una por informe. Se descarta porque comparten el periodo, el botón y los mensajes, y el menú administrativo ya tiene cinco pestañas.
+
+### Justificación
+
+Repite una estructura que el equipo conoce y deja toda la lógica fuera de JavaFX, donde se puede probar (DEC-060).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -3362,3 +3513,4 @@ Una sola petición da al médico todo el detalle y la comprobación de que la so
 | 08/12/2026 | Incorporadas las decisiones DEC-118 a DEC-123 derivadas del análisis y diseño de CU14 (modelo de agenda y franjas, interfaz y reglas, protocolo y errores, tablas, integración con CU13 y estructura del cliente), pendientes de aprobación. |
 | 09/12/2026 | Incorporada la decisión DEC-124 derivada del diseño de CU08 (detalle de la solicitud, operaciones `OBTENER_DETALLE_SOLICITUD` y `CANCELAR_SOLICITUD`, y consulta de agendas cubierta por CU14), pendiente de aprobación. |
 | 12/12/2026 | Modificada la decisión DEC-098 y la guía de versionado (versión 2.1): tras cada *release*, el pom padre de `develop` pasa a la siguiente versión con `-SNAPSHOT`, pendiente de aprobación. |
+| 12/12/2026 | Incorporadas las decisiones DEC-125 a DEC-128 derivadas del diseño de CU16 (cálculo de los informes operativos, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
