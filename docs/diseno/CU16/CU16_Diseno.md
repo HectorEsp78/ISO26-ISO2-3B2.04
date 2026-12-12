@@ -40,7 +40,7 @@ No hay tablas nuevas ni códigos de error nuevos.
 |---|---|---|
 | `franjas` | `agenda` LEFT JOIN `franja_agenda` | `agenda.fecha` en el periodo. El LEFT JOIN conserva las agendas sin franjas. |
 | `citasNoCanceladas` | `cita` | `inicio` en el periodo y estado distinto de `CANCELADA`. |
-| `entradasEspera` | `lista_espera` JOIN `solicitud` | `fecha_entrada` en el periodo y, o bien `ASIGNADA`, o bien `EN_ESPERA` con la solicitud `PENDIENTE_DE_CITAR`. |
+| `entradasEspera` | `lista_espera` JOIN `solicitud` | `fecha_entrada` en el periodo y, o bien `ASIGNADA`, o bien `EN_ESPERA` con la solicitud `PENDIENTE_DE_CITAR`. Una `ASIGNADA` sin fecha de resolución no se devuelve: no se puede calcular su espera. |
 | `motivosCitas` | `cita` | `inicio` en el periodo, en cualquier estado. |
 
 El periodo se traduce a `>= desde 00:00` y `< día siguiente a hasta 00:00`, como en CU03.
@@ -86,7 +86,7 @@ Técnicas: **CE** clases de equivalencia, **VL** valores límite, **CJ** conjetu
 | CP-CU16-13 | `CalculadoraInformes` | CJ | Dos recursos con citas a la misma hora | Cada cita cuenta solo en su recurso |
 | CP-CU16-14 | `CalculadoraInformes` | CE | Dos entradas asignadas, de 2 y 5 días | 2 asignadas, media 3,5, máxima 5 |
 | CP-CU16-15 | `CalculadoraInformes` | VL | Entrada asignada el mismo día | Espera de 0 días; cuenta en la media |
-| CP-CU16-16 | `CalculadoraInformes` | VL | Entrada a las 23:59 y resolución a las 00:01 del día siguiente | 1 día |
+| CP-CU16-16 | `InformeOperativoService` | VL | Entrada a las 23:59 y resolución a las 00:01 del día siguiente | 1 día |
 | CP-CU16-17 | `CalculadoraInformes` | CE | Una entrada en espera desde hace 9 días y otra asignada en 1 día | Los dos grupos por separado: 9 y 1 |
 | CP-CU16-18 | `CalculadoraInformes` | CE | Un motivo de cada: CU01, CU08, CU12 y texto libre | 1 en cada `GrupoMotivo` |
 | CP-CU16-19 | `CalculadoraInformes` | CJ | Motivo vacío o `null` | `OTROS` |
@@ -106,5 +106,25 @@ Técnicas: **CE** clases de equivalencia, **VL** valores límite, **CJ** conjetu
 | CP-CU16-33 | `GestorInformesOperativosCliente` | CE | Fecha `31/02/2026` | Error en el campo, sin llamar al servicio |
 | CP-CU16-34 | `GestorInformesOperativosCliente` | CE | Esperas o cancelaciones sin datos | Correcto, con el mensaje «No hay datos en el periodo» |
 | CP-CU16-35 | `GestorInformesOperativosCliente` | CE | El servicio falla con `SIN_CONEXION` | Resultado sin conexión, con su mensaje |
+| CP-CU16-36 | `InformeOperativoService` | CE | `hasta` anterior a `desde` | `CAMPO_NO_VALIDO`, `hasta`; no consulta el DAO |
+| CP-CU16-37 | `InformeOperativoService` | CE | Filtro por tipo de prueba en esperas y cancelaciones | Solo ese tipo; la espera llega hasta el día actual |
+| CP-CU16-38 | `InformeOperativoDAO` | CJ | Entrada `ASIGNADA` sin fecha de resolución | No la devuelve |
+| CP-CU16-39 | `InformeOperativoDAO` | VL | Agenda `CERRADA` el primer día, agenda sin franjas el último y otra el día siguiente | Entran las dos primeras |
+| CP-CU16-40 | `InformeOperativoDAO` | CJ | Falla la base de datos | `ErrorPersistencia` |
+| CP-CU16-41 | `OperacionesInformesOperativos` | CE | Petición correcta de ocupación con filtro | `OK` y los 6 campos del recurso |
+| CP-CU16-42 | `OperacionesInformesOperativos` | CE | Informe de esperas sin datos | `OK;0` |
+| CP-CU16-43 | `OperacionesInformesOperativos` | CE | Fecha vacía | `CAMPO_OBLIGATORIO` con el campo |
+| CP-CU16-44 | `OperacionesInformesOperativos` | CE | Fecha con formato `dd/mm/aaaa` | `CAMPO_NO_VALIDO` con el campo |
+| CP-CU16-45 | `OperacionesInformesOperativos` | CE | Filtro que no es un número | `CAMPO_NO_VALIDO` con el campo |
+| CP-CU16-46 | `OperacionesInformesOperativos` | CE | Petición con 2 argumentos | `PETICION_NO_VALIDA` |
+| CP-CU16-47 | `InformeOperativoDAO` | CE | Filas de dos recursos y dos tipos de prueba, con filtro | Cada consulta devuelve solo las del filtro |
+| CP-CU16-48 | `LineaCancelaciones` | VL | Total sin ninguna línea | 0 citas, sin porcentaje |
+| CP-CU16-49 | `LineaOcupacion` | CE | 90 minutos ocupados de 120 | 75 % |
+| CP-CU16-50 | `LineaOcupacion` | VL | 0 minutos disponibles | Sin porcentaje |
+| CP-CU16-51 | `DatosEspera` | CE | 2 entradas con 7 días en total | Media 3,5 |
+| CP-CU16-52 | `DatosEspera` | VL | 0 entradas | Sin media |
+| CP-CU16-53 | `ProtocoloInformesOperativos` | CE | Petición con filtro / sin filtro | El filtro / el último campo vacío |
+| CP-CU16-54 | `ProtocoloInformesOperativos` | CE | Respuesta de cada informe | Campos en el orden de la DEC-127 |
+| CP-CU16-55 | `ProtocoloInformesOperativos` | CJ | Sin campos / número negativo / prioridad que no existe | `IllegalArgumentException` |
 
 Las pruebas del DAO usan H2 en memoria con `01_esquema.sql` (DEC-093). La pantalla se prueba a mano, en modo memoria y contra el servidor (DEC-060).
