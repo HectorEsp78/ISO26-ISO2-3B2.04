@@ -1,0 +1,64 @@
+@startsalt diseno_mockup_CU07
+{
+  {+
+    {* Sistema de Radiodiagnóstico (SESCAM) - CU07: Prescribir prueba de seguimiento }
+    {
+      <b>Médico (provisional):</b> | " MED-001 " | <b>DNI Paciente:</b> | " 12345678Z   "
+      <b>Tipo de prueba:</b> | ^Todos los tipos^ | <b>Estado:</b> | ^ACTIVO^ | [ Buscar ] | [ Limpiar ]
+    }
+    ==
+    {
+      {#
+        <b>ID</b> | <b>Paciente (DNI)</b> | <b>Tipo de prueba</b> | <b>Periodicidad</b> | <b>Próx. revisión</b> | <b>Rev. gen.</b> | <b>Estado</b>
+        201 | 12345678Z | TAC Tórax      | Cada 6 MESES  | 15/06/2027 | 1 / 4  | ACTIVO
+        202 | 87654321X | Mamografía     | Cada 1 ANOS   | 10/01/2027 | 2 / -  | ACTIVO
+        203 | 44556677L | Ecografía Abd. | Cada 3 MESES  | 01/03/2027 | 1 / 6  | ACTIVO
+        198 | 11223344M | RMN Craneal    | Cada 6 MESES  | -          | 3 / 3  | FINALIZADO
+      }
+    }
+    --
+    {
+      <b>Detalle seguimiento 201:</b> | Control nódulo pulmonar · Prioridad: PREFERENTE · Vigencia hasta: 31/12/2028
+      <b>Solicitudes generadas (CU06):</b> | Ciclo 1 -> SOL-78 (15/12/2026 · PENDIENTE_DE_CITAR)
+    }
+    --
+    { [ + Nueva prescripción de seguimiento ] | [ Ver detalle ] | [ Finalizar seguimiento ] }
+    <i>Generación automática de solicitudes PENDIENTE_DE_CITAR con 15 días de antelación (RN-07).</i>
+  }
+  .
+  {+
+    {* 6.1: Nueva prescripción de seguimiento (Especialización de CU06) }
+    ==
+    {
+      <b>Paciente (DNI) *:</b>     | " 12345678Z  " | [ Buscar paciente (CU12) ]
+      <b>Tipo de prueba *:</b>     | ^TAC Tórax (activo)^
+      <b>Requisitos prueba:</b>    | Ayuno 4h · Contraste: Sí · Consentimiento informado: Sí
+      <b>Prioridad *:</b>          | ^PREFERENTE^
+      <b>Indicación clínica *:</b> | " Control evolutivo de nódulo pulmonar solitario "
+      <b>Justificación *:</b>      | " Seguimiento semestral según protocolo clínico  "
+    }
+    --
+    <b>Configuración de seguimiento periódico</b>
+    {
+      <b>Intervalo *:</b>          | " 6 " | <b>Unidad *:</b> | ^MESES^
+      <b>Primera revisión *:</b>   | " 15/12/2026 " | <b>Fecha fin (opc.):</b> | " 31/12/2028 "
+      <b>Máx. revisiones (opc.):</b> | " 4 " | <i>(Opcional, 1 a 100; vacío = indefinido)</i>
+    }
+    --
+    <i>Si la primera revisión está dentro de 15 días, crea la 1.ª solicitud PENDIENTE_DE_CITAR (RN-07).</i>
+    { [  Prescribir seguimiento  ] | [  Cancelar  ] }
+  }
+  .
+  {+
+    {* 6.4: Finalizar anticipadamente seguimiento 201 }
+    ==
+    ¿Confirma finalizar el seguimiento <b>201</b> (Paciente 12345678Z · TAC Tórax)?
+    {
+      <b>Motivo de finalización *:</b> | " Resolución completa tras valoración clínica  "
+    }
+    --
+    <i>Baja lógica: detiene futuras generaciones y conserva las solicitudes ya creadas (RN-10).</i>
+    { [  Confirmar finalización  ] | [  Cancelar  ] }
+  }
+}
+@endsalt

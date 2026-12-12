@@ -1,0 +1,189 @@
+@startuml analisis_secuencia_CU07
+skinparam style strictuml
+skinparam shadowing false
+autonumber
+hide footbox
+
+title Diagrama de Secuencia de Análisis - CU07: Prescribir prueba de seguimiento
+
+actor "Médico" as Med
+actor "Temporizador\ndel servidor" as Temp
+boundary "PantallaSeguimientos" as P <<boundary>>
+boundary "FormulariosCU07\n(Prescripción/Finalizar)" as F <<boundary>>
+control "PlanificadorSeguimientos" as Plan <<control>>
+control "GestorSeguimientos" as G <<control>>
+entity "PrescripcionSeguimiento" as Seg <<entity>>
+entity "CicloSeguimiento" as Cic <<entity>>
+entity "Paciente\n(CU12)" as Pac <<entity>>
+entity "TipoPrueba\n(CU06)" as TP <<entity>>
+entity "Solicitud\n(CU06)" as Sol <<entity>>
+
+== 6.1. Prescribir prueba de seguimiento ==
+Med -> P : Acceder a «Pruebas de seguimiento» y pulsar «Nueva prescripción»
+activate P
+P -> F : abrirFormularioPrescripcion()
+activate F
+Med -> F : Buscar paciente (CU12) y elegir tipo de prueba
+F -> TP : consultarRequisitos(idTipoPrueba)
+activate TP
+TP --> F : preparacionPrevia, contraste, consentimiento
+deactivate TP
+F --> Med : Mostrar requisitos del tipo de prueba (CU06)
+
+alt Médico completa datos y confirma
+  Med -> F : Indicar indicación, justificación, prioridad, periodicidad, primera revisión, límites y confirmar
+  F -> G : prescribirSeguimiento(idMedico, datos)
+  activate G
+  G -> Pac : comprobarActivo(dniPaciente)
+  activate Pac
+  Pac --> G : estadoPaciente
+  deactivate Pac
+  G -> TP : comprobarActivo(idTipoPrueba)
+  activate TP
+  TP --> G : tipoActivo
+  deactivate TP
+
+  alt Datos, paciente ACTIVO, tipo ACTIVO, periodicidad y vigencia válidos (RN-01 a RN-05)
+    G -> Seg : crear(datos) [estado = ACTIVO, revisionesGeneradas = 0]
+    activate Seg
+    Seg --> G : seguimientoCreado
+    deactivate Seg
+    opt Primera revisión dentro de ventana de antelación (RN-07)
+      G -> Sol : crearPendienteDeCitar(datosClinicos)
+      activate Sol
+      Sol --> G : solicitudCreada
+      deactivate Sol
+      G -> Cic : registrarCiclo(seguimiento.id, ciclo=1, solicitud.id)
+      activate Cic
+      Cic --> G : cicloRegistrado
+      deactivate Cic
+      G -> Seg : actualizarProximaRevision()
+      activate Seg
+      Seg --> G : seguimientoActualizado
+      deactivate Seg
+    end
+    G --> F : seguimientoCreado
+    F --> P : Cerrar formulario y refrescar tabla
+    P --> Med : Confirmar prescripción con identificador
+  else Dato inválido (FA-01), paciente inactivo (FA-02), tipo inactivo (FA-03), periodicidad (FA-04) o fechas inválidas (FA-05)
+    G --> F : Motivo del rechazo
+    F --> Med : Mostrar error indicando campo a corregir sin registrar
+  end
+  deactivate G
+else Médico desiste antes de confirmar (FA-06)
+  Med -> F : Cancelar prescripción
+  F --> P : Cerrar formulario sin guardar
+end
+deactivate F
+
+== 6.2. Consultar y filtrar prescripciones de seguimiento ==
+Med -> P : Introducir filtros opcionales (DNI, tipo de prueba, estado) y buscar
+P -> G : consultarSeguimientos(idMedico, filtro)
+activate G
+G -> Seg : buscarPorMedicoYFiltro(idMedico, filtro)
+activate Seg
+Seg --> G : listaOrdenada [ACTIVO por próxima revisión, luego FINALIZADO]
+deactivate Seg
+
+alt Hay seguimientos coincidentes
+  G --> P : listaOrdenada
+  P --> Med : Mostrar tabla de seguimientos
+  Med -> P : Seleccionar un seguimiento
+  P -> G : obtenerDetalleSeguimiento(idMedico, idSeguimiento)
+  G -> Cic : listarCiclosYSolicitudes(idSeguimiento)
+  activate Cic
+  Cic --> G : solicitudesGeneradas
+  deactivate Cic
+  G --> P : detalle + solicitudesGeneradas
+  P --> Med : Mostrar detalle completo e historial de solicitudes
+else Sin resultados (FA-07)
+  G --> P : lista vacía
+  P --> Med : Informar de que no hay seguimientos para esos criterios
+end
+deactivate G
+
+== 6.3. Generación automática de necesidades de cita (temporizador) ==
+Temp -> Plan : dispararRevisiónPeriódica() [arranque y cada hora]
+activate Plan
+Plan -> G : generarNecesidadesCita()
+activate G
+G -> Seg : buscarActivosEnVentana(hoy + antelacionDias)
+activate Seg
+Seg --> G : seguimientosElegibles
+deactivate Seg
+
+loop Para cada seguimiento elegible
+  G -> Pac : comprobarActivo(seg.dniPaciente)
+  activate Pac
+  Pac --> G : estadoPaciente
+  deactivate Pac
+  G -> TP : comprobarActivo(seg.idTipoPrueba)
+  activate TP
+  TP --> G : tipoActivo
+  deactivate TP
+
+  alt Paciente ACTIVO y tipo de prueba ACTIVO
+    G -> Cic : existeCiclo(seg.id, seg.revisionesGeneradas + 1)
+    activate Cic
+    Cic --> G : existe
+    deactivate Cic
+
+    alt No existe solicitud para el ciclo actual (RN-08)
+      G -> Sol : crearPendienteDeCitar(seg.datosClinicos)
+      activate Sol
+      Sol --> G : solicitudCreada
+      deactivate Sol
+      G -> Cic : registrarCiclo(seg.id, ciclo, solicitud.id)
+      activate Cic
+      Cic --> G : ok
+      deactivate Cic
+      G -> Seg : incrementarRevisionesYRecalcularFecha() [FINALIZADO si alcanza límite/fechaFin (RN-09)]
+      activate Seg
+      Seg --> G : ok
+      deactivate Seg
+    else Ya existe solicitud en este ciclo (FA-09)
+      G -> G : Omitir seguimiento (idempotencia)
+    end
+  else Paciente dado de baja o tipo de prueba inactivo (FA-08)
+    opt Paciente dado de baja
+      G -> Seg : finalizar("Baja del paciente", ahora) [estado = FINALIZADO]
+      activate Seg
+      Seg --> G : ok
+      deactivate Seg
+    end
+    G -> G : No generar solicitud y registrar aviso en log
+  end
+end
+G --> Plan : totalSolicitudesGeneradas
+deactivate G
+deactivate Plan
+
+== 6.4. Finalizar anticipadamente un seguimiento ==
+Med -> P : Seleccionar seguimiento ACTIVO y pulsar «Finalizar seguimiento»
+P -> F : abrirDialogoFinalizar(seguimiento)
+activate F
+Med -> F : Indicar motivo de finalización y confirmar
+F -> G : finalizarSeguimiento(idMedico, idSeguimiento, motivo)
+activate G
+G -> Seg : obtener(idSeguimiento)
+activate Seg
+Seg --> G : seguimiento
+deactivate Seg
+
+alt Seguimiento existe, es del médico, sigue ACTIVO y motivo válido (RN-10)
+  G -> Seg : finalizar(motivo, ahora) [estado = FINALIZADO, baja lógica]
+  activate Seg
+  Seg --> G : seguimientoFinalizado
+  deactivate Seg
+  G --> F : seguimientoFinalizado
+  F --> P : Cerrar diálogo y actualizar tabla
+  P --> Med : Confirmar finalización (se conservan solicitudes ya generadas)
+else No existe, ajeno, ya FINALIZADO o sin motivo (FA-10)
+  G --> F : Motivo del rechazo
+  F --> Med : Mostrar error sin modificar seguimiento
+end
+deactivate G
+deactivate F
+deactivate P
+
+@enduml
