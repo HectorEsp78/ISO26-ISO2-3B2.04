@@ -10,6 +10,8 @@ import es.uclm.esi.iso2.servidor.citas.ICitaService;
 import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteDAO;
 import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteServiceImpl;
 import es.uclm.esi.iso2.servidor.citaspaciente.ICitaPacienteService;
+import es.uclm.esi.iso2.servidor.estadisticas.EstadisticasDAO;
+import es.uclm.esi.iso2.servidor.estadisticas.EstadisticasService;
 import es.uclm.esi.iso2.servidor.gestionsolicitudes.GestionSolicitudesService;
 import es.uclm.esi.iso2.servidor.historial.HistorialDAO;
 import es.uclm.esi.iso2.servidor.historial.HistorialService;
@@ -47,6 +49,7 @@ import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
 import es.uclm.esi.iso2.servidor.red.OperacionesEnCurso;
 import es.uclm.esi.iso2.servidor.red.OperacionesGestionSolicitudes;
+import es.uclm.esi.iso2.servidor.red.OperacionesEstadisticas;
 import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformesOperativos;
@@ -192,6 +195,10 @@ public final class Servidor implements AutoCloseable {
         ISeguimientoService seguimientos = new SeguimientoService(
                 new SeguimientoDAO(conexiones), pacientes, catalogo, solicitudes, Clock.systemDefaultZone());
         OperacionesSeguimientos.registrar(manejador, seguimientos);
+        // CU11: estadísticas del médico con una consulta de solo lectura (DEC-130). Los tipos de prueba y los
+        // recursos son los de CU13, que ya registra LISTAR_TIPOS_PRUEBA para el filtro (DEC-131).
+        OperacionesEstadisticas.registrar(manejador, new EstadisticasService(
+                new EstadisticasDAO(conexiones), citas, Clock.systemDefaultZone()));
 
         // Revisión periódica de avisos de citas (DEC-105) y de seguimientos (CU07, RN-07), cada hora y al arrancar.
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
