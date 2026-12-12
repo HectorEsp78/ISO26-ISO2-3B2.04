@@ -54,8 +54,13 @@ import es.uclm.esi.iso2.servidor.red.OperacionesListasEspera;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
+import es.uclm.esi.iso2.servidor.red.OperacionesSeguimientos;
 import es.uclm.esi.iso2.servidor.red.OperacionesSolicitudes;
 import es.uclm.esi.iso2.servidor.red.ServidorSockets;
+import es.uclm.esi.iso2.servidor.seguimientos.ISeguimientoService;
+import es.uclm.esi.iso2.servidor.seguimientos.PlanificadorSeguimientos;
+import es.uclm.esi.iso2.servidor.seguimientos.SeguimientoDAO;
+import es.uclm.esi.iso2.servidor.seguimientos.SeguimientoService;
 import es.uclm.esi.iso2.servidor.solicitudes.CatalogoPruebas;
 import es.uclm.esi.iso2.servidor.solicitudes.CatalogoPruebasDAO;
 import es.uclm.esi.iso2.servidor.solicitudes.ICatalogoPruebas;
@@ -82,18 +87,23 @@ public final class Servidor implements AutoCloseable {
     private final IConsultaPruebas consultaPruebas;
     private final ICitaPacienteService citasPaciente;
     private final IListaEsperaService listasEspera;
+    private final ISeguimientoService seguimientos;
     private final PlanificadorAvisos planificador;
+    private final PlanificadorSeguimientos planificadorSeguimientos;
 
     private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes,
             IConsultaPruebas consultaPruebas, ICitaPacienteService citasPaciente,
-            IListaEsperaService listasEspera, PlanificadorAvisos planificador) {
+            IListaEsperaService listasEspera, ISeguimientoService seguimientos,
+            PlanificadorAvisos planificador, PlanificadorSeguimientos planificadorSeguimientos) {
         this.sockets = sockets;
         this.pacientes = pacientes;
         this.solicitudes = solicitudes;
         this.consultaPruebas = consultaPruebas;
         this.citasPaciente = citasPaciente;
         this.listasEspera = listasEspera;
+        this.seguimientos = seguimientos;
         this.planificador = planificador;
+        this.planificadorSeguimientos = planificadorSeguimientos;
     }
 
     /**
@@ -178,15 +188,21 @@ public final class Servidor implements AutoCloseable {
         // son los de CU13, que ya registra LISTAR_RECURSOS y LISTAR_TIPOS_PRUEBA para los filtros (DEC-127).
         OperacionesInformesOperativos.registrar(manejador, new InformeOperativoService(
                 new InformeOperativoDAO(conexiones), citas, Clock.systemDefaultZone()));
+        // CU07: prescripción de pruebas de seguimiento (especialización periódica de CU06) con temporizador.
+        ISeguimientoService seguimientos = new SeguimientoService(
+                new SeguimientoDAO(conexiones), pacientes, catalogo, solicitudes, Clock.systemDefaultZone());
+        OperacionesSeguimientos.registrar(manejador, seguimientos);
 
-        // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
+        // Revisión periódica de avisos de citas (DEC-105) y de seguimientos (CU07, RN-07), cada hora y al arrancar.
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
-                citasPaciente, listasEspera, new PlanificadorAvisos(notificaciones));
+                citasPaciente, listasEspera, seguimientos,
+                new PlanificadorAvisos(notificaciones), new PlanificadorSeguimientos(seguimientos));
     }
 
     public void arrancar() {
         sockets.arrancar();
         planificador.arrancar();
+        planificadorSeguimientos.arrancar();
     }
 
     public int puerto() {
@@ -218,8 +234,14 @@ public final class Servidor implements AutoCloseable {
         return listasEspera;
     }
 
+    /** Servicio de pruebas de seguimiento (CU07, reutilizable por CU05). */
+    public ISeguimientoService seguimientos() {
+        return seguimientos;
+    }
+
     @Override
     public void close() throws IOException {
+        planificadorSeguimientos.close();
         planificador.close();
         sockets.close();
     }

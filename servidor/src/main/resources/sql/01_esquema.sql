@@ -317,3 +317,52 @@ CREATE TABLE IF NOT EXISTS lista_espera (
     INDEX idx_lista_espera_solicitud (id_solicitud, estado),
     INDEX idx_lista_espera_paciente (dni_paciente)
 );
+
+-- ---------------------------------------------------------------------
+-- CU07 Prescribir prueba de seguimiento
+-- Especialización periódica de CU06. Sin claves ajenas a paciente (CU12) ni
+-- solicitud (CU06) para no acoplar el esquema; el servidor valida a través de
+-- IPacienteService, ICatalogoPruebas e ISolicitudService. La clave primaria
+-- (id_seguimiento, numero_ciclo) en ciclo_seguimiento garantiza idempotencia (RN-08).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS prescripcion_seguimiento (
+    id                     BIGINT       NOT NULL AUTO_INCREMENT,
+    dni_paciente           CHAR(9)      NOT NULL,
+    id_medico              VARCHAR(20)  NOT NULL,
+    id_tipo_prueba         INT          NOT NULL,
+    indicacion_clinica     VARCHAR(500) NOT NULL,
+    justificacion          VARCHAR(500) NOT NULL,
+    prioridad              VARCHAR(10)  NOT NULL,
+    intervalo_periodicidad INT          NOT NULL,
+    unidad_periodicidad    VARCHAR(10)  NOT NULL,
+    fecha_primera_revision DATE         NOT NULL,
+    fecha_proxima_revision DATE         NULL,
+    fecha_fin              DATE         NULL,
+    max_revisiones         INT          NULL,
+    revisiones_generadas   INT          NOT NULL DEFAULT 0,
+    fecha_prescripcion     DATETIME     NOT NULL,
+    estado                 VARCHAR(12)  NOT NULL DEFAULT 'ACTIVO',
+    motivo_finalizacion    VARCHAR(255) NULL,
+    fecha_finalizacion     DATETIME     NULL,
+    CONSTRAINT pk_prescripcion_seguimiento PRIMARY KEY (id),
+    CONSTRAINT fk_seguimiento_tipo_prueba FOREIGN KEY (id_tipo_prueba) REFERENCES tipo_prueba (id),
+    CONSTRAINT ck_seguimiento_prioridad CHECK (prioridad IN ('URGENTE', 'PREFERENTE', 'ORDINARIO')),
+    CONSTRAINT ck_seguimiento_unidad CHECK (unidad_periodicidad IN ('DIAS', 'SEMANAS', 'MESES', 'ANOS')),
+    CONSTRAINT ck_seguimiento_estado CHECK (estado IN ('ACTIVO', 'FINALIZADO')),
+    CONSTRAINT ck_seguimiento_intervalo CHECK (intervalo_periodicidad > 0),
+    CONSTRAINT ck_seguimiento_revisiones CHECK (revisiones_generadas >= 0),
+    INDEX idx_seguimiento_medico_estado (id_medico, estado, fecha_proxima_revision),
+    INDEX idx_seguimiento_activos_fecha (estado, fecha_proxima_revision),
+    INDEX idx_seguimiento_paciente (dni_paciente)
+);
+
+CREATE TABLE IF NOT EXISTS ciclo_seguimiento (
+    id_seguimiento   BIGINT   NOT NULL,
+    numero_ciclo     INT      NOT NULL,
+    fecha_prevista   DATE     NOT NULL,
+    id_solicitud     BIGINT   NOT NULL,
+    fecha_generacion DATETIME NOT NULL,
+    CONSTRAINT pk_ciclo_seguimiento PRIMARY KEY (id_seguimiento, numero_ciclo),
+    CONSTRAINT fk_ciclo_seguimiento FOREIGN KEY (id_seguimiento) REFERENCES prescripcion_seguimiento (id) ON DELETE CASCADE,
+    CONSTRAINT ck_ciclo_numero CHECK (numero_ciclo >= 1)
+);
