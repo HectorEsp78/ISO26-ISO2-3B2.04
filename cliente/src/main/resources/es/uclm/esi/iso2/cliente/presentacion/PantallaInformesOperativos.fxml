@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaInformesOperativos (CU16): flujos 6.1 (ocupación), 6.2 (esperas) y 6.3 (cancelaciones) -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaInformesOperativos"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Informes operativos" styleClass="titulo"/>
+            <Label text="Ocupación de las agendas, tiempos de espera y cancelaciones de un periodo."
+                   styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="14" right="20" bottom="14" left="20"/></padding>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Informe"/>
+                <ComboBox fx:id="comboInforme" prefWidth="250"/>
+                <Label fx:id="etiquetaFiltro" text="Recurso"/>
+                <StackPane alignment="CENTER_LEFT">
+                    <ComboBox fx:id="comboRecurso" prefWidth="260"/>
+                    <ComboBox fx:id="comboTipoPrueba" prefWidth="260" visible="false"/>
+                </StackPane>
+            </HBox>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Desde *"/>
+                <TextField fx:id="filtroDesde" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#generar"/>
+                <Label text="Hasta *"/>
+                <TextField fx:id="filtroHasta" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#generar"/>
+                <Button fx:id="botonGenerar" text="Generar" defaultButton="true" onAction="#generar"
+                        styleClass="boton-principal"/>
+                <Button fx:id="botonLimpiar" text="Limpiar" onAction="#limpiar"/>
+            </HBox>
+            <StackPane VBox.vgrow="ALWAYS">
+                <TableView fx:id="tablaOcupacion"/>
+                <TableView fx:id="tablaEsperas" visible="false"/>
+                <TableView fx:id="tablaCancelaciones" visible="false"/>
+            </StackPane>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>
