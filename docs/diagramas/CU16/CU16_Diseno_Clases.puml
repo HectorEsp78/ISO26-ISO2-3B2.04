@@ -1,0 +1,190 @@
+@startuml CU16_Diseno_Clases
+title CU16 Generar informes operativos · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+set separator none
+left to right direction
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  class LineaOcupacion <<DTO record>> {
+    +idRecurso : int
+    +recurso : String
+    +agendas : int
+    +minutosDisponibles : long
+    +minutosOcupados : long
+    +citasFueraDeAgenda : int
+    +porcentaje() : OptionalDouble
+  }
+  class LineaEsperas <<DTO record>> {
+    +idTipoPrueba : int
+    +tipoPrueba : String
+    +prioridad : Prioridad
+    +asignadas : DatosEspera
+    +enEspera : DatosEspera
+  }
+  class DatosEspera <<DTO record>> {
+    +numero : int
+    +totalDias : long
+    +maximoDias : long
+    +media() : OptionalDouble
+  }
+  class LineaCancelaciones <<DTO record>> {
+    +idTipoPrueba : int
+    +tipoPrueba : String
+    +totalCitas : int
+    +porMotivo : Map<GrupoMotivo, Integer>
+    +canceladas() : int
+    +porcentaje() : OptionalDouble
+    {static} +total(lineas) : LineaCancelaciones
+  }
+  enum GrupoMotivo {
+    PACIENTE
+    MEDICO
+    BAJA_PACIENTE
+    OTROS
+  }
+  class ValidadorInformeOperativo <<utilidad>> {
+    {static} +validarPeriodo(desde, hasta) : Optional<ErrorCampo>
+  }
+  class ProtocoloInformesOperativos <<utilidad>> {
+    +INFORME_OCUPACION, INFORME_ESPERAS, INFORME_CANCELACIONES
+    +CAMPO_DESDE, CAMPO_HASTA, CAMPO_RECURSO, CAMPO_TIPO_PRUEBA
+    +peticion(operacion, desde, hasta, filtro) : String
+    +respuestaOcupacion(lineas) : String
+    +respuestaEsperas(lineas) : String
+    +respuestaCancelaciones(lineas) : String
+    +ocupacionDesdeCampos(campos) : List<LineaOcupacion>
+    +esperasDesdeCampos(campos) : List<LineaEsperas>
+    +cancelacionesDesdeCampos(campos) : List<LineaCancelaciones>
+  }
+  enum CodigoError <<usados en CU16>> {
+    CAMPO_OBLIGATORIO
+    CAMPO_NO_VALIDO
+    SIN_CONEXION
+    RESPUESTA_NO_VALIDA
+  }
+  LineaEsperas *-- "2" DatosEspera
+  LineaCancelaciones --> GrupoMotivo
+  ProtocoloInformesOperativos ..> LineaOcupacion
+  ProtocoloInformesOperativos ..> LineaEsperas
+  ProtocoloInformesOperativos ..> LineaCancelaciones
+  ValidadorInformeOperativo ..> CodigoError
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  interface IInformeOperativoService {
+    +ocupacion(desde, hasta, idRecurso) : List<LineaOcupacion>
+    +esperas(desde, hasta, idTipoPrueba) : List<LineaEsperas>
+    +cancelaciones(desde, hasta, idTipoPrueba) : List<LineaCancelaciones>
+  }
+  class InformeOperativoService {
+    -dao : IInformeOperativoDAO
+    -citas : ICitaService
+    -reloj : Clock
+  }
+  class CalculadoraInformes <<utilidad>> {
+    {static} +ocupacion(recursos, franjas, citas) : List<LineaOcupacion>
+    {static} +esperas(tipos, entradas, hoy) : List<LineaEsperas>
+    {static} +cancelaciones(tipos, citas) : List<LineaCancelaciones>
+    {static} +grupo(motivo) : GrupoMotivo
+    -- RN-03 a RN-10 (DEC-125) --
+  }
+  interface IInformeOperativoDAO {
+    +franjas(desde, hasta, idRecurso) : List<DatoFranja>
+    +citasNoCanceladas(desde, hasta, idRecurso) : List<DatoCita>
+    +entradasEspera(desde, hasta, idTipoPrueba) : List<DatoEspera>
+    +motivosCitas(desde, hasta, idTipoPrueba) : List<DatoCancelacion>
+  }
+  class InformeOperativoDAO <<JDBC · solo SELECT>> {
+    -conexiones : FabricaConexiones
+  }
+  class "DatoFranja · DatoCita\nDatoEspera · DatoCancelacion" as Datos <<record>> {
+    filas leídas por el DAO, sin datos personales
+  }
+  class InformeOperativoException {
+    +codigo() : CodigoError
+    +detalle() : String
+  }
+  interface ICitaService <<CU13>> {
+    +listarRecursos() : List<Recurso>
+    +listarTiposPrueba() : List<TipoPrueba>
+  }
+  class OperacionesInformesOperativos <<red>> {
+    {static} +registrar(m : ManejadorPeticiones, s : IInformeOperativoService)
+  }
+  class ManejadorPeticiones <<CU12>> {
+    +registrar(nombre, operacion)
+    +atender(linea : String) : String
+  }
+  class Servidor <<CU12>> {
+    {static} +crear(...) : Servidor
+  }
+  InformeOperativoService ..|> IInformeOperativoService
+  InformeOperativoDAO ..|> IInformeOperativoDAO
+  InformeOperativoService --> IInformeOperativoDAO
+  InformeOperativoService --> ICitaService
+  InformeOperativoService ..> CalculadoraInformes
+  InformeOperativoService ..> InformeOperativoException : lanza
+  IInformeOperativoDAO ..> Datos
+  CalculadoraInformes ..> Datos
+  OperacionesInformesOperativos --> IInformeOperativoService
+  OperacionesInformesOperativos ..> ManejadorPeticiones : registra
+  Servidor ..> OperacionesInformesOperativos : registra CU16
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class AplicacionCliente <<presentación JavaFX>> {
+    rol administrativo: pestaña «Informes operativos (CU16)»
+  }
+  class PantallaInformesOperativos <<presentación JavaFX>>
+  class TareaInformesOperativos <<presentación JavaFX>>
+  class GestorInformesOperativosCliente <<lógica / control>> {
+    -servicio : ServicioInformesOperativos
+    +recursos() : ResultadoInformesOperativos<List<Recurso>>
+    +tiposPrueba() : ResultadoInformesOperativos<List<TipoPrueba>>
+    +ocupacion(desde, hasta, idRecurso) : ResultadoInformesOperativos<List<LineaOcupacion>>
+    +esperas(desde, hasta, idTipoPrueba) : ResultadoInformesOperativos<List<LineaEsperas>>
+    +cancelaciones(desde, hasta, idTipoPrueba) : ResultadoInformesOperativos<List<LineaCancelaciones>>
+  }
+  class ResultadoInformesOperativos<T> <<DTO record>> {
+    +exito : boolean
+    +valor : T
+    +mensaje : String
+    +campoConError : String
+    +sinConexion : boolean
+  }
+  class MensajesInformesOperativos <<utilidad>>
+  class FormatosInformesOperativos <<utilidad>>
+  interface ServicioInformesOperativos {
+    +listarRecursos() : List<Recurso>
+    +listarTiposPrueba() : List<TipoPrueba>
+    +ocupacion(desde, hasta, idRecurso) : List<LineaOcupacion>
+    +esperas(desde, hasta, idTipoPrueba) : List<LineaEsperas>
+    +cancelaciones(desde, hasta, idTipoPrueba) : List<LineaCancelaciones>
+  }
+  class ServicioInformesOperativosSocket
+  class ServicioInformesOperativosEnMemoria
+  class FabricaServicioInformesOperativos {
+    {static} +crear(propiedades) : ServicioInformesOperativos
+  }
+  class ExcepcionServicioInformesOperativos
+  AplicacionCliente ..> PantallaInformesOperativos : crea la pestaña
+  AplicacionCliente ..> FabricaServicioInformesOperativos
+  PantallaInformesOperativos --> GestorInformesOperativosCliente
+  PantallaInformesOperativos ..> TareaInformesOperativos : segundo plano
+  PantallaInformesOperativos ..> FormatosInformesOperativos
+  GestorInformesOperativosCliente --> ServicioInformesOperativos
+  GestorInformesOperativosCliente ..> ResultadoInformesOperativos
+  GestorInformesOperativosCliente ..> MensajesInformesOperativos
+  ServicioInformesOperativosSocket ..|> ServicioInformesOperativos
+  ServicioInformesOperativosEnMemoria ..|> ServicioInformesOperativos
+  FabricaServicioInformesOperativos ..> ServicioInformesOperativos : crea
+  ServicioInformesOperativos ..> ExcepcionServicioInformesOperativos : lanza
+}
+
+ServicioInformesOperativosSocket ..> ProtocoloInformesOperativos
+OperacionesInformesOperativos ..> ProtocoloInformesOperativos
+InformeOperativoService ..> ValidadorInformeOperativo
+GestorInformesOperativosCliente ..> ValidadorInformeOperativo
+ServicioInformesOperativosSocket ..> ManejadorPeticiones : TCP (DEC-039)\nuna línea por petición
+@enduml
