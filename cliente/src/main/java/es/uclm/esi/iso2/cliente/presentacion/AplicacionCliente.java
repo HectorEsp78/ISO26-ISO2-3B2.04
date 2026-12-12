@@ -5,6 +5,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorInformesOperativosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorListasEsperaCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorNotificacionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorOperacionesCliente;
@@ -21,6 +22,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioListasEspera;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioNotificaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOperaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformesOperativos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioGestionSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
@@ -36,6 +38,8 @@ import es.uclm.esi.iso2.cliente.servicio.ServicioHistorialSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioListasEsperaSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioNotificaciones;
 import es.uclm.esi.iso2.cliente.servicio.ServicioInformes;
+import es.uclm.esi.iso2.cliente.servicio.ServicioInformesOperativos;
+import es.uclm.esi.iso2.cliente.servicio.ServicioInformesOperativosSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioInformesSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioPacientes;
@@ -70,7 +74,8 @@ public class AplicacionCliente extends Application {
      * {@code pacientes} (CU12), {@code citas} (CU13), {@code agendas} (CU14),
      * {@code disponibilidad} (CU14), {@code listasespera} (CU15), {@code miscitas} (CU01),
      * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
-     * {@code missolicitudes} (CU08), {@code pruebas} (CU10) o {@code informes} (CU09).
+     * {@code missolicitudes} (CU08), {@code pruebas} (CU10), {@code informes} (CU09) o
+     * {@code informesoperativos} (CU16).
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
@@ -88,6 +93,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_SOLICITUDES = "solicitudes";
     public static final String PANTALLA_MIS_SOLICITUDES = "missolicitudes";
     public static final String PANTALLA_INFORMES = "informes";
+    public static final String PANTALLA_INFORMES_OPERATIVOS = "informesoperativos";
     public static final String PANTALLA_HISTORIAL = "historial";
     public static final String PANTALLA_NOTIFICACIONES = "notificaciones";
 
@@ -132,6 +138,10 @@ public class AplicacionCliente extends Application {
         }
         if (PANTALLA_INFORMES.equals(pantalla)) {
             abrirInformes(ventana);
+            return;
+        }
+        if (PANTALLA_INFORMES_OPERATIVOS.equals(pantalla)) {
+            abrirInformesOperativos(ventana);
             return;
         }
         if (PANTALLA_HISTORIAL.equals(pantalla)) {
@@ -184,8 +194,10 @@ public class AplicacionCliente extends Application {
         Tab tabListasEspera = crearPestana("Listas de espera (CU15)", this::cargarListasEspera);
 
         Tab tabOperaciones = crearPestana("Operaciones guardadas (CU22)", this::cargarOperaciones);
+        Tab tabInformesOperativos = crearPestana("Informes operativos (CU16)", this::cargarInformesOperativos);
 
-        pestanas.getTabs().addAll(tabPacientes, tabCitas, tabAgendas, tabListasEspera, tabOperaciones);
+        pestanas.getTabs().addAll(tabPacientes, tabCitas, tabAgendas, tabListasEspera, tabOperaciones,
+                tabInformesOperativos);
         cargarContenidoSiVacio(tabPacientes, () -> cargarPacientes(servicioPacientes));
 
         mostrarVentanaPestanas(ventana, pestanas,
@@ -366,6 +378,15 @@ public class AplicacionCliente extends Application {
         ServicioInformes servicio = FabricaServicioInformes.crear(System::getProperty);
         GestorInformesCliente gestor = new GestorInformesCliente(servicio);
         return cargarFxml("PantallaBusquedaInformes.fxml", () -> new PantallaBusquedaInformes(gestor));
+    }
+
+    private Parent cargarInformesOperativos() {
+        return cargarInformesOperativos(FabricaServicioInformesOperativos.crear(System::getProperty));
+    }
+
+    private Parent cargarInformesOperativos(ServicioInformesOperativos servicio) {
+        GestorInformesOperativosCliente gestor = new GestorInformesOperativosCliente(servicio);
+        return cargarFxml("PantallaInformesOperativos.fxml", () -> new PantallaInformesOperativos(gestor));
     }
 
     private Parent cargarHistorial(ServicioHistorial servicio) {
@@ -608,6 +629,29 @@ public class AplicacionCliente extends Application {
                 : " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
         ventana.setTitle("Radiodiagnóstico · Informes diagnósticos" + donde);
         ventana.setMinWidth(980);
+        ventana.setMinHeight(480);
+        ventana.setScene(escena);
+        ventana.show();
+    }
+
+    /** Pantalla de CU16, provisional hasta que CU23 ofrezca el menú principal. */
+    private void abrirInformesOperativos(Stage ventana) {
+        ServicioInformesOperativos servicio;
+        try {
+            servicio = FabricaServicioInformesOperativos.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        Parent raiz = cargarInformesOperativos(servicio);
+
+        Scene escena = new Scene(raiz, 1040, 600);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        String donde = servicio instanceof ServicioInformesOperativosSocket socket
+                ? " · servidor " + socket.host() + ":" + socket.puerto()
+                : " · MODO SIN SERVIDOR (datos de ejemplo, no se guardan)";
+        ventana.setTitle("Radiodiagnóstico · Informes operativos" + donde);
+        ventana.setMinWidth(900);
         ventana.setMinHeight(480);
         ventana.setScene(escena);
         ventana.show();
