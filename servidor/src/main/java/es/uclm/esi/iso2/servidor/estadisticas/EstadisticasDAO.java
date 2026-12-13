@@ -32,7 +32,7 @@ public class EstadisticasDAO implements IEstadisticasDAO {
             + "FROM solicitud s "
             + "LEFT JOIN cita c ON c.id = s.id_cita AND c.estado <> 'CANCELADA' "
             + "LEFT JOIN prueba p ON p.id_solicitud = s.id AND p.estado = 'REALIZADA' "
-            + "WHERE s.id_medico = ? AND s.fecha_solicitud >= ? AND s.fecha_solicitud < ?";
+            + "WHERE s.fecha_solicitud >= ? AND s.fecha_solicitud < ?";
 
     private final FabricaConexiones conexiones;
 
@@ -43,13 +43,17 @@ public class EstadisticasDAO implements IEstadisticasDAO {
     @Override
     public List<DatoSolicitudMedico> solicitudes(String idMedico, LocalDate desde, LocalDate hasta,
                                                  Integer idTipoPrueba) {
-        String sql = idTipoPrueba == null ? SOLICITUDES : SOLICITUDES + " AND s.id_tipo_prueba = ?";
+        String sql = SOLICITUDES + (idMedico == null ? "" : " AND s.id_medico = ?")
+                + (idTipoPrueba == null ? "" : " AND s.id_tipo_prueba = ?");
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, idMedico);
-            ps.setObject(2, desde.atStartOfDay());
-            ps.setObject(3, hasta.plusDays(1).atStartOfDay());
+            int i = 1;
+            ps.setObject(i++, desde.atStartOfDay());
+            ps.setObject(i++, hasta.plusDays(1).atStartOfDay());
+            if (idMedico != null) {
+                ps.setString(i++, idMedico);
+            }
             if (idTipoPrueba != null) {
-                ps.setInt(4, idTipoPrueba);
+                ps.setInt(i, idTipoPrueba);
             }
             List<DatoSolicitudMedico> filas = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
