@@ -1,0 +1,51 @@
+@startuml CU04_Diseno_Secuencia_incidencia
+title CU04 Registrar incidencias y encuestas · Diseño · Secuencia de «Registrar una incidencia»
+skinparam shadowing false
+hide footbox
+
+actor "Paciente" as PA
+participant ":PantallaOpinion" as P
+participant ":GestorOpinionCliente" as G
+participant ":ServicioOpinionSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesOpinion" as O
+participant ":OpinionService" as S
+participant ":ComprobacionPaciente (CU12)" as CP
+participant ":OpinionDAO" as DAO
+database "MySQL" as BD
+
+PA -> P : elige categoría, escribe la descripción y pulsa «Enviar incidencia»
+P -> G : registrarIncidencia(dni, categoria, prueba, descripcion)
+G -> G : ValidadorOpinion.validarDni y validarIncidencia
+alt datos no válidos
+  G --> P : ResultadoOpinion.error(mensaje, campo)
+  P --> PA : marca el campo y explica el error
+else datos válidos
+  G -> SS : registrarIncidencia(dni, categoria, idPrueba, descripcion)
+  SS -> MP : REGISTRAR_INCIDENCIA;dni;categoria;idPrueba;descripcion
+  MP -> O : atender(argumentos)
+  O -> S : registrarIncidencia(dni, categoria, idPrueba, descripcion)
+  S -> S : validar dni, categoría y descripción
+  S -> CP : comprobar(dni)
+  alt paciente no registrado o de baja
+    S --> O : OpinionException(PACIENTE_NO_ENCONTRADO | PACIENTE_DE_BAJA)
+  else paciente activo
+    opt idPrueba indicada
+      S -> DAO : esPruebaRealizadaDe(dni, idPrueba)
+      DAO -> BD : SELECT COUNT(*) FROM prueba ...
+      alt no es suya o no está realizada
+        S --> O : OpinionException(PRUEBA_NO_ENCONTRADA)
+      end
+    end
+    S -> DAO : guardarIncidencia(dni, categoria, idPrueba, descripcion, ahora)
+    DAO -> BD : INSERT INTO incidencia_paciente
+    DAO --> S : IncidenciaPaciente
+    S --> O : IncidenciaPaciente
+    O --> MP : OK;id;categoria;idPrueba;descripcion;fechaHora
+  end
+  MP --> SS : línea de respuesta
+  SS --> G : IncidenciaPaciente o ExcepcionServicioOpinion
+  G --> P : ResultadoOpinion
+  P --> PA : confirma «Hemos registrado tu incidencia» o muestra el error
+end
+@enduml

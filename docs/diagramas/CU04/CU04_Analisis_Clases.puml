@@ -1,0 +1,62 @@
+@startuml CU04_Analisis_Clases
+title CU04 Registrar incidencias y encuestas · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+actor "Paciente" as PA
+
+class IU_IncidenciasYEncuestas <<boundary>> {
+  mostrarMisPruebas(pruebas)
+  mostrarFormularioIncidencia()
+  mostrarFormularioEncuesta(prueba)
+  mostrarResultado(mensaje)
+  mostrarError(mensaje, dato)
+}
+
+class GestorOpiniones <<control>> {
+  listarPruebasValorables(paciente)
+  registrarIncidencia(paciente, categoria, prueba, descripcion)
+  registrarEncuesta(paciente, prueba, valoraciones, comentario)
+}
+
+class IncidenciaPaciente <<entity>> {
+  id
+  categoria : ATENCION | ESPERA | INSTALACIONES | ADMINISTRATIVA | OTRA
+  descripcion
+  fechaHora
+}
+
+class EncuestaSatisfaccion <<entity>> {
+  id
+  trato : 1..5
+  espera : 1..5
+  instalaciones : 1..5
+  comentario
+  fechaHora
+}
+
+class Paciente <<entity>> {
+  dni
+  estado : ACTIVO | BAJA
+}
+
+class Prueba <<entity>> {
+  id
+  estado : REALIZADA | CANCELADA
+  fechaHoraRealizacion
+}
+
+PA -- IU_IncidenciasYEncuestas
+IU_IncidenciasYEncuestas --> GestorOpiniones
+GestorOpiniones --> IncidenciaPaciente : crea
+GestorOpiniones --> EncuestaSatisfaccion : crea (una por prueba)
+GestorOpiniones --> Paciente : comprueba que existe\ny está activo (CU12)
+GestorOpiniones --> Prueba : lee las realizadas\ndel paciente (CU10)
+IncidenciaPaciente "0..*" --> "1" Paciente
+IncidenciaPaciente "0..*" --> "0..1" Prueba
+EncuestaSatisfaccion "0..1" --> "1" Prueba
+EncuestaSatisfaccion "0..*" --> "1" Paciente
+@enduml

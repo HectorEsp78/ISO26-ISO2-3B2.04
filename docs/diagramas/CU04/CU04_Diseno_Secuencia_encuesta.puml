@@ -1,0 +1,51 @@
+@startuml CU04_Diseno_Secuencia_encuesta
+title CU04 Registrar incidencias y encuestas · Diseño · Secuencia de «Enviar la encuesta»
+skinparam shadowing false
+hide footbox
+
+actor "Paciente" as PA
+participant ":PantallaOpinion" as P
+participant ":GestorOpinionCliente" as G
+participant ":ServicioOpinionSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesOpinion" as O
+participant ":OpinionService" as S
+participant ":OpinionDAO" as DAO
+database "MySQL" as BD
+
+PA -> P : selecciona una prueba, puntúa y pulsa «Enviar encuesta»
+P -> G : registrarEncuesta(dni, prueba, trato, espera, instalaciones, comentario)
+G -> G : ValidadorOpinion.validarDni y validarEncuesta
+alt datos no válidos
+  G --> P : ResultadoOpinion.error(mensaje, campo)
+  P --> PA : marca el campo y explica el error
+else datos válidos
+  G -> SS : registrarEncuesta(dni, idPrueba, t, e, i, comentario)
+  SS -> MP : REGISTRAR_ENCUESTA;dni;idPrueba;trato;espera;instalaciones;comentario
+  MP -> O : atender(argumentos)
+  O -> S : registrarEncuesta(dni, idPrueba, t, e, i, comentario)
+  S -> S : validar datos y comprobar el paciente (CU12)
+  S -> DAO : esPruebaRealizadaDe(dni, idPrueba)
+  DAO -> BD : SELECT COUNT(*) FROM prueba ...
+  alt no es suya o no está realizada
+    S --> O : OpinionException(PRUEBA_NO_ENCONTRADA)
+  else es suya
+    S -> DAO : existeEncuesta(idPrueba)
+    DAO -> BD : SELECT COUNT(*) FROM encuesta_satisfaccion
+    alt ya tiene encuesta
+      S --> O : OpinionException(ENCUESTA_YA_EXISTE)
+    else todavía no
+      S -> DAO : guardarEncuesta(dni, idPrueba, t, e, i, comentario, ahora)
+      DAO -> BD : INSERT INTO encuesta_satisfaccion
+      note right of DAO : si otra petición se adelanta,\nel UNIQUE falla y el DAO\nresponde ENCUESTA_YA_EXISTE
+      DAO --> S : EncuestaSatisfaccion
+      S --> O : EncuestaSatisfaccion
+      O --> MP : OK;id;idPrueba;trato;espera;instalaciones;comentario;fechaHora
+    end
+  end
+  MP --> SS : línea de respuesta
+  SS --> G : EncuestaSatisfaccion o ExcepcionServicioOpinion
+  G --> P : ResultadoOpinion
+  P --> PA : confirma «Hemos registrado tu encuesta», actualiza la tabla\no muestra el error
+end
+@enduml
