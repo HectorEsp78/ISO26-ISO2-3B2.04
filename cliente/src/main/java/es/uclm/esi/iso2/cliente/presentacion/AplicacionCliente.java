@@ -5,6 +5,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasGlobalesCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorConsultaSeguimientosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesOperativosCliente;
@@ -22,6 +23,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAgendas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitasPaciente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioEstadisticas;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioConsultaSeguimientos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioHistorial;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioListasEspera;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioNotificaciones;
@@ -41,6 +43,8 @@ import es.uclm.esi.iso2.cliente.servicio.ServicioAgendasSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitasPacienteSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitasSocket;
+import es.uclm.esi.iso2.cliente.servicio.IServicioConsultaSeguimientos;
+import es.uclm.esi.iso2.cliente.servicio.ServicioConsultaSeguimientosSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioHistorial;
 import es.uclm.esi.iso2.cliente.servicio.ServicioHistorialSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioListasEsperaSocket;
@@ -111,6 +115,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_HISTORIAL = "historial";
     public static final String PANTALLA_NOTIFICACIONES = "notificaciones";
     public static final String PANTALLA_INCIDENCIAS = "incidencias";
+    public static final String PANTALLA_MIS_SEGUIMIENTOS = "mis-seguimientos";
     public static final String PANTALLA_ESTADISTICAS = "estadisticas";
     public static final String PANTALLA_ESTADISTICAS_GLOBALES = "estadisticasglobales";
 
@@ -175,6 +180,10 @@ public class AplicacionCliente extends Application {
         }
         if (PANTALLA_INCIDENCIAS.equals(pantalla)) {
             abrirMenuPaciente(ventana, PANTALLA_INCIDENCIAS);
+            return;
+        }
+        if (PANTALLA_MIS_SEGUIMIENTOS.equals(pantalla)) {
+            abrirMenuPaciente(ventana, PANTALLA_MIS_SEGUIMIENTOS);
             return;
         }
         if (PANTALLA_ESTADISTICAS.equals(pantalla)) {
@@ -308,19 +317,21 @@ public class AplicacionCliente extends Application {
 
     /**
      * @param pestanaInicial pestaña que se muestra al abrir: {@link #PANTALLA_MIS_CITAS},
-     *                       {@link #PANTALLA_HISTORIAL}, {@link #PANTALLA_NOTIFICACIONES} o
-     *                       {@link #PANTALLA_INCIDENCIAS}
+     *                       {@link #PANTALLA_HISTORIAL}, {@link #PANTALLA_NOTIFICACIONES},
+     *                       {@link #PANTALLA_INCIDENCIAS} o {@link #PANTALLA_MIS_SEGUIMIENTOS}
      */
     private void abrirMenuPaciente(Stage ventana, String pestanaInicial) {
         IServicioCitasPaciente servicioCitasPaciente;
         ServicioHistorial servicioHistorial;
         ServicioNotificaciones servicioNotificaciones;
         ServicioOpinion servicioOpinion;
+        IServicioConsultaSeguimientos servicioConsultaSeguimientos;
         try {
             servicioCitasPaciente = FabricaServicioCitasPaciente.crear(System::getProperty);
             servicioHistorial = FabricaServicioHistorial.crear(System::getProperty);
             servicioNotificaciones = FabricaServicioNotificaciones.crear(System::getProperty);
             servicioOpinion = FabricaServicioOpinion.crear(System::getProperty);
+            servicioConsultaSeguimientos = FabricaServicioConsultaSeguimientos.crear(System::getProperty);
         } catch (IllegalArgumentException e) {
             new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
             return;
@@ -334,7 +345,9 @@ public class AplicacionCliente extends Application {
         Tab tabNotificaciones = crearPestana("Mis notificaciones (CU02)",
                 () -> cargarNotificaciones(servicioNotificaciones));
         Tab tabOpinion = crearPestana("Incidencias y encuestas (CU04)", () -> cargarOpinion(servicioOpinion));
-        pestanas.getTabs().addAll(tabMisCitas, tabHistorial, tabNotificaciones, tabOpinion);
+        Tab tabMisSeguimientos = crearPestana("Mis seguimientos (CU05)",
+                () -> cargarMisSeguimientos(servicioConsultaSeguimientos));
+        pestanas.getTabs().addAll(tabMisCitas, tabHistorial, tabNotificaciones, tabOpinion, tabMisSeguimientos);
 
         if (PANTALLA_HISTORIAL.equals(pestanaInicial)) {
             pestanas.getSelectionModel().select(tabHistorial);
@@ -345,6 +358,9 @@ public class AplicacionCliente extends Application {
         } else if (PANTALLA_INCIDENCIAS.equals(pestanaInicial)) {
             pestanas.getSelectionModel().select(tabOpinion);
             cargarContenidoSiVacio(tabOpinion, () -> cargarOpinion(servicioOpinion));
+        } else if (PANTALLA_MIS_SEGUIMIENTOS.equals(pestanaInicial)) {
+            pestanas.getSelectionModel().select(tabMisSeguimientos);
+            cargarContenidoSiVacio(tabMisSeguimientos, () -> cargarMisSeguimientos(servicioConsultaSeguimientos));
         } else {
             cargarContenidoSiVacio(tabMisCitas, () -> cargarMisCitas(servicioCitasPaciente));
         }
@@ -489,6 +505,12 @@ public class AplicacionCliente extends Application {
         GestorHistorialCliente gestor = new GestorHistorialCliente(servicio);
         String dni = FabricaServicioHistorial.dniPaciente(System::getProperty);
         return cargarFxml("PantallaHistorial.fxml", () -> new PantallaHistorial(gestor, dni));
+    }
+
+    private Parent cargarMisSeguimientos(IServicioConsultaSeguimientos servicio) {
+        GestorConsultaSeguimientosCliente gestor = new GestorConsultaSeguimientosCliente(servicio);
+        String dni = FabricaServicioConsultaSeguimientos.dniPaciente(System::getProperty);
+        return cargarFxml("PantallaMisSeguimientos.fxml", () -> new PantallaMisSeguimientos(gestor, dni));
     }
 
     private Parent cargarOpinion(ServicioOpinion servicio) {
