@@ -35,6 +35,8 @@ import es.uclm.esi.iso2.servidor.operaciones.EjecutorReprogramarCitas;
 import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoDAO;
 import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoService;
 import es.uclm.esi.iso2.servidor.notificaciones.PlanificadorAvisos;
+import es.uclm.esi.iso2.servidor.opiniones.OpinionDAO;
+import es.uclm.esi.iso2.servidor.opiniones.OpinionService;
 import es.uclm.esi.iso2.servidor.pacientes.CancelacionCitas;
 import es.uclm.esi.iso2.servidor.pacientes.IPacienteService;
 import es.uclm.esi.iso2.servidor.pacientes.PacienteDAO;
@@ -58,6 +60,7 @@ import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformesOperativos;
 import es.uclm.esi.iso2.servidor.red.OperacionesListasEspera;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
+import es.uclm.esi.iso2.servidor.red.OperacionesOpinion;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
 import es.uclm.esi.iso2.servidor.red.OperacionesSeguimientos;
@@ -170,6 +173,10 @@ public final class Servidor implements AutoCloseable {
         // CU03: el paciente consulta su historial con una consulta de solo lectura (DEC-100); se identifica
         // por DNI hasta que exista CU23 (DEC-099) y se comprueba con CU12 como en CU13 (DEC-064).
         OperacionesHistorial.registrar(manejador, new HistorialService(new HistorialDAO(conexiones), comprobacion));
+        // CU04: el paciente registra incidencias y encuestas de las pruebas que se ha hecho (DEC-139); se identifica
+        // por DNI hasta que exista CU23 (DEC-099), se comprueba con CU12 (DEC-064) y las pruebas se leen de CU10.
+        OperacionesOpinion.registrar(manejador, new OpinionService(new OpinionDAO(conexiones), comprobacion,
+                Clock.systemDefaultZone()));
         // CU01: el paciente consulta y gestiona sus citas integrándose sobre la tabla cita de CU13.
         ICitaPacienteService citasPaciente = new CitaPacienteServiceImpl(
                 new CitaPacienteDAO(conexiones), comprobadorPacientes, citas, Clock.systemDefaultZone());
