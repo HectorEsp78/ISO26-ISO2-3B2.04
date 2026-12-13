@@ -112,8 +112,9 @@ Por defecto (`menu`) se abre la ventana con las pestañas correspondientes al ro
 - `administrativo` (por defecto): **Pacientes (CU12)**, **Citas médicas (CU13)**, **Agendas (CU14)**, **Listas de espera (CU15)**, **Operaciones guardadas (CU22)** e **Informes operativos (CU16)**.
 - `medico`: **Solicitudes (CU06)**, **Mis solicitudes (CU08)**, **Pruebas (CU10)**, **Informes (CU09)**, **Disponibilidad (CU14)** y **Mis estadísticas (CU11)**.
 - `paciente`: **Mis Citas (CU01)**, **Mi historial de pruebas (CU03)** y **Mis notificaciones (CU02)**.
+- `administrador` (provisional hasta CU18): **Estadísticas globales (CU21)**.
 
-También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `solicitudes`, `missolicitudes`, `pruebas`, `informes`, `informesoperativos` o `estadisticas`).
+También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `solicitudes`, `missolicitudes`, `pruebas`, `informes`, `informesoperativos`, `estadisticas` o `estadisticasglobales`).
 
 Para ejecutar el cliente **sin servidor** usando datos de ejemplo en memoria (`-Dradiodiagnostico.modo=memoria`):
 
@@ -123,6 +124,9 @@ mvn javafx:run "-Dradiodiagnostico.modo=memoria" "-Dradiodiagnostico.rol=adminis
 
 # Perfil Médico (CU06, CU10 y CU09)
 mvn javafx:run "-Dradiodiagnostico.modo=memoria" "-Dradiodiagnostico.rol=medico"
+
+# Perfil Administrador del sistema (CU21)
+mvn javafx:run "-Dradiodiagnostico.modo=memoria" "-Dradiodiagnostico.rol=administrador"
 ```
 
 Para conectarse a un servidor en otro host o puerto:
