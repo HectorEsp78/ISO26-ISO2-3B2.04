@@ -3736,6 +3736,194 @@ La estructura repite las de CU11 (DEC-132) y CU16 (DEC-128). Las dos implementac
 
 ---
 
+## DEC-137: Alcance de CU04 «Registrar incidencias y encuestas»
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+CU04 (RF04) deja al paciente hacer tres cosas, cada una con su flujo:
+
+1. Ver las pruebas que ya se ha hecho y si ya ha enviado la encuesta de cada una (6.1).
+2. Registrar una **incidencia** sobre el servicio: categoría, descripción y, si quiere, la prueba a la que se refiere (6.2).
+3. Enviar la **encuesta de satisfacción** de una prueba realizada (6.3).
+
+Queda fuera de CU04: modificar o borrar lo ya enviado, que el personal consulte o gestione las incidencias y las encuestas (no hay un caso de uso que lo pida), enviar notificaciones al registrarlas y las estadísticas de satisfacción.
+
+El paciente se identifica con su DNI/NIE mientras no exista CU23, como en CU03 (DEC-099). Se considera «prueba valorable» una prueba del propio paciente en estado `REALIZADA`.
+
+### Alternativas consideradas
+
+- Pedir la encuesta de forma automática al terminar la prueba (la dispararía CU10). Se descarta porque obligaría a cambiar CU10, que es de otro compañero (DEC-052), y porque el enunciado habla de que el paciente «cumplimenta» la encuesta, no de que se le envíe.
+- Unir incidencias y encuestas en una sola tabla. Se descarta porque tienen datos y reglas distintas (la encuesta es única por prueba y tiene valoraciones; la incidencia no).
+
+### Justificación
+
+El enunciado solo dice que el paciente puede registrar incidencias del servicio y cumplimentar encuestas sobre la atención y las pruebas. Limitarse a eso evita programar de más y no toca el código de otros casos de uso.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-138: Modelo y validación de incidencias y encuestas
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+En `comun` se crean `CategoriaIncidencia`, `IncidenciaPaciente`, `EncuestaSatisfaccion`, `PruebaValorable` y `ValidadorOpinion`.
+
+| Dato | Regla |
+|---|---|
+| DNI/NIE | Obligatorio y válido (se usa `ValidadorPaciente`) |
+| Categoría | Obligatoria: `ATENCION`, `ESPERA`, `INSTALACIONES`, `ADMINISTRATIVA` u `OTRA` |
+| Descripción | Obligatoria, de 1 a 500 caracteres una vez quitados los espacios de los extremos |
+| Prueba de la incidencia | Opcional. Si se indica, tiene que ser una prueba realizada del paciente |
+| Trato, espera, instalaciones | Obligatorias, un entero de 1 a 5 cada una |
+| Comentario | Opcional, hasta 500 caracteres |
+
+Se llaman `IncidenciaPaciente` y `incidencia_paciente` (y no `Incidencia`) porque CU10 ya tiene una `Incidencia` y una tabla `incidencia`, que son las anotaciones técnicas del médico durante la prueba.
+
+El cliente y el servidor usan el mismo `ValidadorOpinion`. El orden de validación es: campos, paciente, prueba y, por último, que no haya ya una encuesta.
+
+### Alternativas consideradas
+
+- Una sola nota de satisfacción de 1 a 5. Se descarta porque no distingue qué ha ido mal; tres aspectos (trato, espera, instalaciones) son los que cubre el enunciado («atención recibida y pruebas realizadas») sin hacerla larga.
+- Reutilizar `Incidencia` de CU10 con un tipo nuevo. Se descarta porque está ligada a una prueba obligatoria y a un médico.
+
+### Justificación
+
+Las reglas de longitud y de rango son sencillas, se pueden probar con valores límite y no dependen de ningún dato de otro caso de uso. Validar primero los campos evita el problema que se encontró en CU03 (NC-CU03-01), donde un dato mal escrito daba un error de otra cosa.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-139: Servicio y reglas del servidor de CU04
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+El servidor tiene el paquete `opiniones` con `IOpinionService`, `OpinionService`, `OpinionDAO` y `OpinionException`. `OpinionService` recibe el DAO, la comprobación del paciente de CU12 (`ComprobacionPaciente`, DEC-064) y un `Clock`.
+
+- Un paciente que no existe da `PACIENTE_NO_ENCONTRADO` y uno de baja `PACIENTE_DE_BAJA`.
+- Una prueba que no existe, que no está realizada o que es de otro paciente da el mismo error, `PRUEBA_NO_ENCONTRADA`, para no dar pistas sobre pruebas ajenas (DEC-102).
+- Una segunda encuesta de la misma prueba da el código nuevo `ENCUESTA_YA_EXISTE`.
+- La fecha y hora de registro la pone el servidor (con el `Clock`), nunca el cliente.
+- Para saber qué pruebas son del paciente solo se **leen** las tablas `prueba`, `solicitud` y `tipo_prueba`; CU04 no cambia ninguna tabla ni clase de otros casos de uso.
+
+### Alternativas consideradas
+
+Preguntar a CU10 por las pruebas mediante su servicio en lugar de leer la tabla. Se descarta porque su servicio está pensado para el médico y exigiría cambiarlo; CU03 ya hace una lectura parecida (DEC-100).
+
+### Justificación
+
+Es el mismo patrón que CU03, que ya está aprobado y probado. El `Clock` permite probar la fecha de registro sin esperas.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-140: Operaciones del protocolo de sockets para CU04
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+Se añaden tres operaciones, con el formato de DEC-057. Todas llevan el DNI/NIE como primer campo.
+
+| Operación | Petición | Respuesta |
+|---|---|---|
+| Listar pruebas | `LISTAR_PRUEBAS_VALORABLES;dni` | `OK;n;(idPrueba;tipoPrueba;fechaHora;valorada)*n` |
+| Registrar incidencia | `REGISTRAR_INCIDENCIA;dni;categoria;idPrueba;descripcion` | `OK;id;categoria;idPrueba;descripcion;fechaHora` |
+| Registrar encuesta | `REGISTRAR_ENCUESTA;dni;idPrueba;trato;espera;instalaciones;comentario` | `OK;id;idPrueba;trato;espera;instalaciones;comentario;fechaHora` |
+
+- `idPrueba` va vacío en una incidencia que no se refiere a ninguna prueba.
+- Las fechas de las pruebas van como `aaaa-MM-ddTHH:mm` y la de registro como `aaaa-MM-ddTHH:mm:ss`. `valorada` es `true` o `false`.
+- Errores: `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo, `PACIENTE_NO_ENCONTRADO`, `PACIENTE_DE_BAJA`, `PRUEBA_NO_ENCONTRADA` y `ENCUESTA_YA_EXISTE`. Un número de argumentos incorrecto da `PETICION_NO_VALIDA`.
+- Un número que no se puede leer (por ejemplo, una valoración «abc») da `CAMPO_NO_VALIDO` con el campo; uno vacío llega al servicio como «no indicado» y da `CAMPO_OBLIGATORIO`.
+
+### Alternativas consideradas
+
+Dos operaciones de lectura (pruebas y encuestas ya enviadas). Se descarta porque el indicador `valorada` ya dice lo que la pantalla necesita.
+
+### Justificación
+
+Mantiene el protocolo mínimo y con la misma forma que el de CU03 (DEC-101).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-141: Tablas de CU04
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+Se añaden al esquema dos tablas en una sección de CU04:
+
+- `incidencia_paciente`: `id`, `dni_paciente`, `categoria` (con `CHECK`), `id_prueba` (puede ser nula), `descripcion` (500), `fecha_hora`, con un índice por paciente y fecha.
+- `encuesta_satisfaccion`: `id`, `dni_paciente`, `id_prueba` con `UNIQUE`, `trato`, `espera` e `instalaciones` (con `CHECK` de 1 a 5), `comentario` (500, puede ser nulo), `fecha_hora`.
+
+No llevan claves ajenas a las tablas de otros casos de uso, como `notificacion` y `prueba` (DEC-093): el servidor comprueba antes que el paciente y la prueba existen. El `UNIQUE` de `id_prueba` es lo que garantiza una sola encuesta por prueba aunque dos envíos coincidan; en ese caso el DAO traduce el error de integridad (SQLState `23…`) a `ENCUESTA_YA_EXISTE`.
+
+### Alternativas consideradas
+
+Comprobar solo en el servicio si ya hay una encuesta. Se descarta porque dos peticiones a la vez podrían pasar las dos la comprobación.
+
+### Justificación
+
+Es el mismo criterio que se usó para evitar duplicados en CU02 y CU22, y funciona igual en MySQL y en H2 (modo MySQL).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-142: Estructura del cliente de CU04
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaOpinion` (+ FXML) y `TareaOpinion`. Sin lógica |
+| Lógica (`logica`) | `GestorOpinionCliente`, `ResultadoOpinion`, `MensajesOpinion` y `FormatosOpinion` |
+| Servicio de red (`servicio`) | `ServicioOpinion` (interfaz), `ServicioOpinionSocket`, `ServicioOpinionEnMemoria`, `FabricaServicioOpinion` y `ExcepcionServicioOpinion` |
+
+- Una sola pantalla: arriba el DNI/NIE y la tabla de pruebas; debajo, a la izquierda, el formulario de la incidencia y, a la derecha, el de la encuesta de la prueba seleccionada. La encuesta solo se puede enviar si la prueba seleccionada todavía no está valorada.
+- Es la pestaña «Incidencias y encuestas (CU04)» de la ventana del paciente; también se abre con `-Dradiodiagnostico.pantalla=incidencias`.
+- El DNI/NIE se toma de `-Dradiodiagnostico.paciente` o se escribe en la pantalla (DEC-099).
+- Tras enviar una encuesta se recarga la tabla sin cambiar el mensaje de confirmación (el fallo de la barra de estado de CU22, #167, no se repite).
+
+### Alternativas consideradas
+
+Dos pestañas, una para incidencias y otra para encuestas. Se descarta porque ambas necesitan la misma lista de pruebas y la misma identificación.
+
+### Justificación
+
+Repite la estructura de CU03 (DEC-059, DEC-101) y mantiene la lógica en el gestor, que es lo único que cuenta para la cobertura (DEC-060).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -3771,3 +3959,4 @@ La estructura repite las de CU11 (DEC-132) y CU16 (DEC-128). Las dos implementac
 | 12/12/2026 | Incorporadas las decisiones DEC-125 a DEC-128 derivadas del diseño de CU16 (cálculo de los informes operativos, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
 | 12/12/2026 | Incorporadas las decisiones DEC-129 a DEC-132 derivadas del análisis y diseño de CU11 (cálculo de las estadísticas del médico, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
 | 13/12/2026 | Incorporadas las decisiones DEC-133 a DEC-136 derivadas del diseño de CU21 (alcance y cálculo de las estadísticas globales, servicio y consulta de solo lectura, protocolo y estructura del cliente con el rol de administrador), pendientes de aprobación. |
+| 13/12/2026 | Incorporadas las decisiones DEC-137 a DEC-142 derivadas del análisis y diseño de CU04 (alcance, modelo y validación, servicio y reglas, protocolo, tablas y estructura del cliente), pendientes de aprobación. |
