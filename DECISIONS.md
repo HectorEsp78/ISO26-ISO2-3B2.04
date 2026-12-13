@@ -3624,6 +3624,118 @@ Repite la estructura de CU16 (DEC-128) y deja toda la lógica fuera de JavaFX, d
 
 ---
 
+## DEC-133: Alcance y cálculo de las estadísticas globales
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+CU21 generaliza las estadísticas del médico (CU11) a todo el sistema, para el administrador del sistema, y no repite los informes operativos de CU16. Ofrece cuatro estadísticas de las solicitudes de todos los médicos en un periodo, con un filtro opcional por tipo de prueba:
+
+- **Solicitudes y adherencia, tiempos de espera y uso de recursos:** las mismas de CU11, con las mismas reglas de cálculo (DEC-129), sin limitarse a un médico.
+- **Uso por médico:** una línea por médico con el total de sus solicitudes, cuántas hay en cada estado y su adherencia. Solo se muestra el identificador provisional del médico (DEC-072), nunca datos de los pacientes.
+
+Para las mismas solicitudes, el total global coincide con la suma de lo que ve cada médico en CU11. La adherencia del uso por médico usa la misma fórmula que CU11 (realizadas entre realizadas y canceladas).
+
+### Alternativas consideradas
+
+Repetir también la ocupación y las cancelaciones de CU16. Se descarta porque el requisito RF21 no lo pide, esos informes ya existen para el personal administrativo y la profesora pide no programar de más.
+
+### Justificación
+
+Es el menor cambio que cumple RF21 y deja una sola definición de cada indicador, para que las estadísticas del médico y las globales no se contradigan. El principio de responsabilidad única se mantiene: las reglas están en `CalculadoraEstadisticas`, que CU21 no modifica.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-134: Servicio y consulta de solo lectura de CU21
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+- Interfaz nueva `IEstadisticasGlobalesService` en el paquete `servidor.estadisticasglobales`, con `solicitudes`, `esperas`, `recursos` y `medicos`, que reciben `desde`, `hasta` e `idTipoPrueba` y devuelven datos ya agregados. Su implementación `EstadisticasGlobalesService` depende de interfaces (`IEstadisticasDAO`, `IUsoMedicosDAO`, `ICitaService`) y de un `Clock`.
+- Reutiliza sin modificar `CalculadoraEstadisticas` y `EstadisticasException` (CU11), `ValidadorInformeOperativo.validarPeriodo` (CU16) y `ICitaService.listarTiposPrueba` y `listarRecursos` (CU13).
+- `IEstadisticasDAO.solicitudes` admite `idMedico` nulo, que significa «todos los médicos». CU11 sigue pasando siempre un médico, y su servicio lo exige (RN-01 de CU11).
+- Interfaz nueva `IUsoMedicosDAO` con su `UsoMedicosDAO`: un `SELECT ... GROUP BY id_medico, estado` que cuenta en la base de datos, sin traer las filas.
+- Solo se lee con `SELECT` (solicitud, cita y prueba). No hay tablas ni códigos de error nuevos, y ninguna consulta pide el DNI ni el nombre del paciente.
+
+### Alternativas consideradas
+
+Hacer opcional el médico en `IEstadisticasService`. Se descarta porque obligaría al médico a depender de operaciones del administrador (segregación de interfaces) y debilitaría la regla de que el médico solo ve lo suyo. Copiar la consulta de CU11 en un DAO propio. Se descarta por duplicar unas treinta líneas de SQL y de lectura de filas.
+
+### Justificación
+
+Principios: responsabilidad única (cálculo, lectura y servicio separados), abierto/cerrado (se extiende CU11 con un servicio nuevo y un filtro opcional), segregación de interfaces y inversión de dependencias (el servicio solo conoce interfaces). Escribe lo mínimo que CU11 no tiene.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-135: Operaciones del protocolo de sockets para CU21
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+`ProtocoloEstadisticasGlobales`, en `comun`, sigue el formato de DEC-057 con cuatro operaciones: `ESTADISTICAS_GLOBALES_SOLICITUDES`, `ESTADISTICAS_GLOBALES_ESPERAS`, `ESTADISTICAS_GLOBALES_RECURSOS` y `ESTADISTICAS_GLOBALES_MEDICOS`.
+
+- Petición: tres argumentos, `desde` y `hasta` (`aaaa-mm-dd`) e `idTipoPrueba` (vacío si no hay filtro). No lleva médico.
+- Respuesta de las tres primeras: la misma que en CU11, con los métodos de `ProtocoloEstadisticas`.
+- Respuesta de `ESTADISTICAS_GLOBALES_MEDICOS`: `OK;n;` y, por cada línea, `idMedico;pendientes;citadas;realizadas;canceladas`. El dato nuevo es el record `LineaUsoMedico`.
+- Errores: los de CU11 (`CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el campo), `PETICION_NO_VALIDA` y `ERROR_INTERNO`.
+
+### Alternativas consideradas
+
+Reutilizar las operaciones de CU11 con un médico vacío. Se descarta porque en CU11 el médico es obligatorio y se confundirían las dos peticiones.
+
+### Justificación
+
+Cada caso de uso tiene sus operaciones (DEC-057), y reutilizar las respuestas evita duplicar su formato.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-136: Estructura del cliente de CU21 y rol de administrador
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaEstadisticasGlobales` (+ FXML). Sin lógica. Usa `TareaEstadisticas` de CU11 |
+| Lógica (`logica`) | `GestorEstadisticasGlobalesCliente`. Usa `ResultadoEstadisticas`, `MensajesEstadisticas` y `FormatosEstadisticas` de CU11 |
+| Servicio de red (`servicio`) | `ServicioEstadisticasGlobales` (interfaz), `ServicioEstadisticasGlobalesSocket` y `ServicioEstadisticasGlobalesEnMemoria`. La fábrica es un método nuevo, `crearGlobales`, de `FabricaServicioEstadisticas` |
+
+- El servicio por sockets delega el envío en `ServicioEstadisticasSocket` (composición, sin herencia), y el de memoria reutiliza los datos de ejemplo de CU11 y añade los del uso por médico.
+- Una sola pantalla con una lista para elegir la estadística, como CU11.
+- Mientras no exista CU23 (Autenticarse), el rol de administrador se indica con `-Dradiodiagnostico.rol=administrador`, que abre una ventana con la pestaña «Estadísticas globales (CU21)». CU18 definirá más adelante los roles y permisos definitivos.
+
+### Alternativas consideradas
+
+Reutilizar la pantalla de CU11 con un modo global. Se descarta porque obligaría a cambiar su gestor y sus pruebas, que son de otro caso de uso, y a mezclar dos roles en una clase.
+
+### Justificación
+
+La estructura repite las de CU11 (DEC-132) y CU16 (DEC-128). Las dos implementaciones del servicio son intercambiables (sustitución de Liskov) y el gestor solo depende de la interfaz (inversión de dependencias).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -3658,3 +3770,4 @@ Repite la estructura de CU16 (DEC-128) y deja toda la lógica fuera de JavaFX, d
 | 12/12/2026 | Modificada la decisión DEC-098 y la guía de versionado (versión 2.1): tras cada *release*, el pom padre de `develop` pasa a la siguiente versión con `-SNAPSHOT`, pendiente de aprobación. |
 | 12/12/2026 | Incorporadas las decisiones DEC-125 a DEC-128 derivadas del diseño de CU16 (cálculo de los informes operativos, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
 | 12/12/2026 | Incorporadas las decisiones DEC-129 a DEC-132 derivadas del análisis y diseño de CU11 (cálculo de las estadísticas del médico, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
+| 13/12/2026 | Incorporadas las decisiones DEC-133 a DEC-136 derivadas del diseño de CU21 (alcance y cálculo de las estadísticas globales, servicio y consulta de solo lectura, protocolo y estructura del cliente con el rol de administrador), pendientes de aprobación. |
