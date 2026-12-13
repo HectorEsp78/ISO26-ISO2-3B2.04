@@ -51,6 +51,7 @@ import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
 import es.uclm.esi.iso2.servidor.red.OperacionesAgendas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
+import es.uclm.esi.iso2.servidor.red.OperacionesConsultaSeguimientos;
 import es.uclm.esi.iso2.servidor.red.OperacionesEnCurso;
 import es.uclm.esi.iso2.servidor.red.OperacionesGestionSolicitudes;
 import es.uclm.esi.iso2.servidor.red.OperacionesEstadisticas;
@@ -66,6 +67,9 @@ import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
 import es.uclm.esi.iso2.servidor.red.OperacionesSeguimientos;
 import es.uclm.esi.iso2.servidor.red.OperacionesSolicitudes;
 import es.uclm.esi.iso2.servidor.red.ServidorSockets;
+import es.uclm.esi.iso2.servidor.seguimientos.ConsultaSeguimientosDAO;
+import es.uclm.esi.iso2.servidor.seguimientos.ConsultaSeguimientosService;
+import es.uclm.esi.iso2.servidor.seguimientos.IConsultaSeguimientosService;
 import es.uclm.esi.iso2.servidor.seguimientos.ISeguimientoService;
 import es.uclm.esi.iso2.servidor.seguimientos.PlanificadorSeguimientos;
 import es.uclm.esi.iso2.servidor.seguimientos.SeguimientoDAO;
@@ -205,6 +209,11 @@ public final class Servidor implements AutoCloseable {
         ISeguimientoService seguimientos = new SeguimientoService(
                 new SeguimientoDAO(conexiones), pacientes, catalogo, solicitudes, Clock.systemDefaultZone());
         OperacionesSeguimientos.registrar(manejador, seguimientos);
+        // CU05: consulta de seguimientos del paciente con una consulta de solo lectura (DEC-143 a DEC-146).
+        // Reutiliza el servicio de CU07, la comprobación de CU12 y los recursos de CU13 sin modificarlos.
+        IConsultaSeguimientosService consultaSeguimientos = new ConsultaSeguimientosService(
+                seguimientos, pacientes, citas, new ConsultaSeguimientosDAO(conexiones), Clock.systemDefaultZone());
+        OperacionesConsultaSeguimientos.registrar(manejador, consultaSeguimientos);
         // CU11: estadísticas del médico con una consulta de solo lectura (DEC-130). Los tipos de prueba y los
         // recursos son los de CU13, que ya registra LISTAR_TIPOS_PRUEBA para el filtro (DEC-131).
         OperacionesEstadisticas.registrar(manejador, new EstadisticasService(
