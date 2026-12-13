@@ -879,7 +879,7 @@ Siguiendo las indicaciones de la profesora, los diagramas generales son suficien
 
 ### Estado
 
-✅ Aprobada
+Sustituida por la DEC-094
 
 ---
 
