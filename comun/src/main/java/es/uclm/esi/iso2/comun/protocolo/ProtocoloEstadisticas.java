@@ -126,13 +126,13 @@ public final class ProtocoloEstadisticas {
         return new DatosEspera(entero(c.get(desde)), largo(c.get(desde + 1)), largo(c.get(desde + 2)));
     }
 
-    private static <T> String respuesta(List<T> lineas, Function<T, List<String>> aCampos) {
+    static <T> String respuesta(List<T> lineas, Function<T, List<String>> aCampos) {
         List<String> campos = new ArrayList<>(List.of(Protocolo.OK, texto(lineas.size())));
         lineas.forEach(l -> campos.addAll(aCampos.apply(l)));
         return Protocolo.componer(campos);
     }
 
-    private static <T> List<T> lineasDesdeCampos(List<String> campos, int camposPorLinea,
+    static <T> List<T> lineasDesdeCampos(List<String> campos, int camposPorLinea,
                                                  Function<List<String>, T> aLinea) {
         if (campos.isEmpty()) {
             throw new IllegalArgumentException("Falta el número de líneas de la estadística");
@@ -149,11 +149,11 @@ public final class ProtocoloEstadisticas {
         return lineas;
     }
 
-    private static String texto(Object valor) {
+    static String texto(Object valor) {
         return valor == null ? "" : valor.toString();
     }
 
-    private static int entero(String texto) {
+    static int entero(String texto) {
         return Math.toIntExact(comprobar(Integer.parseInt(texto)));
     }
 

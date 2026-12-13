@@ -65,7 +65,7 @@ public final class OperacionesEstadisticas {
     }
 
     /** Campo vacío → {@code null}; mal formado → {@code CAMPO_NO_VALIDO} con el nombre del campo. */
-    private static LocalDate fecha(String texto, String campo) {
+    static LocalDate fecha(String texto, String campo) {
         String limpio = texto.strip();
         if (limpio.isEmpty()) {
             return null;
@@ -79,7 +79,12 @@ public final class OperacionesEstadisticas {
 
     /** Campo vacío → {@code null} (no restringe); si no es un número → {@code CAMPO_NO_VALIDO}. */
     private static Integer tipoPrueba(List<String> a) {
-        String limpio = a.get(3).strip();
+        return tipoPrueba(a.get(3));
+    }
+
+    /** Tipo de prueba de una petición; vacío = todos. Lo reutiliza CU21. */
+    static Integer tipoPrueba(String texto) {
+        String limpio = texto.strip();
         if (limpio.isEmpty()) {
             return null;
         }
