@@ -114,11 +114,11 @@ public class GestorEstadisticasCliente {
         return llamar(() -> estadistica.apply(desde.get(), hasta.get()), mensajeExito);
     }
 
-    private static boolean vacio(String texto) {
+    static boolean vacio(String texto) {
         return texto == null || texto.isBlank();
     }
 
-    private static <T> ResultadoEstadisticas<T> llamar(Supplier<T> operacion, Function<T, String> mensajeExito) {
+    static <T> ResultadoEstadisticas<T> llamar(Supplier<T> operacion, Function<T, String> mensajeExito) {
         try {
             T resultado = operacion.get();
             return ResultadoEstadisticas.correcto(resultado, mensajeExito.apply(resultado));
@@ -132,11 +132,11 @@ public class GestorEstadisticasCliente {
         }
     }
 
-    private static <T> ResultadoEstadisticas<T> noValido(String campo) {
+    static <T> ResultadoEstadisticas<T> noValido(String campo) {
         return errorDeValidacion(new ErrorCampo(campo, CodigoError.CAMPO_NO_VALIDO));
     }
 
-    private static <T> ResultadoEstadisticas<T> errorDeValidacion(ErrorCampo error) {
+    static <T> ResultadoEstadisticas<T> errorDeValidacion(ErrorCampo error) {
         return ResultadoEstadisticas.error(MensajesEstadisticas.mensaje(error.codigo(), error.campo()),
                 error.campo());
     }

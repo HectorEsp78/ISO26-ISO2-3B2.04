@@ -4,6 +4,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorAgendasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasGlobalesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorInformesOperativosCliente;
@@ -76,18 +77,21 @@ public class AplicacionCliente extends Application {
     /**
      * Con {@code -Dradiodiagnostico.pantalla=menu} (por defecto) se abre la ventana con las
      * pestañas correspondientes al rol indicado en {@link #PROPIEDAD_ROL} ({@code administrativo},
-     * {@code medico} o {@code paciente}). También se puede abrir una pantalla concreta:
+     * {@code medico}, {@code paciente} o {@code administrador}, que es el de CU21). También se puede abrir una pantalla concreta:
      * {@code pacientes} (CU12), {@code citas} (CU13), {@code agendas} (CU14),
      * {@code disponibilidad} (CU14), {@code listasespera} (CU15), {@code miscitas} (CU01),
      * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
      * {@code missolicitudes} (CU08), {@code pruebas} (CU10), {@code informes} (CU09),
-     * {@code informesoperativos} (CU16) o {@code estadisticas} (CU11, en la ventana del médico).
+     * {@code informesoperativos} (CU16), {@code estadisticas} (CU11, en la ventana del médico) o
+     * {@code estadisticasglobales} (CU21, en la ventana del administrador).
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
     public static final String ROL_ADMINISTRATIVO = "administrativo";
     public static final String ROL_MEDICO = "medico";
     public static final String ROL_PACIENTE = "paciente";
+    /** Rol provisional de CU21, hasta que CU18 defina los roles (DEC-136). */
+    public static final String ROL_ADMINISTRADOR = "administrador";
     public static final String PANTALLA_MENU = "menu";
     public static final String PANTALLA_PACIENTES = "pacientes";
     public static final String PANTALLA_CITAS = "citas";
@@ -104,6 +108,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_HISTORIAL = "historial";
     public static final String PANTALLA_NOTIFICACIONES = "notificaciones";
     public static final String PANTALLA_ESTADISTICAS = "estadisticas";
+    public static final String PANTALLA_ESTADISTICAS_GLOBALES = "estadisticasglobales";
 
     @Override
     public void start(Stage ventana) throws IOException {
@@ -168,6 +173,10 @@ public class AplicacionCliente extends Application {
             abrirMenuMedico(ventana, PANTALLA_ESTADISTICAS);
             return;
         }
+        if (PANTALLA_ESTADISTICAS_GLOBALES.equals(pantalla)) {
+            abrirMenuAdministrador(ventana);
+            return;
+        }
         abrirMenuPorRol(ventana);
     }
 
@@ -186,9 +195,13 @@ public class AplicacionCliente extends Application {
             abrirMenuPaciente(ventana);
             return;
         }
+        if (ROL_ADMINISTRADOR.equals(rol)) {
+            abrirMenuAdministrador(ventana);
+            return;
+        }
         new Alert(Alert.AlertType.ERROR,
                 "Rol no válido en -D" + PROPIEDAD_ROL + ": '" + rol
-                        + "'. Valores permitidos: administrativo, medico, paciente.")
+                        + "'. Valores permitidos: administrativo, medico, paciente, administrador.")
                 .showAndWait();
     }
 
@@ -218,6 +231,18 @@ public class AplicacionCliente extends Application {
 
         mostrarVentanaPestanas(ventana, pestanas,
                 "Radiodiagnóstico · Personal Administrativo" + descripcion(servicioPacientes));
+    }
+
+    /** CU21: ventana del administrador del sistema (provisional hasta CU18), con las estadísticas globales. */
+    private void abrirMenuAdministrador(Stage ventana) {
+        TabPane pestanas = new TabPane();
+        pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+
+        Tab tabEstadisticasGlobales = crearPestana("Estadísticas globales (CU21)", this::cargarEstadisticasGlobales);
+        pestanas.getTabs().add(tabEstadisticasGlobales);
+        cargarContenidoSiVacio(tabEstadisticasGlobales, this::cargarEstadisticasGlobales);
+
+        mostrarVentanaPestanas(ventana, pestanas, "Radiodiagnóstico · Administrador del sistema");
     }
 
     private void abrirMenuMedico(Stage ventana) {
@@ -405,6 +430,13 @@ public class AplicacionCliente extends Application {
                 FabricaServicioEstadisticas.crear(System::getProperty),
                 FabricaServicioEstadisticas.idMedico(System::getProperty));
         return cargarFxml("PantallaEstadisticas.fxml", () -> new PantallaEstadisticas(gestor));
+    }
+
+    /** CU21: el administrador consulta las estadísticas de todas las solicitudes (DEC-136). */
+    private Parent cargarEstadisticasGlobales() {
+        GestorEstadisticasGlobalesCliente gestor = new GestorEstadisticasGlobalesCliente(
+                FabricaServicioEstadisticas.crearGlobales(System::getProperty));
+        return cargarFxml("PantallaEstadisticasGlobales.fxml", () -> new PantallaEstadisticasGlobales(gestor));
     }
 
     private Parent cargarPruebas() {

@@ -48,6 +48,17 @@ public final class ServidorSimuladoEstadisticas implements AutoCloseable {
         return new ServicioEstadisticasSocket("localhost", servidor.getLocalPort(), 2000);
     }
 
+    /** Servicio de estadísticas globales (CU21) conectado a este servidor. */
+    public ServicioEstadisticasGlobalesSocket servicioGlobal() {
+        return new ServicioEstadisticasGlobalesSocket("localhost", servidor.getLocalPort(), 2000);
+    }
+
+    /** Servicio de estadísticas globales (CU21) conectado a un puerto en el que no hay ningún servidor. */
+    public static ServicioEstadisticasGlobalesSocket servicioGlobalSinServidor() throws IOException {
+        ServicioEstadisticasSocket sinServidor = servicioSinServidor();
+        return new ServicioEstadisticasGlobalesSocket(sinServidor.host(), sinServidor.puerto(), 2000);
+    }
+
     /** Última petición recibida. */
     public String peticion() {
         return peticion;
