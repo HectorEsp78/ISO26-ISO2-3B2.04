@@ -43,4 +43,28 @@ class FabricaServicioEstadisticasTest {
         assertThrows(IllegalArgumentException.class, () -> FabricaServicioEstadisticas.crear(cero::get));
         assertThrows(IllegalArgumentException.class, () -> FabricaServicioEstadisticas.crear(grande::get));
     }
+
+    @Test
+    @DisplayName("CP-CU21-45: crearGlobales en modo memoria → servicio de ejemplo")
+    void globalesEnMemoria() {
+        Map<String, String> p = Map.of("radiodiagnostico.modo", "memoria");
+
+        assertInstanceOf(ServicioEstadisticasGlobalesEnMemoria.class, FabricaServicioEstadisticas.crearGlobales(p::get));
+    }
+
+    @Test
+    @DisplayName("CP-CU21-46: crearGlobales sin propiedades → socket a localhost:5050; modo desconocido o puerto no válido → IllegalArgumentException")
+    void globalesPorDefectoYNoValido() {
+        Map<String, String> vacio = Map.of();
+        Map<String, String> modo = Map.of("radiodiagnostico.modo", "fichero");
+        Map<String, String> puerto = Map.of("radiodiagnostico.puerto", "abc");
+
+        ServicioEstadisticasGlobalesSocket servicio =
+                (ServicioEstadisticasGlobalesSocket) FabricaServicioEstadisticas.crearGlobales(vacio::get);
+
+        assertEquals("localhost", servicio.host());
+        assertEquals(5050, servicio.puerto());
+        assertThrows(IllegalArgumentException.class, () -> FabricaServicioEstadisticas.crearGlobales(modo::get));
+        assertThrows(IllegalArgumentException.class, () -> FabricaServicioEstadisticas.crearGlobales(puerto::get));
+    }
 }

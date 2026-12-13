@@ -40,6 +40,19 @@ public final class FabricaServicioEstadisticas {
         return new ServicioEstadisticasSocket(host, puerto);
     }
 
+    /**
+     * Servicio de las estadísticas globales de CU21 (DEC-136), con la misma configuración.
+     *
+     * @throws IllegalArgumentException si el modo o el puerto no son válidos
+     */
+    public static ServicioEstadisticasGlobales crearGlobales(UnaryOperator<String> propiedades) {
+        ServicioEstadisticas servicio = crear(propiedades);
+        if (servicio instanceof ServicioEstadisticasSocket socket) {
+            return new ServicioEstadisticasGlobalesSocket(socket.host(), socket.puerto());
+        }
+        return ServicioEstadisticasGlobalesEnMemoria.conDatosDeEjemplo();
+    }
+
     /** Identificador del médico que usa este cliente (el mismo que en CU06 y CU08). */
     public static String idMedico(UnaryOperator<String> propiedades) {
         return FabricaServicioSolicitudes.idMedico(propiedades);

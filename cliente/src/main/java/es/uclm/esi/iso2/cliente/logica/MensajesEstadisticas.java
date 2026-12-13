@@ -16,6 +16,17 @@ public final class MensajesEstadisticas {
             "Días naturales desde la solicitud. «Sin cita» cuenta hasta hoy las que siguen pendientes de citar.";
     public static final String USO = "Citas no canceladas de tus solicitudes en cada recurso.";
 
+    // CU21: estadísticas globales del administrador (DEC-136).
+    public static final String SIN_DATOS_GLOBAL = "No hay solicitudes en el periodo.";
+    public static final String SIN_CITAS_GLOBAL = "Ninguna solicitud del periodo tiene cita.";
+    public static final String ESPERAS_GLOBAL =
+            "Días naturales desde la solicitud, de todos los médicos. «Sin cita» cuenta hasta hoy las que siguen "
+                    + "pendientes de citar.";
+    public static final String USO_GLOBAL = "Citas no canceladas de todas las solicitudes en cada recurso.";
+    public static final String USO_MEDICOS =
+            "Solicitudes de cada médico por estado. Adherencia: realizadas entre las ya terminadas (realizadas y "
+                    + "canceladas).";
+
     private MensajesEstadisticas() {
     }
 

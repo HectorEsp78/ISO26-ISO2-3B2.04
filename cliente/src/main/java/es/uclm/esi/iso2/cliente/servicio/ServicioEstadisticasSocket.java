@@ -77,7 +77,7 @@ public class ServicioEstadisticasSocket implements ServicioEstadisticas {
     }
 
     /** Envía la petición, interpreta la respuesta y convierte los datos con {@code lector}. */
-    private <T> T pedir(String peticion, Function<List<String>, T> lector) {
+    <T> T pedir(String peticion, Function<List<String>, T> lector) {
         Respuesta respuesta;
         try {
             respuesta = Respuesta.leer(enviar(peticion));

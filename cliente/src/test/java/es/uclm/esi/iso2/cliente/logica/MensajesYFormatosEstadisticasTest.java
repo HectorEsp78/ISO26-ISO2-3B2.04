@@ -57,4 +57,17 @@ class MensajesYFormatosEstadisticasTest {
         assertEquals("2 h", FormatosEstadisticas.duracion(120));
         assertEquals("2 h 15 min", FormatosEstadisticas.duracion(135));
     }
+
+    @Test
+    @DisplayName("CP-CU21-56: la ayuda del uso por médico y los mensajes de CU11 no cambian")
+    void mensajesDeCu21YCu11() {
+        assertEquals("No tienes solicitudes en el periodo.", MensajesEstadisticas.SIN_DATOS);
+        assertEquals("Ninguna de tus solicitudes del periodo tiene cita.", MensajesEstadisticas.SIN_CITAS);
+        assertEquals("Citas no canceladas de tus solicitudes en cada recurso.", MensajesEstadisticas.USO);
+        assertEquals("No hay solicitudes en el periodo.", MensajesEstadisticas.SIN_DATOS_GLOBAL);
+        assertEquals("Ninguna solicitud del periodo tiene cita.", MensajesEstadisticas.SIN_CITAS_GLOBAL);
+        assertEquals("Citas no canceladas de todas las solicitudes en cada recurso.", MensajesEstadisticas.USO_GLOBAL);
+        assertTrue(MensajesEstadisticas.USO_MEDICOS.startsWith("Solicitudes de cada médico por estado."));
+        assertTrue(MensajesEstadisticas.ESPERAS_GLOBAL.contains("de todos los médicos"));
+    }
 }
