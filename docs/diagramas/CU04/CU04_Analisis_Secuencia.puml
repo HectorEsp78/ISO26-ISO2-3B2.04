@@ -1,0 +1,61 @@
+@startuml CU04_Analisis_Secuencia
+title CU04 Registrar incidencias y encuestas · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Paciente" as PA
+boundary "IU_IncidenciasYEncuestas" as IU
+control "GestorOpiniones" as GO
+entity "Paciente" as P
+entity "Prueba" as PR
+entity "IncidenciaPaciente" as IP
+entity "EncuestaSatisfaccion" as ES
+
+== Ver mis pruebas (flujo 6.1) ==
+PA -> IU : escribe su DNI/NIE y pide ver sus pruebas
+IU -> GO : listarPruebasValorables(dni)
+GO -> P : comprobar que existe y está activo
+GO -> PR : buscar las REALIZADAS del paciente
+GO -> ES : ver cuáles ya tienen encuesta
+GO --> IU : pruebas con «valorada»
+IU --> PA : muestra la lista
+
+== Registrar una incidencia (flujo 6.2) ==
+PA -> IU : elige categoría, escribe la descripción\ny, si quiere, indica la prueba
+IU -> GO : registrarIncidencia(dni, categoria, prueba, descripcion)
+GO -> GO : validar datos
+GO -> P : comprobar que existe y está activo
+opt la incidencia se refiere a una prueba
+  GO -> PR : comprobar que es una prueba realizada del paciente
+end
+GO -> IP : crear(categoria, prueba, descripcion, fecha y hora)
+GO --> IU : incidencia registrada
+IU --> PA : confirma el registro
+
+alt datos no válidos (FA-01)
+  GO --> IU : error con el dato afectado
+  IU --> PA : marca el dato y explica el error
+else paciente no registrado o de baja (FA-02)
+  GO --> IU : error
+  IU --> PA : explica el motivo
+else la prueba no es suya o no está realizada (FA-03)
+  GO --> IU : error
+  IU --> PA : explica el motivo
+end
+
+== Valorar una prueba (flujo 6.3) ==
+PA -> IU : selecciona una prueba, puntúa trato, espera\ne instalaciones (1 a 5) y escribe un comentario opcional
+IU -> GO : registrarEncuesta(dni, prueba, valoraciones, comentario)
+GO -> GO : validar datos
+GO -> P : comprobar que existe y está activo
+GO -> PR : comprobar que es una prueba realizada del paciente
+GO -> ES : comprobar que la prueba no tiene ya encuesta
+GO -> ES : crear(prueba, valoraciones, comentario, fecha y hora)
+GO --> IU : encuesta registrada
+IU --> PA : confirma el registro
+
+alt la prueba ya está valorada (FA-04)
+  GO --> IU : error
+  IU --> PA : explica que solo se puede valorar una vez
+end
+@enduml

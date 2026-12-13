@@ -1,0 +1,121 @@
+@startuml CU04_Diseno_Clases
+title CU04 Registrar incidencias y encuestas · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+set separator none
+left to right direction
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  enum CategoriaIncidencia <<enum>> {
+    ATENCION
+    ESPERA
+    INSTALACIONES
+    ADMINISTRATIVA
+    OTRA
+  }
+  class IncidenciaPaciente <<DTO record>> {
+    +id : long
+    +categoria : CategoriaIncidencia
+    +idPrueba : Long
+    +descripcion : String
+    +fechaHora : LocalDateTime
+  }
+  class EncuestaSatisfaccion <<DTO record>> {
+    +id : long
+    +idPrueba : long
+    +trato : int
+    +espera : int
+    +instalaciones : int
+    +comentario : String
+    +fechaHora : LocalDateTime
+  }
+  class PruebaValorable <<DTO record>> {
+    +idPrueba : long
+    +tipoPrueba : String
+    +fechaHoraRealizacion : LocalDateTime
+    +valorada : boolean
+  }
+  class ValidadorOpinion {
+    +validarDni(dni) : Optional<ErrorCampo>
+    +validarCategoria(categoria) : Optional<ErrorCampo>
+    +validarDescripcion(texto) : Optional<ErrorCampo>
+    +validarComentario(texto) : Optional<ErrorCampo>
+    +validarPuntuacion(campo, valor) : Optional<ErrorCampo>
+    +validarIncidencia(categoria, descripcion) : Optional<ErrorCampo>
+    +validarEncuesta(t, e, i, comentario) : Optional<ErrorCampo>
+  }
+  class ProtocoloOpinion {
+    +peticionListar(dni) : String
+    +peticionIncidencia(...) : String
+    +peticionEncuesta(...) : String
+    +respuestaPruebas(lista) : String
+    +respuestaIncidencia(i) : String
+    +respuestaEncuesta(e) : String
+    +pruebasDesdeCampos(campos) : List<PruebaValorable>
+    +incidenciaDesdeCampos(campos) : IncidenciaPaciente
+    +encuestaDesdeCampos(campos) : EncuestaSatisfaccion
+  }
+  IncidenciaPaciente --> CategoriaIncidencia
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  interface IOpinionService <<interface>> {
+    +listarPruebasValorables(dni) : List<PruebaValorable>
+    +registrarIncidencia(dni, categoria, idPrueba, descripcion) : IncidenciaPaciente
+    +registrarEncuesta(dni, idPrueba, t, e, i, comentario) : EncuestaSatisfaccion
+  }
+  class OpinionService {
+    -dao : OpinionDAO
+    -pacientes : ComprobacionPaciente
+    -reloj : Clock
+  }
+  class OpinionDAO {
+    +pruebasDelPaciente(dni) : List<PruebaValorable>
+    +esPruebaRealizadaDe(dni, idPrueba) : boolean
+    +existeEncuesta(idPrueba) : boolean
+    +guardarIncidencia(...) : IncidenciaPaciente
+    +guardarEncuesta(...) : EncuestaSatisfaccion
+  }
+  class OpinionException {
+    +codigo() : CodigoError
+    +detalle() : String
+  }
+  class OperacionesOpinion <<red>> {
+    +{static} registrar(manejador, servicio)
+  }
+  interface ComprobacionPaciente <<CU12>> {
+    +comprobar(dni) : EstadoPaciente
+  }
+  OpinionService ..|> IOpinionService
+  OpinionService --> OpinionDAO
+  OpinionService --> ComprobacionPaciente
+  OpinionService ..> OpinionException
+  OperacionesOpinion --> IOpinionService
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaOpinion <<boundary>> {
+    +cargarPruebas()
+    +enviarIncidencia()
+    +enviarEncuesta()
+  }
+  class GestorOpinionCliente <<control>> {
+    +pruebasValorables(dni) : ResultadoOpinion
+    +registrarIncidencia(dni, categoria, prueba, texto) : ResultadoOpinion
+    +registrarEncuesta(dni, prueba, t, e, i, texto) : ResultadoOpinion
+  }
+  interface ServicioOpinion <<interface>>
+  class ServicioOpinionSocket
+  class ServicioOpinionEnMemoria
+  class FabricaServicioOpinion {
+    +{static} crear(propiedades) : ServicioOpinion
+  }
+  PantallaOpinion --> GestorOpinionCliente
+  GestorOpinionCliente --> ServicioOpinion
+  GestorOpinionCliente ..> ValidadorOpinion
+  ServicioOpinionSocket ..|> ServicioOpinion
+  ServicioOpinionEnMemoria ..|> ServicioOpinion
+  FabricaServicioOpinion ..> ServicioOpinion
+}
+@enduml
