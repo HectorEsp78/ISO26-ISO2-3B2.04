@@ -110,10 +110,10 @@ mvn javafx:run
 Por defecto (`menu`) se abre la ventana con las pestañas correspondientes al rol indicado mediante `-Dradiodiagnostico.rol`:
 
 - `administrativo` (por defecto): **Pacientes (CU12)**, **Citas médicas (CU13)**, **Agendas (CU14)**, **Listas de espera (CU15)**, **Operaciones guardadas (CU22)** e **Informes operativos (CU16)**.
-- `medico`: **Solicitudes (CU06)**, **Mis solicitudes (CU08)**, **Pruebas (CU10)**, **Informes (CU09)** y **Disponibilidad (CU14)**.
+- `medico`: **Solicitudes (CU06)**, **Mis solicitudes (CU08)**, **Pruebas (CU10)**, **Informes (CU09)**, **Disponibilidad (CU14)** y **Mis estadísticas (CU11)**.
 - `paciente`: **Mis Citas (CU01)**, **Mi historial de pruebas (CU03)** y **Mis notificaciones (CU02)**.
 
-También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `solicitudes`, `missolicitudes`, `pruebas`, `informes` o `informesoperativos`).
+También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `solicitudes`, `missolicitudes`, `pruebas`, `informes`, `informesoperativos` o `estadisticas`).
 
 Para ejecutar el cliente **sin servidor** usando datos de ejemplo en memoria (`-Dradiodiagnostico.modo=memoria`):
 
