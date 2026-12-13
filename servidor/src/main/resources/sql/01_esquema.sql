@@ -366,3 +366,38 @@ CREATE TABLE IF NOT EXISTS ciclo_seguimiento (
     CONSTRAINT fk_ciclo_seguimiento FOREIGN KEY (id_seguimiento) REFERENCES prescripcion_seguimiento (id) ON DELETE CASCADE,
     CONSTRAINT ck_ciclo_numero CHECK (numero_ciclo >= 1)
 );
+
+-- ---------------------------------------------------------------------
+-- CU04 Registrar incidencias y encuestas (DEC-141)
+-- dni_paciente e id_prueba no llevan clave ajena, como notificacion y prueba: el servidor comprueba
+-- que el paciente existe y está activo (DEC-064) y que la prueba es suya y está realizada.
+-- El UNIQUE sobre id_prueba garantiza una sola encuesta por prueba aunque dos envíos coincidan (RN-06).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS incidencia_paciente (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    dni_paciente CHAR(9)      NOT NULL,
+    categoria    VARCHAR(15)  NOT NULL,
+    id_prueba    BIGINT       NULL,
+    descripcion  VARCHAR(500) NOT NULL,
+    fecha_hora   DATETIME     NOT NULL,
+    CONSTRAINT pk_incidencia_paciente PRIMARY KEY (id),
+    CONSTRAINT ck_incidencia_paciente_categoria CHECK (categoria IN ('ATENCION', 'ESPERA', 'INSTALACIONES', 'ADMINISTRATIVA', 'OTRA')),
+    INDEX idx_incidencia_paciente (dni_paciente, fecha_hora)
+);
+
+CREATE TABLE IF NOT EXISTS encuesta_satisfaccion (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    dni_paciente  CHAR(9)      NOT NULL,
+    id_prueba     BIGINT       NOT NULL,
+    trato         INT          NOT NULL,
+    espera        INT          NOT NULL,
+    instalaciones INT          NOT NULL,
+    comentario    VARCHAR(500) NULL,
+    fecha_hora    DATETIME     NOT NULL,
+    CONSTRAINT pk_encuesta_satisfaccion PRIMARY KEY (id),
+    CONSTRAINT uk_encuesta_prueba UNIQUE (id_prueba),
+    CONSTRAINT ck_encuesta_trato CHECK (trato BETWEEN 1 AND 5),
+    CONSTRAINT ck_encuesta_espera CHECK (espera BETWEEN 1 AND 5),
+    CONSTRAINT ck_encuesta_instalaciones CHECK (instalaciones BETWEEN 1 AND 5),
+    INDEX idx_encuesta_paciente (dni_paciente)
+);

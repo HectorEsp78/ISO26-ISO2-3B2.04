@@ -141,4 +141,8 @@ public enum CodigoError {
     PERIODICIDAD_NO_VALIDA,
     /** La fecha de primera revisión, la fecha fin o el número máximo de revisiones no son válidos (RN-05, FA-05). */
     VIGENCIA_NO_VALIDA,
+
+    // --- CU04 ---
+    /** Ya hay una encuesta de ese paciente para esa prueba; solo se puede valorar una vez (RN-06, DEC-139). */
+    ENCUESTA_YA_EXISTE,
 }
