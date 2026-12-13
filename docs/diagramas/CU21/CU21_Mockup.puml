@@ -1,0 +1,30 @@
+@startuml CU21_Mockup
+title CU21 Generar estadísticas globales · Mockup de la pantalla
+salt
+{
+  {+
+  <b>Estadísticas globales
+  <i>Todas las solicitudes del sistema de un periodo: estados y adherencia, tiempos de espera, uso de recursos y uso por médico.
+  <i>Rol: administrador
+  ==
+  { Estadística | ^Uso por médico^ | Tipo de prueba | ^Todos los tipos^ }
+  { Desde * | "01/12/2026" | Hasta * | "31/12/2026" | [Consultar] | [Limpiar] }
+  ==
+  {#
+   Médico   | Total | Pendientes de citar | Citadas | Realizadas | Canceladas | Adherencia
+   medico1  | 17    | 3                   | 4       | 7          | 3          | 70,0 %
+   medico2  | 9     | 2                   | 1       | 5          | 1          | 83,3 %
+   <b>Total | 26    | 5                   | 5       | 12         | 4          | 75,0 %
+  }
+  <i>Adherencia: solicitudes realizadas entre las ya terminadas (realizadas y canceladas).
+  }
+  .
+  {+
+  <b>Solicitudes y adherencia · Tiempos de espera · Uso de recursos
+  <i>Las otras tres estadísticas se eligen en la misma lista y tienen las columnas de CU11, con los datos de todos los médicos.
+  .
+  <i>Errores: «El campo «Hasta» no es válido: debe ser una fecha dd/mm/aaaa
+  <i>que no sea anterior a «Desde».» (el campo se marca en rojo)
+  }
+}
+@enduml

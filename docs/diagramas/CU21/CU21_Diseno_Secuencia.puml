@@ -1,0 +1,57 @@
+@startuml CU21_Diseno_Secuencia
+title CU21 Generar estadísticas globales · Diseño · Diagrama de secuencia (6.1; 6.2 a 6.4 son iguales)
+skinparam shadowing false
+hide footbox
+
+actor "Administrador\ndel Sistema" as ADM
+participant ":PantallaEstadisticasGlobales" as UI
+participant ":GestorEstadisticasGlobalesCliente" as G
+participant ":ServicioEstadisticasGlobalesSocket" as SK
+participant ":ManejadorPeticiones" as MP
+participant "OperacionesEstadisticasGlobales" as OP
+participant ":EstadisticasGlobalesService" as ES
+participant ":CitaService\n(CU13)" as CS
+participant ":EstadisticasDAO\n(CU11)" as DAO
+participant "CalculadoraEstadisticas\n(CU11)" as CAL
+database MySQL
+
+ADM -> UI : «Solicitudes y adherencia», desde, hasta,\n[tipo] y «Consultar»
+UI -> G : solicitudes(desdeTexto, hastaTexto, idTipo)
+G -> G : FormatosEstadisticas.fecha(...)\nValidadorInformeOperativo.validarPeriodo(desde, hasta)
+alt dato no válido (FA-01, FA-02)
+  G --> UI : ResultadoEstadisticas.error(mensaje, campo)
+  UI --> ADM : marca el campo
+else datos correctos
+  G -> SK : solicitudes(desde, hasta, idTipo)
+  SK -> MP : ESTADISTICAS_GLOBALES_SOLICITUDES;desde;hasta;tipo
+  MP -> OP : argumentos
+  OP -> ES : solicitudes(desde, hasta, idTipo)
+  ES -> ES : validarPeriodo(desde, hasta)
+  ES -> CS : listarTiposPrueba()
+  CS --> ES : tipos
+  alt el tipo de prueba no existe (FA-03)
+    ES --> OP : EstadisticasException(CAMPO_NO_VALIDO, idTipoPrueba)
+    OP --> SK : ERROR;CAMPO_NO_VALIDO;idTipoPrueba
+    SK --> G : ExcepcionServicioEstadisticas
+    G --> UI : error con el campo
+  else tipo correcto
+    ES -> DAO : solicitudes(null, desde, hasta, idTipo)
+    DAO -> MySQL : SELECT ... sin filtro de médico
+    MySQL --> DAO : filas
+    DAO --> ES : List<DatoSolicitudMedico>
+    ES -> CAL : solicitudes(tipos, datos)
+    CAL --> ES : líneas por tipo
+    ES --> OP : List<LineaSolicitudesMedico>
+    OP --> SK : OK;n;campos...
+    SK --> G : líneas
+    G -> G : añade la línea «Total»
+    G --> UI : ResultadoEstadisticas.correcto(líneas, aviso)
+    UI --> ADM : tabla con la línea «Total»
+  end
+end
+note over UI, SK
+  6.4 Uso por médico: ES -> UsoMedicosDAO.usoMedicos(...) (un SELECT con GROUP BY),
+  sin CalculadoraEstadisticas. Respuesta OK;n;idMedico;p;c;r;ca...
+  FA-07: sin conexión el servicio lanza SIN_CONEXION y la pantalla no borra lo escrito.
+end note
+@enduml

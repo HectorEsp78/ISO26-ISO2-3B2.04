@@ -1,0 +1,126 @@
+@startuml CU21_Diseno_Clases
+!pragma layout smetana
+title CU21 Generar estadísticas globales · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor<<nuevo>> #D5F5E3
+  BackgroundColor<<modificado>> #FCF3CF
+  BackgroundColor<<reutilizado>> #F2F3F4
+}
+legend right
+  Verde: nuevo en CU21 · Amarillo: se modifica un poco ·
+  Gris: se reutiliza sin cambios
+endlegend
+
+package "comun" {
+  class LineaUsoMedico <<record, DTO>> <<nuevo>> {
+    idMedico: String
+    pendientes: int
+    citadas: int
+    realizadas: int
+    canceladas: int
+    + total(): int
+    + adherencia(): OptionalDouble
+    + {static} total(lineas): LineaUsoMedico
+  }
+  class ProtocoloEstadisticasGlobales <<nuevo>> {
+    {static} ESTADISTICAS_GLOBALES_SOLICITUDES / _ESPERAS / _RECURSOS / _MEDICOS
+    {static} ARGUMENTOS = 3
+    + {static} peticion(operacion, desde, hasta, idTipoPrueba): String
+    + {static} respuestaMedicos(lineas): String
+    + {static} medicosDesdeCampos(campos): List<LineaUsoMedico>
+  }
+  class ProtocoloEstadisticas <<reutilizado>> {
+    respuestaSolicitudes / respuestaEsperas / respuestaRecursos
+    solicitudesDesdeCampos / esperasDesdeCampos / recursosDesdeCampos
+  }
+  class "LineaSolicitudesMedico\nLineaEsperasMedico\nLineaUsoRecurso (CU11)" as LS <<reutilizado>>
+  class "ValidadorInformeOperativo.validarPeriodo (CU16)" as VP <<reutilizado>>
+}
+
+package "servidor" {
+  interface IEstadisticasGlobalesService <<nuevo>> {
+    + solicitudes(desde, hasta, idTipoPrueba): List<LineaSolicitudesMedico>
+    + esperas(desde, hasta, idTipoPrueba): List<LineaEsperasMedico>
+    + recursos(desde, hasta, idTipoPrueba): List<LineaUsoRecurso>
+    + medicos(desde, hasta, idTipoPrueba): List<LineaUsoMedico>
+  }
+  class EstadisticasGlobalesService <<nuevo>> {
+    - comprobar(desde, hasta, idTipoPrueba): List<TipoPrueba>
+  }
+  interface IUsoMedicosDAO <<nuevo>> {
+    + usoMedicos(desde, hasta, idTipoPrueba): List<LineaUsoMedico>
+  }
+  class UsoMedicosDAO <<nuevo>>
+  class OperacionesEstadisticasGlobales <<nuevo>> {
+    + {static} registrar(manejador, servicio)
+  }
+  interface IEstadisticasDAO <<modificado>> {
+    + solicitudes(idMedico /* null = todos */, desde, hasta, idTipoPrueba)
+  }
+  class EstadisticasDAO <<modificado>>
+  class CalculadoraEstadisticas <<reutilizado>>
+  class EstadisticasException <<reutilizado>>
+  interface "ICitaService (CU13)" as ICS <<reutilizado>>
+  class OperacionesEstadisticas <<modificado>>
+}
+
+package "cliente" {
+  class PantallaEstadisticasGlobales <<nuevo>> {
+    sin lógica; 4 estadísticas en una pantalla
+  }
+  class GestorEstadisticasGlobalesCliente <<nuevo>> {
+    + tiposPrueba()
+    + solicitudes(desdeTexto, hastaTexto, idTipoPrueba)
+    + esperas(...)
+    + recursos(...)
+    + medicos(...)
+  }
+  interface ServicioEstadisticasGlobales <<nuevo>> {
+    + listarTiposPrueba()
+    + solicitudes(desde, hasta, idTipoPrueba)
+    + esperas(...) / recursos(...) / medicos(...)
+  }
+  class ServicioEstadisticasGlobalesSocket <<nuevo>>
+  class ServicioEstadisticasGlobalesEnMemoria <<nuevo>>
+  class ServicioEstadisticasSocket <<modificado>>
+  class ServicioEstadisticasEnMemoria <<reutilizado>>
+  class FabricaServicioEstadisticas <<modificado>> {
+    + {static} crearGlobales(propiedades)
+  }
+  class "ResultadoEstadisticas · MensajesEstadisticas ·\nFormatosEstadisticas · ExcepcionServicioEstadisticas ·\nTareaEstadisticas" as RE <<reutilizado>>
+  class AplicacionCliente <<modificado>> {
+    + ROL_ADMINISTRADOR
+  }
+}
+
+IEstadisticasGlobalesService <|.. EstadisticasGlobalesService
+EstadisticasGlobalesService --> IEstadisticasDAO : solicitudes de todos
+EstadisticasGlobalesService --> IUsoMedicosDAO
+EstadisticasGlobalesService --> ICS : tipos y recursos
+EstadisticasGlobalesService ..> CalculadoraEstadisticas : reglas de CU11
+EstadisticasGlobalesService ..> EstadisticasException
+EstadisticasGlobalesService ..> VP
+IEstadisticasDAO <|.. EstadisticasDAO
+IUsoMedicosDAO <|.. UsoMedicosDAO
+OperacionesEstadisticasGlobales --> IEstadisticasGlobalesService
+OperacionesEstadisticasGlobales ..> ProtocoloEstadisticasGlobales
+OperacionesEstadisticasGlobales ..> OperacionesEstadisticas : fecha() y tipo\n(visibilidad de paquete)
+ProtocoloEstadisticasGlobales ..> ProtocoloEstadisticas : reutiliza\nlas tres respuestas
+ProtocoloEstadisticasGlobales ..> LineaUsoMedico
+IUsoMedicosDAO ..> LineaUsoMedico
+
+PantallaEstadisticasGlobales --> GestorEstadisticasGlobalesCliente
+GestorEstadisticasGlobalesCliente --> ServicioEstadisticasGlobales
+GestorEstadisticasGlobalesCliente ..> RE
+GestorEstadisticasGlobalesCliente ..> VP
+ServicioEstadisticasGlobales <|.. ServicioEstadisticasGlobalesSocket
+ServicioEstadisticasGlobales <|.. ServicioEstadisticasGlobalesEnMemoria
+ServicioEstadisticasGlobalesSocket o--> ServicioEstadisticasSocket : delega el envío
+ServicioEstadisticasGlobalesSocket ..> ProtocoloEstadisticasGlobales
+ServicioEstadisticasGlobalesEnMemoria o--> ServicioEstadisticasEnMemoria : datos de ejemplo
+FabricaServicioEstadisticas ..> ServicioEstadisticasGlobales : crea
+AplicacionCliente ..> PantallaEstadisticasGlobales : rol administrador
+@enduml
