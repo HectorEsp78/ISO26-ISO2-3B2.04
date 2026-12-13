@@ -1,0 +1,57 @@
+@startuml CU05_Mockup
+title CU05 Consultar pruebas de seguimiento · Mockup de las pantallas
+salt
+{
+  {+
+  <b>Mis seguimientos
+  <i>Revisiones periódicas que tienes programadas y el estado de su cita.
+  ==
+  { DNI/NIE * | "12345678Z" | Tipo de prueba | ^Todos^ | Estado | ^Todos^ | [Consultar] | [Limpiar] }
+  ==
+  {#
+   Tipo de prueba | Periodicidad | Última | Próxima | Estado
+   TAC craneal | Cada 6 meses | 15/11/2026 | 15/05/2027 | Sin cita
+   Ecografía abdominal | Cada 3 meses | 01/09/2026 | 01/12/2026 | Pendiente de cita
+   Radiografía de tórax | Cada 12 meses | — | 20/12/2026 | Con cita: 20/12/2026 09:30
+   Resonancia lumbar | Cada 6 meses | 20/06/2026 | — | Finalizado
+  }
+  <i>Última: última realización. Próxima: próxima revisión.
+  <i>4 seguimientos. / mensajes de error
+  }
+  .
+  {+
+  <b>Detalle del seguimiento
+  ==
+  <b>Tipo de prueba:      | TAC craneal
+  <b>Indicación:          | Control de lesión cerebral
+  <b>Justificación:       | Seguimiento tras tratamiento
+  <b>Prioridad:           | Preferente
+  <b>Periodicidad:        | Cada 6 meses
+  <b>Primera revisión:    | 15/05/2026
+  <b>Próxima revisión:    | 15/05/2027
+  <b>Última realización:  | 15/11/2026
+  <b>Revisiones generadas: | 3
+  <b>Estado: | ACTIVO
+  <b>Estado de la revisión: | Sin cita
+  ==
+  <b>Revisiones generadas
+  {#
+   Ciclo | Prevista | Solicitud | Estado | Cita
+   1 | 15/05/2026 | 45 | REALIZADA | 15/05/2026 09:00
+   2 | 15/11/2026 | 67 | REALIZADA | 15/11/2026 10:30
+   3 | 15/05/2027 | 89 | PEND. CITA | —
+  }
+  <i>El detalle es de solo lectura: no permite modificar ni crear citas.
+  [Cerrar]
+  }
+  .
+  {+
+  <b>Estados posibles
+  <i>Sin cita: la revisión aún no tiene cita y su fecha no ha llegado.
+  <i>Pendiente de cita: la fecha prevista ya pasó y no hay cita PROGRAMADA.
+  <i>Con cita: muestra fecha, hora y recurso de la cita PROGRAMADA.
+  <i>Finalizado: el seguimiento no genera nuevas revisiones.
+  <i>No generada: CU07 todavía no ha creado la solicitud de la próxima revisión.
+  }
+}
+@enduml

@@ -1,0 +1,165 @@
+@startuml CU05_Analisis_Secuencia
+title CU05 Consultar pruebas de seguimiento · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+autonumber
+
+actor "Paciente" as PAC
+boundary "IU_MisSeguimientos" as IU
+control "GestorConsultaSeguimientos" as G
+entity "Paciente (CU12)" as P
+entity "PrescripcionSeguimiento (CU07)" as SEG
+entity "CicloSeguimiento (CU07)" as CIC
+entity "Solicitud (CU06)" as SOL
+entity "Cita (CU13)" as CIT
+entity "Prueba (CU10)" as PRU
+entity "TipoPrueba (CU06)" as TP
+
+== 6.1. Consultar el listado de seguimientos ==
+PAC -> IU : abre «Mis seguimientos» e indica su DNI/NIE
+IU -> G : consultarSeguimientos(dni)
+activate G
+G -> G : validarDni(dni)
+
+alt DNI vacío o con formato no válido (FA-01)
+  G --> IU : error con el campo
+  IU --> PAC : marca el DNI y explica el formato
+else DNI válido
+  G -> P : comprobar(dni)
+  activate P
+  P --> G : ACTIVO | BAJA | NO_ENCONTRADO
+  deactivate P
+
+  alt Paciente no registrado (FA-02) o de baja (FA-03)
+    G --> IU : error con el motivo
+    IU --> PAC : informa sin mostrar seguimientos
+  else Paciente ACTIVO
+    G -> SEG : listarSeguimientosPaciente(dni) (RN-01)
+    activate SEG
+    SEG --> G : seguimientos del paciente
+    deactivate SEG
+
+    alt El paciente no tiene seguimientos (FA-04)
+      G --> IU : lista vacía
+      IU --> PAC : «No tienes pruebas de seguimiento»
+    else Hay seguimientos
+      loop por cada seguimiento
+        G -> TP : nombre del tipo de prueba
+        activate TP
+        TP --> G : tipoPrueba
+        deactivate TP
+        G -> CIC : listarCiclos(idSeguimiento)
+        activate CIC
+        CIC --> G : ciclos generados
+        deactivate CIC
+        loop por cada ciclo
+          G -> SOL : estado e idCita de la solicitud
+          activate SOL
+          SOL --> G : estadoSolicitud, idCita
+          deactivate SOL
+          opt La solicitud tiene cita
+            G -> CIT : estado e inicio de la cita
+            activate CIT
+            CIT --> G : estadoCita, inicio, recurso
+            deactivate CIT
+          end
+          G -> PRU : fechaHoraRealizacion si hay prueba REALIZADA
+          activate PRU
+          PRU --> G : fecha de realización o vacío
+          deactivate PRU
+        end
+        G -> G : calcularRevisionVigente(...)\ncalcularEstadoRevision(...)\ncalcularUltimaRealizacion(...)
+      end
+      G -> G : ordenar ACTIVO por próxima revisión\ny FINALIZADO por fecha de finalización (RN-04)
+      G --> IU : listado con estado de cada revisión
+      IU --> PAC : tabla de seguimientos
+    end
+  end
+end
+deactivate G
+
+alt No hay conexión con el servidor (FA-06)
+  IU --> PAC : informa del error y conserva el DNI escrito
+end
+
+== 6.2. Consultar el detalle de un seguimiento ==
+PAC -> IU : selecciona un seguimiento
+IU -> G : consultarDetalle(dni, idSeguimiento)
+activate G
+G -> P : comprobar(dni)
+activate P
+P --> G : ACTIVO
+deactivate P
+G -> SEG : listarSeguimientosPaciente(dni) (RN-01)
+activate SEG
+SEG --> G : seguimientos
+deactivate SEG
+
+alt El seguimiento no existe o es de otro paciente (FA-05)
+  G --> IU : SEGUIMIENTO_NO_ENCONTRADO
+  IU --> PAC : «No se ha encontrado ese seguimiento»
+else El seguimiento es del paciente
+  G -> CIC : listarCiclos(idSeguimiento)
+  activate CIC
+  CIC --> G : ciclos
+  deactivate CIC
+  loop por cada ciclo
+    G -> SOL : estado e idCita
+    G -> CIT : cita asociada, si existe
+    G -> PRU : prueba realizada, si existe
+  end
+  G -> G : componer detalle y última realización (RN-08)
+  G --> IU : detalle del seguimiento
+  IU --> PAC : datos completos, ciclos y cita de la próxima revisión
+end
+deactivate G
+
+== 6.3. Consultar la próxima revisión y su estado de cita ==
+PAC -> IU : consulta un seguimiento ACTIVO
+IU -> G : consultarDetalle(dni, idSeguimiento)
+activate G
+G -> G : calcularRevisionVigente(...)
+
+alt Hay un ciclo pendiente o citado
+  alt La solicitud tiene una cita PROGRAMADA (RN-06)
+    G --> IU : estadoRevision = CON_CITA\ncon fecha, hora y recurso
+    IU --> PAC : muestra la cita de la próxima revisión
+  else La fecha prevista ya pasó y no hay cita PROGRAMADA (FA-08)
+    G --> IU : estadoRevision = PENDIENTE_DE_CITA
+    IU --> PAC : marca «pendiente de cita»
+  else La fecha prevista aún no ha llegado y no hay cita (FA-07)
+    G --> IU : estadoRevision = SIN_CITA
+    IU --> PAC : muestra la fecha y «aún sin cita»
+  end
+else No hay ningún ciclo generado
+  G --> IU : estadoRevision = NO_GENERADA\ncon fechaProximaRevision de CU07
+  IU --> PAC : muestra la próxima revisión prevista
+end
+
+alt El seguimiento está FINALIZADO (FA-09)
+  G --> IU : estadoRevision = FINALIZADO\nsin próxima revisión pendiente (RN-07)
+  IU --> PAC : muestra el motivo y la fecha de finalización
+end
+deactivate G
+
+== 6.4. Consultar seguimientos finalizados ==
+PAC -> IU : filtra por estado FINALIZADO
+IU -> G : consultarSeguimientos(dni)
+activate G
+G -> SEG : listarSeguimientosPaciente(dni)
+activate SEG
+SEG --> G : seguimientos
+deactivate SEG
+G -> G : conservar solo FINALIZADO y ordenar\npor fecha de finalización más reciente
+G --> IU : seguimientos finalizados
+IU --> PAC : tabla en modo solo lectura
+PAC -> IU : selecciona uno
+IU -> G : consultarDetalle(dni, idSeguimiento)
+G --> IU : detalle sin acciones de modificación
+IU --> PAC : confirma que no genera nuevas revisiones
+deactivate G
+
+alt Cualquier error interno del servidor o de la base de datos (FA-11)
+  IU --> PAC : mensaje genérico, sin datos parciales
+end
+@enduml

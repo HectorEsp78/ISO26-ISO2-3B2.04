@@ -3924,6 +3924,132 @@ Repite la estructura de CU03 (DEC-059, DEC-101) y mantiene la lógica en el gest
 
 ---
 
+## DEC-143: Servicio de consulta de seguimientos de solo lectura (CU05)
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+CU05 tiene su propio servicio en el paquete `servidor.seguimientos`: `IConsultaSeguimientosService`, `ConsultaSeguimientosService` y `ConsultaSeguimientosException`. Expone `listar(dni)` y `obtener(dni, idSeguimiento)` y no crea ni modifica ninguna entidad.
+
+- Para el listado reutiliza `ISeguimientoService.listarSeguimientosPaciente(dni)` de CU07, sin modificar su código.
+- Comprueba el paciente con `IPacienteService.comprobar(dni)` de CU12 y traduce los recursos con `ICitaService.listarRecursos()` de CU13.
+- El detalle filtra por el DNI consultado y devuelve `SEGUIMIENTO_NO_ENCONTRADO` si el seguimiento no existe o es de otro paciente.
+- El acceso a datos se hace con `IConsultaSeguimientosDAO` / `ConsultaSeguimientosDAO`, que solo ejecutan `SELECT` sobre `ciclo_seguimiento`, `solicitud`, `cita`, `prueba` y `tipo_prueba`.
+
+### Alternativas consideradas
+
+Añadir las operaciones al `ISeguimientoService` de CU07. Se descarta porque obligaría a cambiar un caso de uso ya cerrado y a mezclar la consulta del médico con la del paciente (DEC-095 y DEC-100).
+
+### Justificación
+
+Sigue el mismo patrón de consulta de solo lectura que CU03 y CU11, reutiliza el modelo de CU07 sin acoplarse a su DAO y mantiene separadas las responsabilidades del médico y del paciente.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-144: Operaciones del protocolo de sockets para CU05
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+Se añaden dos operaciones en `ProtocoloConsultaSeguimientos` (módulo `comun`), con el formato y el escape de `Protocolo` (DEC-057). Las atiende `OperacionesConsultaSeguimientos` en `servidor.red` y se registran en `ManejadorPeticiones` como las demás.
+
+| Operación | Petición | Respuesta |
+|---|---|---|
+| Listar | `CONSULTAR_SEGUIMIENTOS_PACIENTE;dni` | `OK;n;<seguimiento>*n` |
+| Detalle | `OBTENER_SEGUIMIENTO_PACIENTE;dni;idSeguimiento` | `OK;<seguimiento>;n;<revision>*n` |
+
+- `<seguimiento>` tiene 21 campos: `id`, `tipoPrueba`, `prioridad`, `intervaloPeriodicidad`, `unidadPeriodicidad`, `fechaPrimeraRevision`, `fechaProximaRevisionMostrada`, `fechaFin`, `maxRevisiones`, `revisionesGeneradas`, `estado`, `motivoFinalizacion`, `fechaFinalizacion`, `fechaUltimaRealizacion`, `estadoRevision`, `idCitaProximaRevision`, `inicioCitaProximaRevision`, `idRecursoCitaProximaRevision`, `recursoCitaProximaRevision`, `indicacionClinica` y `justificacion`.
+- `<revision>` tiene 9 campos: `numeroCiclo`, `fechaPrevista`, `idSolicitud`, `estadoSolicitud`, `idCita`, `inicioCita`, `estadoCita`, `idRecurso` y `recurso`.
+- Las fechas son `aaaa-mm-dd` y las fechas y horas `aaaa-mm-ddThh:mm`. Los campos opcionales van vacíos.
+- La respuesta no incluye el DNI del paciente (RN-11).
+- Errores: `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo, `PACIENTE_NO_ENCONTRADO`, `PACIENTE_DE_BAJA`, `SEGUIMIENTO_NO_ENCONTRADO`, `PETICION_NO_VALIDA` y `ERROR_INTERNO`. No se añaden códigos nuevos.
+
+### Alternativas consideradas
+
+Ampliar `ProtocoloSeguimientos` de CU07. Se descarta porque cambiaría el contrato de un caso de uso ya cerrado y obligaría a distinguir en él entre médico y paciente.
+
+### Justificación
+
+Mantiene el protocolo de CU05 aislado y con la misma forma que los protocolos de CU03 (DEC-101) y CU11 (DEC-131).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-145: Semántica de la próxima revisión, última realización y pendiente de cita
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+Para CU05, la **revisión vigente** de un seguimiento es la del ciclo de mayor `numeroCiclo` cuya solicitud no esté `REALIZADA` ni `CANCELADA`.
+
+- Si existe revisión vigente, la fecha de próxima revisión que se muestra es su `fechaPrevista`. Si su solicitud tiene una cita `PROGRAMADA`, el estado es `CON_CITA`; si no la tiene y la fecha ya pasó, `PENDIENTE_DE_CITA`; si no la tiene y la fecha aún no ha llegado, `SIN_CITA`.
+- Si no existe revisión vigente y el seguimiento está `ACTIVO`, se muestra `fechaProximaRevision` de CU07 con el estado `NO_GENERADA`.
+- Si el seguimiento está `FINALIZADO`, el estado es `FINALIZADO` y no se muestra una próxima revisión pendiente.
+- La **última realización** es `MAX(prueba.fecha_hora_realizacion)` de las pruebas de los ciclos del seguimiento con `estado = 'REALIZADA'`. No se usa la fecha programada de la cita.
+- El listado ordena primero los `ACTIVO` por la fecha de su revisión vigente (o `fechaProximaRevision` si no la hay) y después los `FINALIZADO` por `fechaFinalizacion` más reciente.
+
+Esta interpretación evita que una revisión ya generada y pendiente de cita quede oculta cuando CU07 avanza `fechaProximaRevision` a la siguiente. Antes de implementar, hay que alinear RN-06, R15 y R19 de la ficha de CU05 con esta semántica.
+
+### Alternativas consideradas
+
+Usar literalmente `fechaProximaRevision` de CU07. Se descarta porque, cuando CU07 genera un ciclo, avanza esa fecha a la siguiente revisión y la revisión que está pendiente de cita dejaría de mostrarse.
+
+Usar la fecha programada de la cita como última realización. Se descarta porque la realización efectiva la registra CU10 en `prueba.fecha_hora_realizacion`.
+
+### Justificación
+
+Es la interpretación que hace útil el estado «pendiente de cita» y la que conserva la última realización real sin recalcular datos que pertenecen a CU07 y CU10.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-146: Estructura del cliente de CU05
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaMisSeguimientos` (+ FXML) y `TareaConsultaSeguimientos`. Sin lógica |
+| Lógica (`logica`) | `GestorConsultaSeguimientosCliente`, `ResultadoConsultaSeguimientos`, `MensajesConsultaSeguimientos` y `FormatosConsultaSeguimientos` |
+| Servicio de red (`servicio`) | `IServicioConsultaSeguimientos`, `ServicioConsultaSeguimientosSocket`, `ServicioConsultaSeguimientosEnMemoria`, `FabricaServicioConsultaSeguimientos` y `ExcepcionServicioConsultaSeguimientos` |
+
+- Es la pestaña «Mis seguimientos (CU05)» de la ventana del paciente. También se abre con `-Dradiodiagnostico.pantalla=mis-seguimientos`.
+- El DNI/NIE se toma de `-Dradiodiagnostico.paciente` o se escribe en la pantalla (DEC-099).
+- La pantalla muestra el listado y, al seleccionar un seguimiento, su detalle y las revisiones generadas. No ofrece acciones de modificación.
+- La lógica se concentra en `GestorConsultaSeguimientosCliente`, que es lo único que se prueba con JUnit; la cobertura excluye el paquete `presentacion` (DEC-060).
+- El cliente nunca accede a la base de datos: todo pasa por sockets (DEC-039).
+
+### Alternativas consideradas
+
+Añadir la pestaña a la ventana del médico. Se descarta porque CU05 es una consulta del paciente y el DNI identifica al paciente, no al médico.
+
+### Justificación
+
+Repite la estructura de CU03 y CU04 y mantiene la pantalla sin lógica, con el DNI como identificación provisional hasta CU23.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -3960,3 +4086,4 @@ Repite la estructura de CU03 (DEC-059, DEC-101) y mantiene la lógica en el gest
 | 12/12/2026 | Incorporadas las decisiones DEC-129 a DEC-132 derivadas del análisis y diseño de CU11 (cálculo de las estadísticas del médico, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
 | 13/12/2026 | Incorporadas las decisiones DEC-133 a DEC-136 derivadas del diseño de CU21 (alcance y cálculo de las estadísticas globales, servicio y consulta de solo lectura, protocolo y estructura del cliente con el rol de administrador), pendientes de aprobación. |
 | 13/12/2026 | Incorporadas las decisiones DEC-137 a DEC-142 derivadas del análisis y diseño de CU04 (alcance, modelo y validación, servicio y reglas, protocolo, tablas y estructura del cliente), pendientes de aprobación. |
+| 13/12/2026 | Incorporadas las decisiones DEC-143 a DEC-146 derivadas del análisis y diseño de CU05 (servicio de consulta de solo lectura, protocolo, semántica de la próxima revisión y estructura del cliente), pendientes de aprobación. |
