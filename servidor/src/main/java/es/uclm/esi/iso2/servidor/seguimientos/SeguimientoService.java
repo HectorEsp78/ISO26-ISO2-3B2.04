@@ -101,8 +101,14 @@ public class SeguimientoService implements ISeguimientoService {
                 null);
 
         PrescripcionSeguimiento guardada = dao.crear(nueva);
-        if (procesarCicloSiProcede(guardada, hoy)) {
-            return dao.buscarPorId(guardada.id()).orElse(guardada);
+        try {
+            if (procesarCicloSiProcede(guardada, hoy)) {
+                return dao.buscarPorId(guardada.id()).orElse(guardada);
+            }
+        } catch (RuntimeException e) {
+            // Si falla la generación de la primera solicitud no debe quedar registrado el seguimiento.
+            dao.eliminar(guardada.id());
+            throw e;
         }
         return guardada;
     }

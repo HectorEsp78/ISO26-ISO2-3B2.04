@@ -325,4 +325,15 @@ public class SeguimientoDAO implements ISeguimientoDAO {
             ps.setString(idx, texto);
         }
     }
+
+    @Override
+    public boolean eliminar(long id) {
+        try (Connection c = conexiones.abrir();
+             PreparedStatement ps = c.prepareStatement("DELETE FROM prescripcion_seguimiento WHERE id = ?")) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new ErrorPersistencia("Error al eliminar la prescripción de seguimiento", e);
+        }
+    }
 }

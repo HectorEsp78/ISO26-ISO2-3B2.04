@@ -35,4 +35,7 @@ public interface ISeguimientoDAO {
             EstadoSeguimiento estado, String motivoFinalizacion, LocalDateTime fechaFinalizacion);
 
     boolean marcarFinalizado(long id, String motivoFinalizacion, LocalDateTime fechaFinalizacion);
+
+    /** Elimina un seguimiento y sus ciclos; se usa para deshacer una prescripción que no ha podido completarse. */
+    boolean eliminar(long id);
 }
