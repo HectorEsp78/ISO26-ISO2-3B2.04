@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaOpinion (CU04): flujos 6.1 (mis pruebas), 6.2 (incidencia) y 6.3 (encuesta) -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaOpinion"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Incidencias y encuestas" styleClass="titulo"/>
+            <Label text="Cuéntanos si ha habido algún problema o valora la atención que has recibido."
+                   styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="14" right="20" bottom="14" left="20"/></padding>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="DNI/NIE *"/>
+                <TextField fx:id="campoDni" promptText="12345678Z" prefColumnCount="11" onAction="#cargarPruebas"/>
+                <Button fx:id="botonCargar" text="Ver mis pruebas" defaultButton="true" onAction="#cargarPruebas"/>
+            </HBox>
+            <TableView fx:id="tablaPruebas" prefHeight="150" minHeight="110"/>
+            <HBox spacing="20" VBox.vgrow="ALWAYS">
+                <VBox spacing="6" HBox.hgrow="ALWAYS">
+                    <Label text="Registrar una incidencia" style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+                    <Label text="Categoría *"/>
+                    <ComboBox fx:id="comboCategoria" promptText="Elige una categoría" maxWidth="Infinity"/>
+                    <CheckBox fx:id="casillaPrueba" text="Se refiere a la prueba seleccionada en la tabla"/>
+                    <Label text="Descripción * (hasta 500 caracteres)"/>
+                    <TextArea fx:id="areaDescripcion" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
+                    <HBox spacing="8">
+                        <Button fx:id="botonIncidencia" text="Enviar incidencia" onAction="#enviarIncidencia"
+                                styleClass="boton-principal"/>
+                    </HBox>
+                </VBox>
+                <VBox spacing="6" HBox.hgrow="ALWAYS">
+                    <Label text="Valorar la prueba seleccionada" style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+                    <Label fx:id="etiquetaPrueba" text="Selecciona en la tabla una prueba pendiente de valorar."
+                           wrapText="true"/>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Label text="Trato recibido *" minWidth="120"/>
+                        <ComboBox fx:id="comboTrato" promptText="1 a 5"/>
+                    </HBox>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Label text="Tiempo de espera *" minWidth="120"/>
+                        <ComboBox fx:id="comboEspera" promptText="1 a 5"/>
+                    </HBox>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Label text="Instalaciones *" minWidth="120"/>
+                        <ComboBox fx:id="comboInstalaciones" promptText="1 a 5"/>
+                    </HBox>
+                    <Label text="Comentario (opcional, hasta 500 caracteres)"/>
+                    <TextArea fx:id="areaComentario" wrapText="true" prefRowCount="3" VBox.vgrow="ALWAYS"/>
+                    <HBox spacing="8">
+                        <Button fx:id="botonEncuesta" text="Enviar encuesta" disable="true" onAction="#enviarEncuesta"
+                                styleClass="boton-principal"/>
+                    </HBox>
+                </VBox>
+            </HBox>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>
