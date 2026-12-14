@@ -1,6 +1,6 @@
 # Guía rápida de versionado
 
-**Versión:** 2.1 · **Fecha:** 12/12/2026 · **Decisión asociada:** DEC-098
+**Versión:** 2.2 · **Fecha:** 14/12/2026 · **Decisiones asociadas:** DEC-098, DEC-159
 
 > La profesora ha indicado que **la versión 1.0.0 es la que se entrega al final del proyecto**. Hasta entonces, todo va en `0.Y.Z`: el 0 indica que el producto aún no está terminado. Esta versión de la guía sustituye a la 1.0 (una sola versión, con la 1.0.0 en la primera release).
 
@@ -36,8 +36,7 @@ Siguen el Plan de Gestión de la Configuración:
 | `v0.1.0` (publicada) | CU12, CU13, CU06, CU10, CU09 | `0.5.0` |
 | `v0.2.0` (publicada) | CU01, CU02, CU03, CU08, CU14, CU15, CU22 | `0.12.0` |
 | `v0.3.0` (publicada) | CU04, CU05, CU07, CU11, CU16, CU21 | `0.18.0` |
-| `v0.4.0` | CU17, CU18 | `0.20.0` |
-| **`v1.0.0`** (entrega final) | CU19, CU20, CU23, CU24 | **`1.0.0`** |
+| **`v1.0.0`** (entrega final) | CU17, CU18, CU19, CU20, CU23, CU24 | **`1.0.0`** |
 
 \* Si cada iteración toca los tres módulos, como ha pasado hasta ahora. Los números de los módulos se asignan **por orden de cierre** de las iteraciones, no por el número de CU.
 
@@ -95,4 +94,4 @@ Se hace al terminar los CU de una release de la tabla 3, cuando sus PR de cierre
 ## 9. Dónde se anota
 
 - La ficha del caso de uso (su issue) lleva en el título la versión de módulo de su iteración, que se confirma al cerrar el CU. Por ejemplo, CU02 es `módulo v0.7.0`.
-- `DECISIONS.md` (DEC-098) conserva la historia de cambios de esta guía.
+- `DECISIONS.md` (DEC-098 y DEC-159) conserva la historia de cambios de esta guía.
