@@ -2,9 +2,13 @@ package es.uclm.esi.iso2.servidor.red;
 
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 import es.uclm.esi.iso2.comun.protocolo.Protocolo;
+import es.uclm.esi.iso2.comun.protocolo.ProtocoloAcceso;
+import es.uclm.esi.iso2.servidor.autenticacion.AutenticacionException;
+import es.uclm.esi.iso2.servidor.autenticacion.VerificacionSesion;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -20,6 +24,8 @@ public class ManejadorPeticiones {
     private static final System.Logger LOG = System.getLogger(ManejadorPeticiones.class.getName());
 
     private final Map<String, Function<List<String>, String>> operaciones = new ConcurrentHashMap<>();
+    private volatile VerificacionSesion verificacion;
+    private volatile Set<String> operacionesPublicas = Set.of();
 
     public ManejadorPeticiones() {
         registrar(Protocolo.PING, argumentos -> Protocolo.componer(Protocolo.OK, "PONG"));
@@ -39,6 +45,20 @@ public class ManejadorPeticiones {
         }
     }
 
+    /**
+     * Pasa a exigir sesión (CU23, DEC-162). Desde ahora toda petición debe llegar dentro del sobre
+     * {@code SESION;token;OPERACION;...}: se comprueba el token y la operación recibe los mismos
+     * argumentos que sin el sobre. Solo las operaciones públicas se aceptan sin él. Sin llamar a
+     * este método el manejador funciona como antes.
+     *
+     * @param verificacion comprueba el token
+     * @param publicas     operaciones que se atienden sin sesión
+     */
+    public void exigirSesion(VerificacionSesion verificacion, Set<String> publicas) {
+        this.operacionesPublicas = Set.copyOf(publicas);
+        this.verificacion = verificacion;
+    }
+
     /** Atiende una petición y devuelve la respuesta (nunca {@code null}). */
     public String atender(String linea) {
         List<String> campos;
@@ -46,6 +66,15 @@ public class ManejadorPeticiones {
             campos = Protocolo.descomponer(linea);
         } catch (IllegalArgumentException e) {
             return Protocolo.respuestaError(CodigoError.PETICION_NO_VALIDA, null);
+        }
+        if (verificacion != null) {
+            try {
+                campos = comprobarSesion(campos);
+            } catch (AutenticacionException e) {
+                return Protocolo.respuestaError(e.codigo(), null);
+            } catch (IllegalArgumentException e) {
+                return Protocolo.respuestaError(CodigoError.PETICION_NO_VALIDA, null);
+            }
         }
         Function<List<String>, String> operacion = operaciones.get(campos.get(0));
         if (operacion == null) {
@@ -59,5 +88,23 @@ public class ManejadorPeticiones {
             LOG.log(System.Logger.Level.ERROR, "Error al atender " + campos.get(0), e);
             return Protocolo.respuestaError(CodigoError.ERROR_INTERNO, null);
         }
+    }
+
+    /**
+     * Quita el sobre de la sesión si lo hay, comprobando el token. Sin sobre solo deja pasar las
+     * operaciones públicas.
+     */
+    private List<String> comprobarSesion(List<String> campos) {
+        if (!ProtocoloAcceso.SESION.equals(campos.get(0))) {
+            if (operacionesPublicas.contains(campos.get(0))) {
+                return campos;
+            }
+            throw new AutenticacionException(CodigoError.SESION_NO_VALIDA);
+        }
+        if (campos.size() < 3) {
+            throw new IllegalArgumentException("Falta el token o la operación");
+        }
+        verificacion.verificar(campos.get(1));
+        return campos.subList(2, campos.size());
     }
 }

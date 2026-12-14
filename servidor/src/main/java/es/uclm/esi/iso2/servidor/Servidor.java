@@ -1,8 +1,14 @@
 package es.uclm.esi.iso2.servidor;
 
+import es.uclm.esi.iso2.comun.protocolo.Protocolo;
+import es.uclm.esi.iso2.comun.protocolo.ProtocoloAcceso;
 import es.uclm.esi.iso2.servidor.agendas.AgendaDAO;
 import es.uclm.esi.iso2.servidor.agendas.AgendaService;
 import es.uclm.esi.iso2.servidor.agendas.IAgendaService;
+import es.uclm.esi.iso2.servidor.autenticacion.AutenticacionService;
+import es.uclm.esi.iso2.servidor.autenticacion.CredencialDAO;
+import es.uclm.esi.iso2.servidor.autenticacion.HasheadorContrasenas;
+import es.uclm.esi.iso2.servidor.autenticacion.SesionService;
 import es.uclm.esi.iso2.servidor.citas.CitaDAO;
 import es.uclm.esi.iso2.servidor.citas.CitaService;
 import es.uclm.esi.iso2.servidor.citas.ComprobacionPaciente;
@@ -53,6 +59,7 @@ import es.uclm.esi.iso2.servidor.pruebas.PruebaService;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePrueba;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePruebaAdapter;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
+import es.uclm.esi.iso2.servidor.red.OperacionesAcceso;
 import es.uclm.esi.iso2.servidor.red.OperacionesAgendas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
@@ -93,6 +100,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.Set;
 import java.util.List;
 
 /**
@@ -142,6 +150,17 @@ public final class Servidor implements AutoCloseable {
      */
     public static Servidor crear(int puerto, FabricaConexiones conexiones, Path directorioImagenes)
             throws SQLException, IOException {
+        return crear(puerto, conexiones, directorioImagenes, false);
+    }
+
+    /**
+     * Igual que {@link #crear(int, FabricaConexiones, Path)}, indicando si el servidor exige sesión
+     * (CU23, DEC-162). Con {@code false}, las operaciones funcionan sin iniciar sesión como hasta
+     * ahora; {@code INICIAR_SESION} y {@code CERRAR_SESION} se atienden en los dos casos. Se pasará a
+     * {@code true} cuando el cliente envíe el sobre de la sesión (CU23 cliente).
+     */
+    public static Servidor crear(int puerto, FabricaConexiones conexiones, Path directorioImagenes,
+            boolean exigirSesion) throws SQLException, IOException {
         try (Connection prueba = conexiones.abrir()) {
             // solo comprueba que la base de datos responde
         }
@@ -236,6 +255,15 @@ public final class Servidor implements AutoCloseable {
         // médico y añade el uso por médico (DEC-133 a DEC-135).
         OperacionesEstadisticasGlobales.registrar(manejador, new EstadisticasGlobalesService(
                 new EstadisticasDAO(conexiones), new UsoMedicosDAO(conexiones), citas, Clock.systemDefaultZone()));
+
+        // CU23: iniciar y cerrar sesión. El servidor solo exige sesión cuando el cliente ya la envía (DEC-162).
+        SesionService sesiones = new SesionService();
+        OperacionesAcceso.registrar(manejador, new AutenticacionService(new CredencialDAO(conexiones), sesiones,
+                new HasheadorContrasenas(), Clock.systemDefaultZone()), sesiones);
+        if (exigirSesion) {
+            manejador.exigirSesion(sesiones, Set.of(Protocolo.PING, ProtocoloAcceso.INICIAR_SESION,
+                    ProtocoloAcceso.CERRAR_SESION));
+        }
 
         // Revisión periódica de avisos de citas (DEC-105) y de seguimientos (CU07, RN-07), cada hora y al arrancar.
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,

@@ -159,4 +159,14 @@ public enum CodigoError {
     SISTEMA_EXTERNO_DUPLICADO,
     /** El sistema externo está desactivado y no se puede probar su conexión (RN-05, DEC-154). */
     SISTEMA_EXTERNO_INACTIVO,
+
+    // --- CU23 ---
+    /** El identificador no existe o la contraseña no coincide; no se dice cuál (RN-02, DEC-160). */
+    CREDENCIALES_INCORRECTAS,
+    /** La cuenta está bloqueada por intentos fallidos; el detalle son los minutos que faltan (RN-03). */
+    CUENTA_BLOQUEADA,
+    /** La contraseña es correcta pero el usuario está desactivado (RN-06). */
+    CUENTA_DESACTIVADA,
+    /** No hay sesión o el token no es válido, o la sesión se ha cerrado (DEC-162). */
+    SESION_NO_VALIDA,
 }
