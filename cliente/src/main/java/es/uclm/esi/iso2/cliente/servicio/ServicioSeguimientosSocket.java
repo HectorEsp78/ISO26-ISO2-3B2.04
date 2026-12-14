@@ -108,7 +108,7 @@ public class ServicioSeguimientosSocket implements IServicioSeguimientos {
                     new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
             BufferedReader entrada = new BufferedReader(
                     new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-            salida.println(peticion);
+            salida.println(SesionCliente.envolver(peticion));
             String linea = entrada.readLine();
             if (linea == null) {
                 throw new ExcepcionServicioSeguimientos(CodigoError.RESPUESTA_NO_VALIDA, null);

@@ -1,6 +1,8 @@
 package es.uclm.esi.iso2.cliente.presentacion;
 
+import es.uclm.esi.iso2.cliente.logica.GestorAccesoCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorAgendasCliente;
+import es.uclm.esi.iso2.cliente.logica.MensajesAcceso;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasCliente;
@@ -21,6 +23,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorGestionSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSeguimientosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAcceso;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAgendas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitasPaciente;
@@ -42,6 +45,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.IServicioCitasPaciente;
 import es.uclm.esi.iso2.cliente.servicio.IServicioListasEspera;
 import es.uclm.esi.iso2.cliente.servicio.IServicioSeguimientos;
+import es.uclm.esi.iso2.cliente.servicio.ServicioAcceso;
 import es.uclm.esi.iso2.cliente.servicio.ServicioAgendas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioAgendasSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitas;
@@ -66,22 +70,32 @@ import es.uclm.esi.iso2.cliente.servicio.ServicioGestionSolicitudesSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSeguimientosSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSolicitudesSocket;
+import es.uclm.esi.iso2.cliente.servicio.SesionCliente;
+import es.uclm.esi.iso2.comun.dominio.Sesion;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.util.function.Supplier;
 
 /**
- * Aplicación JavaFX del cliente. Mientras no exista CU23, arranca en una ventana con pestañas para
- * navegar por los casos de uso disponibles (DEC-059), o en una pantalla concreta si se indica
- * {@link #PROPIEDAD_PANTALLA}.
+ * Aplicación JavaFX del cliente. Arranca en la pantalla de acceso de CU23 y, al entrar, abre la ventana con
+ * pestañas del rol del usuario (DEC-059 y DEC-163). Para desarrollar se puede saltar el acceso con
+ * {@code -Dradiodiagnostico.acceso=omitir} (el rol se elige entonces con {@link #PROPIEDAD_ROL}) o abrir
+ * una pantalla concreta con {@link #PROPIEDAD_PANTALLA}.
  */
 public class AplicacionCliente extends Application {
 
@@ -99,6 +113,9 @@ public class AplicacionCliente extends Application {
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
+    /** Con {@code omitir} el cliente no pide acceso (solo para desarrollo, con un servidor que no exige sesión). */
+    public static final String PROPIEDAD_ACCESO = "radiodiagnostico.acceso";
+    public static final String ACCESO_OMITIR = "omitir";
     public static final String ROL_ADMINISTRATIVO = "administrativo";
     public static final String ROL_MEDICO = "medico";
     public static final String ROL_PACIENTE = "paciente";
@@ -125,6 +142,9 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_ESTADISTICAS_GLOBALES = "estadisticasglobales";
     public static final String PANTALLA_CONFIGURACION = "configuracion";
     public static final String PANTALLA_INTEGRACIONES = "integraciones";
+
+    /** Gestor de CU23; solo existe si se ha pedido acceso. */
+    private GestorAccesoCliente gestorAcceso;
 
     @Override
     public void start(Stage ventana) throws IOException {
@@ -205,10 +225,76 @@ public class AplicacionCliente extends Application {
             abrirMenuAdministrador(ventana, pantalla);
             return;
         }
-        abrirMenuPorRol(ventana);
+        if (ACCESO_OMITIR.equals(System.getProperty(PROPIEDAD_ACCESO, "").strip().toLowerCase())) {
+            abrirMenuPorRol(ventana);
+            return;
+        }
+        mostrarAcceso(ventana);
     }
 
-    /** Ventana con las pestañas correspondientes al rol de lanzamiento (provisional hasta CU23/CU18). */
+    /** CU23: pantalla de acceso. Al entrar abre el menú del rol de la sesión. */
+    private void mostrarAcceso(Stage ventana) {
+        ServicioAcceso servicio;
+        try {
+            servicio = FabricaServicioAcceso.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        gestorAcceso = new GestorAccesoCliente(servicio);
+        Parent raiz = cargarFxml("PantallaAcceso.fxml",
+                () -> new PantallaAcceso(gestorAcceso, sesion -> abrirMenuDeSesion(ventana, sesion)));
+        Scene escena = new Scene(raiz, 420, 340);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        ventana.setTitle("Radiodiagnóstico · Acceso");
+        ventana.setMinWidth(420);
+        ventana.setMinHeight(340);
+        ventana.setScene(escena);
+        ventana.sizeToScene();
+        ventana.show();
+    }
+
+    /**
+     * Abre el menú del rol de la sesión. El usuario de la sesión sustituye a las propiedades provisionales de
+     * identificación (DEC-072, DEC-099 y DEC-111): médico, paciente y usuario de las operaciones guardadas.
+     */
+    private void abrirMenuDeSesion(Stage ventana, Sesion sesion) {
+        System.setProperty(FabricaServicioOperaciones.PROPIEDAD_USUARIO, sesion.idUsuario());
+        switch (sesion.rol()) {
+            case ADMINISTRATIVO -> abrirMenuAdministrativo(ventana);
+            case MEDICO -> {
+                System.setProperty(FabricaServicioSolicitudes.PROPIEDAD_MEDICO, sesion.idUsuario());
+                abrirMenuMedico(ventana);
+            }
+            case PACIENTE -> {
+                System.setProperty(FabricaServicioCitasPaciente.PROPIEDAD_PACIENTE, sesion.idUsuario());
+                abrirMenuPaciente(ventana);
+            }
+            case ADMINISTRADOR -> abrirMenuAdministrador(ventana);
+        }
+    }
+
+    /** Barra con el usuario y el botón «Cerrar sesión»; vacía si no hay sesión (acceso omitido). */
+    private Parent conBarraDeSesion(Stage ventana, TabPane pestanas) {
+        if (gestorAcceso == null || SesionCliente.sesion().isEmpty()) {
+            return pestanas;
+        }
+        Sesion sesion = SesionCliente.sesion().get();
+        Label usuario = new Label(sesion.idUsuario() + " · " + MensajesAcceso.rol(sesion.rol()));
+        Region hueco = new Region();
+        HBox.setHgrow(hueco, Priority.ALWAYS);
+        Button cerrar = new Button("Cerrar sesión");
+        // CU23: cierra la sesión (sin bloquear la ventana) y vuelve a la pantalla de acceso
+        cerrar.setOnAction(evento -> TareaAcceso.ejecutar(gestorAcceso::cerrarSesion, cerrar::setDisable,
+                resultado -> mostrarAcceso(ventana)));
+        HBox barra = new HBox(8, usuario, hueco, cerrar);
+        barra.setPadding(new Insets(6, 12, 6, 12));
+        BorderPane raiz = new BorderPane(pestanas);
+        raiz.setTop(barra);
+        return raiz;
+    }
+
+    /** Ventana con las pestañas correspondientes al rol de lanzamiento (solo con el acceso omitido). */
     private void abrirMenuPorRol(Stage ventana) {
         String rol = System.getProperty(PROPIEDAD_ROL, ROL_ADMINISTRATIVO).strip().toLowerCase();
         if (ROL_ADMINISTRATIVO.equals(rol)) {
@@ -402,7 +488,7 @@ public class AplicacionCliente extends Application {
     }
 
     private void mostrarVentanaPestanas(Stage ventana, TabPane pestanas, String titulo) {
-        Scene escena = new Scene(pestanas, 1100, 660);
+        Scene escena = new Scene(conBarraDeSesion(ventana, pestanas), 1100, 660);
         escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
         ventana.setTitle(titulo);
         ventana.setMinWidth(980);
