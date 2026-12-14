@@ -54,3 +54,15 @@ VALUES
     (3, 1, '11:00', '14:00', 'DISPONIBLE', NULL),
     (4, 1, '14:00', '15:00', 'BLOQUEADA', 'Comida'),
     (5, 1, '15:00', '20:00', 'DISPONIBLE', NULL);
+
+-- ---------------------------------------------------------------------
+-- CU17 Configurar parámetros del sistema: horario general del centro (DEC-151).
+-- De lunes a viernes de 08:00 a 20:00, el mismo horario provisional de CU13 (DEC-044).
+-- ---------------------------------------------------------------------
+INSERT IGNORE INTO horario_centro (id, dia_semana, apertura, cierre)
+VALUES
+    (1, 1, '08:00', '20:00'),
+    (2, 2, '08:00', '20:00'),
+    (3, 3, '08:00', '20:00'),
+    (4, 4, '08:00', '20:00'),
+    (5, 5, '08:00', '20:00');

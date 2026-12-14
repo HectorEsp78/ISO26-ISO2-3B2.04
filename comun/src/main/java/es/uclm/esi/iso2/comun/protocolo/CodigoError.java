@@ -145,4 +145,10 @@ public enum CodigoError {
     // --- CU04 ---
     /** Ya hay una encuesta de ese paciente para esa prueba; solo se puede valorar una vez (RN-06, DEC-139). */
     ENCUESTA_YA_EXISTE,
+
+    // --- CU17 ---
+    /** Ya hay un tipo de prueba con ese nombre, sin distinguir mayúsculas (RN-03, DEC-149). */
+    TIPO_PRUEBA_DUPLICADO,
+    /** Dos tramos del mismo día del horario del centro se solapan (RN-07, DEC-148). */
+    HORARIO_SOLAPADO,
 }
