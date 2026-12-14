@@ -418,3 +418,22 @@ CREATE TABLE IF NOT EXISTS horario_centro (
     CONSTRAINT ck_horario_centro_dia CHECK (dia_semana BETWEEN 1 AND 7),
     CONSTRAINT ck_horario_centro_tramo CHECK (apertura < cierre)
 );
+
+-- ---------------------------------------------------------------------
+-- CU20 Integrar sistemas hospitalarios (DEC-157)
+-- Sistemas externos (historia clínica electrónica, admisión y RIS/PACS) con los que se integra el sistema.
+-- No se borran: se desactivan. estado_conexion y ultima_prueba guardan la última prueba de conexión.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sistema_externo (
+    id              INT          NOT NULL AUTO_INCREMENT,
+    nombre          VARCHAR(100) NOT NULL,
+    tipo            VARCHAR(20)  NOT NULL,
+    direccion       VARCHAR(255) NOT NULL,
+    activo          BOOLEAN      NOT NULL DEFAULT TRUE,
+    estado_conexion VARCHAR(20)  NOT NULL DEFAULT 'SIN_PROBAR',
+    ultima_prueba   DATETIME     NULL,
+    CONSTRAINT pk_sistema_externo PRIMARY KEY (id),
+    CONSTRAINT uk_sistema_externo_nombre UNIQUE (nombre),
+    CONSTRAINT ck_sistema_externo_tipo CHECK (tipo IN ('HCE', 'ADMISION', 'RIS_PACS')),
+    CONSTRAINT ck_sistema_externo_estado CHECK (estado_conexion IN ('SIN_PROBAR', 'CORRECTA', 'FALLIDA'))
+);

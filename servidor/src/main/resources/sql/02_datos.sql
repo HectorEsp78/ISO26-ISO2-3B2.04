@@ -66,3 +66,14 @@ VALUES
     (3, 3, '08:00', '20:00'),
     (4, 4, '08:00', '20:00'),
     (5, 5, '08:00', '20:00');
+
+-- ---------------------------------------------------------------------
+-- CU20 Integrar sistemas hospitalarios: sistemas externos de ejemplo (DEC-157).
+-- Todos son simulados (DEC-155). El dominio .invalid es el que el simulador trata como «no responde».
+-- ---------------------------------------------------------------------
+INSERT IGNORE INTO sistema_externo (id, nombre, tipo, direccion, activo, estado_conexion, ultima_prueba)
+VALUES
+    (1, 'Historia clínica del hospital', 'HCE', 'https://hce.hospital.example/fhir', TRUE, 'SIN_PROBAR', NULL),
+    (2, 'Admisión del hospital', 'ADMISION', 'mllp://admision.hospital.example:2575', TRUE, 'SIN_PROBAR', NULL),
+    (3, 'PACS de radiología', 'RIS_PACS', 'dicom://pacs.hospital.example:104', TRUE, 'SIN_PROBAR', NULL),
+    (4, 'PACS antiguo', 'RIS_PACS', 'dicom://pacs-antiguo.invalid:104', FALSE, 'SIN_PROBAR', NULL);

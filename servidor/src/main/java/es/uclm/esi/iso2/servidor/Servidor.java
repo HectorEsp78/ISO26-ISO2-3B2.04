@@ -37,6 +37,9 @@ import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoService;
 import es.uclm.esi.iso2.servidor.notificaciones.PlanificadorAvisos;
 import es.uclm.esi.iso2.servidor.configuracion.ConfiguracionDAO;
 import es.uclm.esi.iso2.servidor.configuracion.ConfiguracionService;
+import es.uclm.esi.iso2.servidor.integracion.IntegracionDAO;
+import es.uclm.esi.iso2.servidor.integracion.IntegracionService;
+import es.uclm.esi.iso2.servidor.integracion.RegistroAdaptadores;
 import es.uclm.esi.iso2.servidor.opiniones.OpinionDAO;
 import es.uclm.esi.iso2.servidor.opiniones.OpinionService;
 import es.uclm.esi.iso2.servidor.pacientes.CancelacionCitas;
@@ -64,6 +67,7 @@ import es.uclm.esi.iso2.servidor.red.OperacionesInformesOperativos;
 import es.uclm.esi.iso2.servidor.red.OperacionesListasEspera;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
 import es.uclm.esi.iso2.servidor.red.OperacionesConfiguracion;
+import es.uclm.esi.iso2.servidor.red.OperacionesIntegracion;
 import es.uclm.esi.iso2.servidor.red.OperacionesOpinion;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
@@ -187,6 +191,10 @@ public final class Servidor implements AutoCloseable {
         // CU17: el administrador configura los tipos de prueba (la tabla que ya leen CU06, CU13 y CU14) y el
         // horario general del centro. Solo guarda y sirve los datos; no cambia a ningún otro caso de uso (DEC-147).
         OperacionesConfiguracion.registrar(manejador, new ConfiguracionService(new ConfiguracionDAO(conexiones)));
+        // CU20: el administrador da de alta los sistemas hospitalarios externos (historia clínica, admisión y
+        // RIS/PACS) y prueba su conexión a través de un adaptador por tipo, hoy simulado (DEC-155).
+        OperacionesIntegracion.registrar(manejador, new IntegracionService(new IntegracionDAO(conexiones),
+                RegistroAdaptadores.conSimulados(), Clock.systemDefaultZone()));
         // CU01: el paciente consulta y gestiona sus citas integrándose sobre la tabla cita de CU13.
         ICitaPacienteService citasPaciente = new CitaPacienteServiceImpl(
                 new CitaPacienteDAO(conexiones), comprobadorPacientes, citas, Clock.systemDefaultZone());
