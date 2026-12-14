@@ -1,0 +1,274 @@
+@startuml diseno_clases_CU18
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+!pragma layout smetana
+set separator none
+left to right direction
+
+title Diagrama de Clases de Diseño - CU18: Gestionar roles y permisos
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  enum RolSistema {
+    PACIENTE
+    MEDICO
+    ADMINISTRATIVO
+    ADMINISTRADOR
+  }
+
+  enum EstadoUsuario {
+    ACTIVO
+    INACTIVO
+  }
+
+  class UsuarioSistema <<DTO record>> {
+    + idUsuario: String
+    + nombreCompleto: String
+    + rol: RolSistema
+    + estado: EstadoUsuario
+    + fechaAlta: LocalDateTime
+    + estaActivo(): boolean
+  }
+
+  class PermisoSistema <<DTO record>> {
+    + codigo: String
+    + descripcion: String
+    + moduloCU: String
+  }
+
+  class AltaUsuarioRequestDTO <<DTO record>> {
+    + idUsuario: String
+    + nombreCompleto: String
+    + rol: RolSistema
+  }
+
+  class ModificarUsuarioRequestDTO <<DTO record>> {
+    + idUsuario: String
+    + nombreCompleto: String
+    + rol: RolSistema
+  }
+
+  class FiltroUsuariosDTO <<DTO record>> {
+    + texto: String
+    + rol: RolSistema
+    + estado: EstadoUsuario
+  }
+
+  class PermisosRolDTO <<DTO record>> {
+    + rol: RolSistema
+    + permisosConcedidos: List<String>
+  }
+
+  class ActualizarPermisosRolRequestDTO <<DTO record>> {
+    + rol: RolSistema
+    + codigosPermiso: List<String>
+  }
+
+  class ValidadorRolesPermisos <<utilidad>> {
+    + PERMISO_PROTEGIDO_ADMIN: String = "GESTIONAR_ROLES_PERMISOS"
+    + validarAlta(req: AltaUsuarioRequestDTO): Optional<ErrorCampo>
+    + validarModificacion(req: ModificarUsuarioRequestDTO): Optional<ErrorCampo>
+    + validarIdUsuario(idUsuario: String): Optional<ErrorCampo>
+  }
+
+  class ProtocoloRolesPermisos <<utilidad>> {
+    + BUSCAR_USUARIOS: String
+    + REGISTRAR_USUARIO: String
+    + MODIFICAR_USUARIO: String
+    + CAMBIAR_ESTADO_USUARIO: String
+    + LISTAR_PERMISOS_CATALOGO: String
+    + OBTENER_PERMISOS_ROL: String
+    + ACTUALIZAR_PERMISOS_ROL: String
+    + COMPROBAR_PERMISO: String
+    + peticionBuscarUsuarios(f: FiltroUsuariosDTO): String
+    + peticionRegistrarUsuario(r: AltaUsuarioRequestDTO): String
+    + peticionModificarUsuario(r: ModificarUsuarioRequestDTO): String
+    + peticionCambiarEstado(idUsuario: String, estado: EstadoUsuario): String
+    + peticionListarCatalogo(): String
+    + peticionObtenerPermisosRol(rol: RolSistema): String
+    + peticionActualizarPermisosRol(r: ActualizarPermisosRolRequestDTO): String
+    + peticionComprobarPermiso(idUsuario: String, permiso: String): String
+    + respuestaUsuario(u: UsuarioSistema): String
+    + respuestaUsuarios(lista: List<UsuarioSistema>): String
+    + respuestaCatalogo(lista: List<PermisoSistema>): String
+    + respuestaPermisosRol(p: PermisosRolDTO): String
+    + respuestaError(codigo: CodigoError, detalle: String): String
+  }
+
+  enum CodigoError <<CU18>> {
+    USUARIO_DUPLICADO
+    USUARIO_NO_ENCONTRADO
+    ROL_NO_ENCONTRADO
+    PERMISO_NO_ENCONTRADO
+    ULTIMO_ADMINISTRADOR
+    PERMISO_PROTEGIDO
+    ACCESO_DENEGADO
+  }
+
+  UsuarioSistema --> RolSistema
+  UsuarioSistema --> EstadoUsuario
+  PermisosRolDTO --> RolSistema
+  ActualizarPermisosRolRequestDTO --> RolSistema
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  class OperacionesRolesPermisos <<red>> {
+    - service: IRolesPermisosService
+    + registrar(m: ManejadorPeticiones, s: IRolesPermisosService): void
+    - responder(args: List<String>, esperados: int, op: Supplier<String>): String
+  }
+
+  class ManejadorPeticiones <<CU12>> {
+    + registrar(nombre: String, operacion: Function<List<String>, String>): void
+    + atender(linea: String): String
+  }
+
+  interface IRolesPermisosService {
+    + buscarUsuarios(filtro: FiltroUsuariosDTO): List<UsuarioSistema>
+    + registrarUsuario(req: AltaUsuarioRequestDTO): UsuarioSistema
+    + modificarUsuario(req: ModificarUsuarioRequestDTO): UsuarioSistema
+    + cambiarEstadoUsuario(idUsuario: String, nuevoEstado: EstadoUsuario): UsuarioSistema
+    + listarCatalogoPermisos(): List<PermisoSistema>
+    + obtenerPermisosRol(rol: RolSistema): PermisosRolDTO
+    + actualizarPermisosRol(req: ActualizarPermisosRolRequestDTO): PermisosRolDTO
+    + comprobarPermiso(idUsuario: String, codigoPermiso: String): void
+    + tienePermiso(idUsuario: String, codigoPermiso: String): boolean
+  }
+
+  class RolesPermisosService {
+    - dao: IRolesPermisosDAO
+    - validador: ValidadorRolesPermisos
+    - reloj: Clock
+    + buscarUsuarios(filtro: FiltroUsuariosDTO): List<UsuarioSistema>
+    + registrarUsuario(req: AltaUsuarioRequestDTO): UsuarioSistema
+    + modificarUsuario(req: ModificarUsuarioRequestDTO): UsuarioSistema
+    + cambiarEstadoUsuario(idUsuario: String, nuevoEstado: EstadoUsuario): UsuarioSistema
+    + listarCatalogoPermisos(): List<PermisoSistema>
+    + obtenerPermisosRol(rol: RolSistema): PermisosRolDTO
+    + actualizarPermisosRol(req: ActualizarPermisosRolRequestDTO): PermisosRolDTO
+    + comprobarPermiso(idUsuario: String, codigoPermiso: String): void
+    + tienePermiso(idUsuario: String, codigoPermiso: String): boolean
+  }
+
+  interface IRolesPermisosDAO {
+    + buscarUsuarios(filtro: FiltroUsuariosDTO): List<UsuarioSistema>
+    + buscarUsuarioPorId(idUsuario: String): Optional<UsuarioSistema>
+    + contarAdministradoresActivos(): int
+    + crearUsuario(usuario: UsuarioSistema): UsuarioSistema
+    + actualizarUsuario(idUsuario: String, nombreCompleto: String, rol: RolSistema): boolean
+    + actualizarEstadoUsuario(idUsuario: String, estado: EstadoUsuario): boolean
+    + listarCatalogoPermisos(): List<PermisoSistema>
+    + listarCodigosPermisosRol(rol: RolSistema): List<String>
+    + reemplazarPermisosRol(rol: RolSistema, codigosPermiso: List<String>): void
+    + rolTienePermiso(rol: RolSistema, codigoPermiso: String): boolean
+  }
+
+  class RolesPermisosDAO {
+    - conexiones: FabricaConexiones
+  }
+
+  class RolesPermisosException {
+    - codigo: CodigoError
+    - detalle: String
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+
+  class FabricaConexiones <<CU12>> {
+    + abrir(): Connection
+  }
+
+  RolesPermisosService ..|> IRolesPermisosService
+  RolesPermisosDAO ..|> IRolesPermisosDAO
+  OperacionesRolesPermisos --> IRolesPermisosService : delega
+  OperacionesRolesPermisos ..> ManejadorPeticiones : registra
+  OperacionesRolesPermisos ..> ProtocoloRolesPermisos : codifica/decodifica
+  RolesPermisosService --> IRolesPermisosDAO : persiste
+  RolesPermisosService --> ValidadorRolesPermisos : valida
+  RolesPermisosService ..> RolesPermisosException : lanza
+  RolesPermisosDAO --> FabricaConexiones : JDBC MySQL
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaRolesPermisos <<presentación JavaFX>> {
+    - gestor: GestorRolesPermisosCliente
+    - tablaUsuarios: TableView<UsuarioSistema>
+    + cargarUsuarios(): void
+    + onNuevoUsuario(): void
+    + onModificarUsuario(): void
+    + onCambiarEstado(): void
+    + cargarMatrizRol(): void
+    + onGuardarPermisosRol(): void
+  }
+
+  class FormularioUsuarioRol <<presentación JavaFX>> {
+    - gestor: GestorRolesPermisosCliente
+    + mostrarAlta(): Optional<UsuarioSistema>
+    + mostrarModificacion(u: UsuarioSistema): Optional<UsuarioSistema>
+  }
+
+  class GestorRolesPermisosCliente <<lógica / control>> {
+    - servicio: IServicioRolesPermisos
+    - validador: ValidadorRolesPermisos
+    + buscarUsuarios(filtro: FiltroUsuariosDTO): ResultadoRolesPermisos<List<UsuarioSistema>>
+    + registrarUsuario(id: String, nombre: String, rol: RolSistema): ResultadoRolesPermisos<UsuarioSistema>
+    + modificarUsuario(id: String, nombre: String, rol: RolSistema): ResultadoRolesPermisos<UsuarioSistema>
+    + cambiarEstado(id: String, estado: EstadoUsuario): ResultadoRolesPermisos<UsuarioSistema>
+    + cargarCatalogoPermisos(): ResultadoRolesPermisos<List<PermisoSistema>>
+    + obtenerPermisosRol(rol: RolSistema): ResultadoRolesPermisos<PermisosRolDTO>
+    + guardarPermisosRol(rol: RolSistema, permisos: List<String>): ResultadoRolesPermisos<PermisosRolDTO>
+  }
+
+  class ResultadoRolesPermisos<T> <<DTO record>> {
+    + exito: boolean
+    + valor: T
+    + mensaje: String
+    + campoConError: String
+  }
+
+  interface IServicioRolesPermisos {
+    + buscarUsuarios(filtro: FiltroUsuariosDTO): List<UsuarioSistema>
+    + registrarUsuario(req: AltaUsuarioRequestDTO): UsuarioSistema
+    + modificarUsuario(req: ModificarUsuarioRequestDTO): UsuarioSistema
+    + cambiarEstadoUsuario(idUsuario: String, estado: EstadoUsuario): UsuarioSistema
+    + listarCatalogoPermisos(): List<PermisoSistema>
+    + obtenerPermisosRol(rol: RolSistema): PermisosRolDTO
+    + actualizarPermisosRol(req: ActualizarPermisosRolRequestDTO): PermisosRolDTO
+    + comprobarPermiso(idUsuario: String, codigoPermiso: String): boolean
+  }
+
+  class ServicioRolesPermisosSocket {
+    - host: String
+    - puerto: int
+  }
+
+  class ServicioRolesPermisosEnMemoria
+
+  class FabricaServicioRolesPermisos {
+    + crear(propiedades: UnaryOperator<String>): IServicioRolesPermisos
+  }
+
+  class ExcepcionServicioRolesPermisos {
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+
+  PantallaRolesPermisos --> GestorRolesPermisosCliente
+  PantallaRolesPermisos ..> FormularioUsuarioRol : abre
+  FormularioUsuarioRol --> GestorRolesPermisosCliente
+  GestorRolesPermisosCliente --> IServicioRolesPermisos : utiliza
+  GestorRolesPermisosCliente --> ValidadorRolesPermisos : prevalida
+  GestorRolesPermisosCliente ..> ResultadoRolesPermisos : retorna
+  ServicioRolesPermisosSocket ..|> IServicioRolesPermisos
+  ServicioRolesPermisosEnMemoria ..|> IServicioRolesPermisos
+  FabricaServicioRolesPermisos ..> IServicioRolesPermisos : crea
+  IServicioRolesPermisos ..> ExcepcionServicioRolesPermisos : lanza
+  ServicioRolesPermisosSocket ..> ProtocoloRolesPermisos
+}
+
+ServicioRolesPermisosSocket ..> ManejadorPeticiones : TCP (DEC-039)\nuna línea por petición
+GestorRolesPermisosCliente ..> AltaUsuarioRequestDTO : construye
+GestorRolesPermisosCliente ..> ModificarUsuarioRequestDTO : construye
+GestorRolesPermisosCliente ..> ActualizarPermisosRolRequestDTO : construye
+IRolesPermisosService ..> PermisosRolDTO : retorna
+
+@enduml
