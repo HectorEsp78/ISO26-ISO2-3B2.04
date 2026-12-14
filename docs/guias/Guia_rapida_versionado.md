@@ -35,7 +35,7 @@ Siguen el Plan de Gestión de la Configuración:
 |---|---|---|
 | `v0.1.0` (publicada) | CU12, CU13, CU06, CU10, CU09 | `0.5.0` |
 | `v0.2.0` (publicada) | CU01, CU02, CU03, CU08, CU14, CU15, CU22 | `0.12.0` |
-| `v0.3.0` | CU04, CU05, CU07, CU11, CU16, CU21 | `0.18.0` |
+| `v0.3.0` (publicada) | CU04, CU05, CU07, CU11, CU16, CU21 | `0.18.0` |
 | `v0.4.0` | CU17, CU18 | `0.20.0` |
 | **`v1.0.0`** (entrega final) | CU19, CU20, CU23, CU24 | **`1.0.0`** |
 
