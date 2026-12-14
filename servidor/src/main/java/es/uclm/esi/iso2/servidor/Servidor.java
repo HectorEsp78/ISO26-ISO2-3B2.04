@@ -156,8 +156,8 @@ public final class Servidor implements AutoCloseable {
     /**
      * Igual que {@link #crear(int, FabricaConexiones, Path)}, indicando si el servidor exige sesión
      * (CU23, DEC-162). Con {@code false}, las operaciones funcionan sin iniciar sesión como hasta
-     * ahora; {@code INICIAR_SESION} y {@code CERRAR_SESION} se atienden en los dos casos. Se pasará a
-     * {@code true} cuando el cliente envíe el sobre de la sesión (CU23 cliente).
+     * ahora; {@code INICIAR_SESION} y {@code CERRAR_SESION} se atienden en los dos casos. {@code Principal} lo
+     * pone a {@code true} desde que el cliente envía el sobre de la sesión (CU23 cliente).
      */
     public static Servidor crear(int puerto, FabricaConexiones conexiones, Path directorioImagenes,
             boolean exigirSesion) throws SQLException, IOException {
