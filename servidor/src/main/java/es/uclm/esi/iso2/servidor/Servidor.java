@@ -42,6 +42,9 @@ import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoDAO;
 import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoService;
 import es.uclm.esi.iso2.servidor.notificaciones.PlanificadorAvisos;
 import es.uclm.esi.iso2.servidor.configuracion.ConfiguracionDAO;
+import es.uclm.esi.iso2.servidor.copiasseguridad.AlmacenCopias;
+import es.uclm.esi.iso2.servidor.copiasseguridad.CopiaSeguridadService;
+import es.uclm.esi.iso2.servidor.copiasseguridad.IVolcadorBaseDatos;
 import es.uclm.esi.iso2.servidor.configuracion.ConfiguracionService;
 import es.uclm.esi.iso2.servidor.integracion.IntegracionDAO;
 import es.uclm.esi.iso2.servidor.integracion.IntegracionService;
@@ -74,6 +77,7 @@ import es.uclm.esi.iso2.servidor.red.OperacionesInformesOperativos;
 import es.uclm.esi.iso2.servidor.red.OperacionesListasEspera;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
 import es.uclm.esi.iso2.servidor.red.OperacionesConfiguracion;
+import es.uclm.esi.iso2.servidor.red.OperacionesCopiasSeguridad;
 import es.uclm.esi.iso2.servidor.red.OperacionesIntegracion;
 import es.uclm.esi.iso2.servidor.red.OperacionesOpinion;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
@@ -161,6 +165,19 @@ public final class Servidor implements AutoCloseable {
      */
     public static Servidor crear(int puerto, FabricaConexiones conexiones, Path directorioImagenes,
             boolean exigirSesion) throws SQLException, IOException {
+        return crear(puerto, conexiones, directorioImagenes, exigirSesion, IVolcadorBaseDatos.NO_CONFIGURADO,
+                Path.of(Configuracion.COPIAS_POR_DEFECTO));
+    }
+
+    /**
+     * Igual que {@link #crear(int, FabricaConexiones, Path, boolean)}, indicando cómo se vuelca la base de
+     * datos y en qué carpeta se guardan las copias de seguridad de CU24 (DEC-165 y DEC-166). Las demás
+     * sobrecargas usan {@link IVolcadorBaseDatos#NO_CONFIGURADO}, que responde que la herramienta no está
+     * disponible, y la carpeta {@value Configuracion#COPIAS_POR_DEFECTO}.
+     */
+    public static Servidor crear(int puerto, FabricaConexiones conexiones, Path directorioImagenes,
+            boolean exigirSesion, IVolcadorBaseDatos volcador, Path directorioCopias)
+            throws SQLException, IOException {
         try (Connection prueba = conexiones.abrir()) {
             // solo comprueba que la base de datos responde
         }
@@ -255,6 +272,10 @@ public final class Servidor implements AutoCloseable {
         // médico y añade el uso por médico (DEC-133 a DEC-135).
         OperacionesEstadisticasGlobales.registrar(manejador, new EstadisticasGlobalesService(
                 new EstadisticasDAO(conexiones), new UsoMedicosDAO(conexiones), citas, Clock.systemDefaultZone()));
+        // CU24: el administrador crea copias de seguridad de la base de datos y las lista. El volcado lo hace
+        // mysqldump detrás de IVolcadorBaseDatos (DEC-165) y las copias van a su carpeta (DEC-166).
+        OperacionesCopiasSeguridad.registrar(manejador, new CopiaSeguridadService(volcador,
+                new AlmacenCopias(directorioCopias), Clock.systemDefaultZone()));
 
         // CU23: iniciar y cerrar sesión. El servidor solo exige sesión cuando el cliente ya la envía (DEC-162).
         SesionService sesiones = new SesionService();

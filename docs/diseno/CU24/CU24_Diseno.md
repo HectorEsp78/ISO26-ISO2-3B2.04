@@ -1,7 +1,7 @@
 # CU24 Crear copia de seguridad · Diseño
 
 **RF24 · Iteración 24 · Issues #267 (padre), #268 (servidor), #269 (cliente) · Responsable: Héctor Espinosa Navarro**
-Versión 0.1 · 14/12/2026
+Versión 0.2 · 15/12/2026 (implementación del servidor)
 
 Este documento enlaza el diseño de CU24 con la especificación (`docs/casos-de-uso/CU24/`), los diagramas (`docs/diagramas/CU24/`) y las decisiones DEC-164 a DEC-168, pendientes de aprobación.
 
@@ -23,12 +23,12 @@ Del análisis al diseño: `GestorCopiasSeguridad` se reparte entre `CopiaSegurid
 
 **Crear una copia** (`CopiaSeguridadService.crearCopia`, ver `CU24_Diseno_Secuencia`):
 
-1. `enCurso.tryLock()`. Si falla, `COPIA_EN_CURSO` (RN-04).
+1. `enCurso.compareAndSet(false, true)` (un `AtomicBoolean`, no reentrante). Si falla, `COPIA_EN_CURSO` (RN-04).
 2. `almacen.prepararCarpeta()`: `Files.createDirectories` y `Files.isWritable`. Si falla, `COPIA_FALLIDA` con `DESTINO_NO_ESCRIBIBLE`.
 3. `almacen.nombreLibre(LocalDateTime.now(reloj))`: `copia_radiodiagnostico_AAAAMMDD_HHMMSS.sql`; si existe, `_2`, `_3`… (RN-03).
 4. `volcador.volcar(carpeta/<nombre>.parcial)`.
-5. Si el volcado lanza una excepción: `almacen.descartar(parcial)` y se relanza. Si no: `almacen.publicar(parcial, nombre)` con `Files.move(ATOMIC_MOVE)` sin reemplazar; si en ese instante aparece un fichero con el nombre (`FileAlreadyExistsException`), se pide otro nombre libre y se reintenta (RN-03 y RN-05).
-6. `finally`: `enCurso.unlock()`.
+5. Si el volcado lanza una excepción: `almacen.descartar(parcial)` y se relanza. Si no: `almacen.publicar(parcial, nombre, fechaHora)` con `Files.move` sin `REPLACE_EXISTING` (no con `ATOMIC_MOVE`, que en Linux sustituiría el destino); si en ese instante aparece un fichero con el nombre (`FileAlreadyExistsException`), se pide otro nombre libre y se reintenta (RN-03 y RN-05). Donde hay permisos POSIX, la copia queda con `rw-------`.
+6. `finally`: `enCurso.set(false)`.
 
 **`VolcadorMysqldump.volcar(destino)`** (DEC-165):
 
@@ -198,5 +198,17 @@ Técnicas: **CE** clases de equivalencia, **VL** valores límite, **CJ** conjetu
 | CP-CU24-46 | `GestorCopiasSeguridadCliente` | CE | Lista vacía | Correcto, con «Todavía no hay copias de seguridad.» |
 | CP-CU24-47 | `FormatosCopiasSeguridad` | VL | 0, 1023, 1024, 1 048 576 y 1 288 490 189 bytes | `0 B`, `1023 B`, `1,0 KB`, `1,0 MB`, `1,2 GB` |
 | CP-CU24-48 | `FormatosCopiasSeguridad` | CE | 14/12/2026 23:58:00 | `14/12/2026 23:58:00` |
+| CP-CU24-49 | `CopiaSeguridad` | VL | Tamaño 0; nombre en blanco, tamaño -1, nombre o fecha nulos | Válido; `IllegalArgumentException` o `NullPointerException` |
+| CP-CU24-50 | `ProtocoloCopiasSeguridad` | CE | `respuestaFallo(TIEMPO_AGOTADO)` leída con `Respuesta`; motivo desconocido o nulo | `COPIA_FALLIDA` y `TIEMPO_AGOTADO`; `null` |
+| CP-CU24-51 | `EjecutorProcesos` | CE | `java -XX:+OpcionQueNoExisteCU24` | Código distinto de 0 y la opción en la salida de error |
+| CP-CU24-52 | `EjecutorProcesos` | VL | Programa que espera un minuto, con un límite de 300 ms | Agotado, código -1 |
+| CP-CU24-53 | `Servidor` (sockets, H2, sesión) | CE | Sin sesión; con sesión de `admin1`: listar, crear, listar y petición con argumento | `SESION_NO_VALIDA`; `OK;0`, la copia, la lista con la copia y `PETICION_NO_VALIDA` |
+| CP-CU24-54 | `Servidor` (sockets, H2) | CE | Sobrecarga antigua de `Servidor.crear`, sin volcador | `ERROR;COPIA_FALLIDA;HERRAMIENTA_NO_DISPONIBLE` |
+| CP-CU24-55 | `DatosConexionMysql` | VL | Puertos 1 y 65535 en otro servidor | Se aceptan |
+| CP-CU24-56 | `VolcadorMysqldump` | CJ | Código 0 pero sin fichero de destino | `COPIA_FALLIDA`, `VOLCADO_FALLIDO` |
+| CP-CU24-57 | `CopiaSeguridadService` | CE | La carpeta es un fichero | `DESTINO_NO_ESCRIBIBLE` sin llamar al volcador |
+| CP-CU24-58 | `AlmacenCopias` | CE | Publicar una copia donde hay permisos POSIX | Permisos `rw-------` |
 
 La pantalla se prueba a mano, en modo memoria y contra el servidor (DEC-060). La prueba con MySQL y `mysqldump` reales es la de restauración del apartado 5.
+
+En el servidor, el caso CP-CU24-27 (copia en curso) se prueba sin hilos: el volcador falso pide otra copia mientras «vuelca», lo que solo es posible porque el cerrojo no es reentrante.

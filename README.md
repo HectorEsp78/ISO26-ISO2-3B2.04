@@ -98,6 +98,8 @@ Configuración por defecto (`servidor/src/main/resources/servidor.properties`), 
 - `radiodiagnostico.bd.usuario=radiodiagnostico`
 - `radiodiagnostico.bd.contrasena=radiodiagnostico`
 - `radiodiagnostico.imagenes=imagenes`
+- `radiodiagnostico.copias=copias`: carpeta de las copias de seguridad de CU24 (DEC-166).
+- `radiodiagnostico.copias.mysqldump=mysqldump`: orden o ruta de `mysqldump`, que tiene que estar instalado en la máquina del servidor para crear copias de seguridad (DEC-165).
 
 ---
 
