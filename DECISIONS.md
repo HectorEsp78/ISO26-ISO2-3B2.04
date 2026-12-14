@@ -4050,6 +4050,196 @@ Repite la estructura de CU03 y CU04 y mantiene la pantalla sin lógica, con el D
 
 ---
 
+## DEC-147: Alcance de CU17 «Configurar parámetros del sistema»
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+RF17 enumera cinco grupos de parámetros (tipos de prueba, protocolos, horarios, políticas de citación y prioridades). CU17 configura dos de ellos:
+
+- **Tipos de prueba y su protocolo.** El administrador da de alta, modifica, activa y desactiva tipos de prueba. El «protocolo» de un tipo es lo que ya describe la tabla `tipo_prueba`: duración, preparación que debe seguir el paciente, si lleva contraste y si necesita consentimiento informado.
+- **Horario general del centro.** Los tramos de apertura de cada día de la semana.
+
+CU17 solo **guarda y sirve** estos datos. No se cambia el código ni las pruebas de ningún otro caso de uso (DEC-052): CU06, CU13 y CU14 ya leen `tipo_prueba`, así que ven los cambios sin tocar nada; el horario lo podrán consultar con `OBTENER_HORARIO`, pero CU13 sigue con el horario provisional de DEC-044 hasta que su responsable lo adopte.
+
+Quedan fuera, y se anotan como cuestión abierta: las antelaciones de los avisos de CU02 (hoy constantes), los plazos objetivo por prioridad de la lista de espera de CU15 y cualquier otra política de citación.
+
+### Alternativas consideradas
+
+- Incluir también las antelaciones de los avisos. Se descarta porque obligaría a cambiar `NotificacionService` y sus pruebas, que son de otro caso de uso.
+- Un almacén genérico de pares clave-valor. Se descarta porque el plan estima unos cinco parámetros y cada uno tiene reglas propias (por ejemplo, que los tramos no se solapen).
+
+### Justificación
+
+El plan (It19) pide unos cinco parámetros a unas dos horas cada uno y dice que CU17 es la base de citas, listas de espera y pruebas. Se eligen los dos que esos casos de uso ya necesitan hoy y que no obligan a modificar a nadie.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-148: Modelo y validación de los parámetros
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El módulo `comun` añade `TramoHorario` (día, apertura y cierre), `ValidadorTipoPrueba`, `ValidadorHorario` y `ProtocoloConfiguracion`. El tipo de prueba reutiliza el `TipoPrueba` que ya existe.
+
+Reglas del tipo de prueba:
+
+- **Nombre:** obligatorio, de 1 a 100 caracteres sin contar los espacios de los extremos.
+- **Duración:** número entero de minutos, de 5 a 480 y múltiplo de 5.
+- **Preparación:** opcional, hasta 500 caracteres.
+- **Contraste y consentimiento:** sí o no. Los marca el administrador.
+
+Reglas del horario de un día:
+
+- El día va de 1 (lunes) a 7 (domingo).
+- Hasta 4 tramos por día. Cada tramo se escribe `HH:mm`, en múltiplos de 5 minutos, y la apertura es anterior al cierre.
+- Los tramos de un mismo día no se solapan. Dos tramos que solo se tocan (uno cierra a las 14:00 y otro abre a las 14:00) son válidos.
+- Un día sin tramos es un día cerrado.
+
+Errores: `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo (`nombre`, `duracionMinutos`, `preparacion`, `dia`, `tramos`) y, nuevos, `TIPO_PRUEBA_DUPLICADO` y `HORARIO_SOLAPADO`. Se reutiliza `TIPO_PRUEBA_NO_ENCONTRADO` de CU06.
+
+### Alternativas consideradas
+
+- Permitir duraciones de cualquier número de minutos. Se descarta porque las agendas de CU14 y las citas de CU13 trabajan con tramos que, en la práctica, son múltiplos de 5.
+- Considerar solapados los tramos que se tocan. Se descarta porque los dos tramos no se pisan y obligaría a rechazar un horario correcto.
+
+### Justificación
+
+Los límites de 100 y 500 caracteres son los de las columnas de `tipo_prueba`. Las reglas viven en `comun` para que cliente y servidor apliquen las mismas (patrón de CU03 y CU04).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-149: Servicio y reglas de CU17
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Un servicio, `IConfiguracionService`, con seis operaciones: listar los tipos de prueba (todos, activos o no), crear, modificar, cambiar el estado, obtener el horario y guardar el horario de un día. Reglas:
+
+- **Orden de validación:** primero los campos, después las reglas de negocio (que el tipo exista, que el nombre no esté repetido). Un dato mal escrito nunca da un error de otra cosa.
+- **El nombre es único** sin distinguir mayúsculas ni minúsculas; modificar un tipo sin cambiar su nombre es válido. La restricción `UNIQUE` de la base de datos evita el duplicado si dos peticiones coinciden y se traduce a `TIPO_PRUEBA_DUPLICADO`.
+- **Los tipos no se borran**: solo se desactivan, para no dejar solicitudes ni citas sin su tipo. Activar uno que ya está activo (o desactivar uno inactivo) no es un error y deja el tipo como estaba.
+- **Los cambios no son retroactivos.** Modificar o desactivar un tipo no cambia las solicitudes, citas ni pruebas que ya existen; solo afecta a lo que se haga a partir de entonces.
+- **Guardar el horario de un día sustituye todos sus tramos** en una sola transacción: o se guardan todos o no se cambia nada. Guardar un día con cero tramos lo cierra.
+- Las operaciones de CU17 no comprueban quién las pide: el rol de administrador es provisional (DEC-136) hasta que existan CU23 y CU18.
+
+### Alternativas consideradas
+
+- Añadir y quitar tramos de uno en uno. Se descarta porque la pantalla trabaja con el día completo y la comprobación de solapes sería más complicada.
+- Borrar los tipos que no se usan. Se descarta porque exigiría consultar las tablas de otros casos de uso.
+
+### Justificación
+
+Es el mismo criterio de CU14 (franjas sin solape comprobadas dentro de una transacción) y de CU06 (el catálogo se desactiva, no se borra).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-150: Operaciones del protocolo de sockets para CU17
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Seis operaciones, con el formato de DEC-057. Un tipo de prueba viaja como `id;nombre;duracionMinutos;preparacion;requiereContraste;requiereConsentimiento;activo` (siete campos) y un tramo como `dia;apertura;cierre`.
+
+| Operación | Petición | Respuesta |
+|---|---|---|
+| Listar tipos | `LISTAR_TIPOS_PRUEBA` | `OK;n;(tipo)*n`, ordenados por nombre |
+| Crear tipo | `CREAR_TIPO_PRUEBA;nombre;duracion;preparacion;contraste;consentimiento` | `OK;tipo` (activo) |
+| Modificar tipo | `MODIFICAR_TIPO_PRUEBA;id;nombre;duracion;preparacion;contraste;consentimiento` | `OK;tipo` |
+| Cambiar estado | `CAMBIAR_ESTADO_TIPO_PRUEBA;id;activo` | `OK;tipo` |
+| Obtener horario | `OBTENER_HORARIO` | `OK;n;(tramo)*n`, por día y hora de apertura |
+| Guardar horario de un día | `GUARDAR_HORARIO_DIA;dia;n;(apertura;cierre)*n` | `OK;n;(tramo)*n` (el horario completo ya guardado) |
+
+- `contraste`, `consentimiento` y `activo` son `true` o `false`; la hora es `HH:mm`.
+- Errores: `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo, `TIPO_PRUEBA_NO_ENCONTRADO`, `TIPO_PRUEBA_DUPLICADO` y `HORARIO_SOLAPADO`. Un número de argumentos incorrecto da `PETICION_NO_VALIDA`.
+- Un número que no se puede leer da `CAMPO_NO_VALIDO` con el campo; uno vacío llega al servicio como «no indicado» y da `CAMPO_OBLIGATORIO`. Un valor que no es `true` ni `false` en `contraste`, `consentimiento` o `activo` da `CAMPO_NO_VALIDO`.
+
+### Alternativas consideradas
+
+Devolver solo el día guardado en `GUARDAR_HORARIO_DIA`. Se descarta porque la pantalla necesita el horario completo y se ahorra una petición.
+
+### Justificación
+
+Mantiene el protocolo mínimo y con la misma forma que el de CU04 (DEC-140). `OBTENER_HORARIO` es la forma en que el resto de casos de uso podrá leer el horario sin conocer la tabla.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-151: Tablas de CU17
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Los tipos de prueba siguen en `tipo_prueba` sin cambios (DEC-081). Se añade una tabla, `horario_centro`, con `id`, `dia_semana` (1 a 7, con `CHECK`), `apertura` y `cierre` (`TIME`, con `CHECK` de que la apertura es anterior al cierre) y `UNIQUE (dia_semana, apertura)`.
+
+Los datos de ejemplo (`02_datos.sql`) cargan de lunes a viernes de 08:00 a 20:00, el mismo horario provisional de DEC-044, para que el comportamiento del centro no cambie hasta que alguien lo modifique.
+
+### Alternativas consideradas
+
+Una fila por día con las horas en un texto. Se descarta porque la base de datos no podría comprobar los tramos y sería más difícil consultarlos desde otros casos de uso.
+
+### Justificación
+
+Es el criterio de DEC-141: las restricciones de la base de datos son la última defensa y funcionan igual en MySQL y en H2 (modo MySQL).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-152: Estructura del cliente de CU17
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaConfiguracion` (+ FXML) y `TareaConfiguracion`. Sin lógica |
+| Lógica (`logica`) | `GestorConfiguracionCliente`, `ResultadoConfiguracion`, `MensajesConfiguracion` y `FormatosConfiguracion` |
+| Servicio de red (`servicio`) | `ServicioConfiguracion` (interfaz), `ServicioConfiguracionSocket`, `ServicioConfiguracionEnMemoria`, `FabricaServicioConfiguracion` y `ExcepcionServicioConfiguracion` |
+
+- Una pantalla con dos pestañas internas: «Tipos de prueba» (tabla y formulario de alta y modificación, con botón para activar o desactivar) y «Horario del centro» (siete filas, una por día; el día seleccionado se edita escribiendo sus tramos como `08:00-14:00, 16:00-20:00`, y vacío significa cerrado).
+- Es la pestaña «Configuración (CU17)» de la ventana del administrador, junto a «Estadísticas globales (CU21)»; también se abre con `-Dradiodiagnostico.pantalla=configuracion`.
+- Los cambios se envían al pulsar «Guardar»; hasta entonces no se toca nada en el servidor.
+
+### Alternativas consideradas
+
+Dos pantallas independientes. Se descarta porque son dos partes de la misma configuración y comparten el servicio y el gestor.
+
+### Justificación
+
+Repite la estructura de CU04 (DEC-142) y CU21 (DEC-136) y mantiene la lógica en el gestor, que es lo único que cuenta para la cobertura (DEC-060).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -4088,3 +4278,4 @@ Repite la estructura de CU03 y CU04 y mantiene la pantalla sin lógica, con el D
 | 13/12/2026 | Incorporadas las decisiones DEC-137 a DEC-142 derivadas del análisis y diseño de CU04 (alcance, modelo y validación, servicio y reglas, protocolo, tablas y estructura del cliente), pendientes de aprobación. |
 | 13/12/2026 | Incorporadas las decisiones DEC-143 a DEC-146 derivadas del análisis y diseño de CU05 (servicio de consulta de solo lectura, protocolo, semántica de la próxima revisión y estructura del cliente), pendientes de aprobación. |
 | 14/12/2026 | Aprobadas todas las decisiones que estaban pendientes de aprobación (DEC-110 a DEC-116 y DEC-118 a DEC-146), antes de la *release* 0.3.0. |
+| 14/12/2026 | Incorporadas las decisiones DEC-147 a DEC-152 derivadas del análisis y diseño de CU17 (alcance, modelo y validación, servicio y reglas, protocolo, tabla del horario y estructura del cliente), pendientes de aprobación. |
