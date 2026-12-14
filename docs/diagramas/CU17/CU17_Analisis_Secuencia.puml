@@ -1,0 +1,66 @@
+@startuml CU17_Analisis_Secuencia
+title CU17 Configurar parámetros del sistema · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Administrador" as AD
+boundary "IU_Configuracion" as IU
+control "GestorConfiguracion" as GC
+entity "TipoPrueba" as TP
+entity "HorarioCentro" as HC
+
+== Tipos de prueba: ver (flujo 6.1) ==
+AD -> IU : abre la configuración
+IU -> GC : listarTiposDePrueba()
+GC -> TP : leer todos (activos o no)
+GC --> IU : tipos ordenados por nombre
+IU --> AD : muestra la tabla
+
+== Tipos de prueba: crear o modificar (flujos 6.2 y 6.3) ==
+AD -> IU : escribe nombre, duración, preparación, contraste y consentimiento
+IU -> GC : crearTipo(datos) / modificarTipo(tipo, datos)
+GC -> GC : validar datos
+GC -> TP : comprobar que el nombre no está repetido
+GC -> TP : crear o modificar
+GC --> IU : tipo guardado
+IU --> AD : confirma el cambio
+
+alt datos no válidos (FA-01)
+  GC --> IU : error con el dato afectado
+  IU --> AD : marca el dato y explica el error
+else nombre repetido (FA-02)
+  GC --> IU : error
+  IU --> AD : explica que ya existe ese nombre
+else el tipo ya no existe (FA-03)
+  GC --> IU : error
+  IU --> AD : pide actualizar la lista
+end
+
+== Tipos de prueba: activar o desactivar (flujo 6.4) ==
+AD -> IU : selecciona un tipo y pulsa «Desactivar» o «Activar»
+IU -> GC : cambiarEstadoTipo(tipo, activo)
+GC -> TP : cambiar «activo» (lo ya solicitado no cambia)
+GC --> IU : tipo actualizado
+IU --> AD : confirma el cambio
+
+== Horario del centro (flujos 6.5 y 6.6) ==
+AD -> IU : abre la pestaña «Horario del centro»
+IU -> GC : obtenerHorario()
+GC -> HC : leer los tramos de los 7 días
+GC --> IU : horario completo
+IU --> AD : muestra un día por fila
+AD -> IU : escribe los tramos de un día (vacío = cerrado)
+IU -> GC : guardarHorarioDia(dia, tramos)
+GC -> GC : validar día y tramos
+GC -> HC : sustituir los tramos del día
+GC --> IU : horario completo
+IU --> AD : confirma el cambio
+
+alt tramos mal escritos o más de 4 (FA-01)
+  GC --> IU : error
+  IU --> AD : marca el campo y explica el formato
+else tramos solapados (FA-04)
+  GC --> IU : error
+  IU --> AD : pide corregir los tramos; el día no cambia
+end
+@enduml

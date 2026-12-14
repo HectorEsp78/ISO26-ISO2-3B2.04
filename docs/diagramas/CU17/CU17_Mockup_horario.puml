@@ -1,0 +1,25 @@
+@startsalt CU17_Mockup_horario
+title CU17 · Mockup · Horario del centro
+{+
+  <b>Radiodiagnóstico · Configuración del sistema</b>
+  Tipos de prueba y su protocolo, y horario general del centro.
+  ==
+  {/ Tipos de prueba | <b>Horario del centro</b> }
+  {#
+    Día | Horario
+    Lunes | 08:00-14:00, 16:00-20:00
+    Martes | 08:00-20:00
+    Miércoles | 08:00-20:00
+    Jueves | 08:00-20:00
+    Viernes | 08:00-20:00
+    Sábado | 09:00-13:00
+    Domingo | Cerrado
+  }
+  ..
+  <b>Horario del lunes</b>
+  Tramos de apertura, por ejemplo 08:00-14:00, 16:00-20:00 (hasta 4; vacío = cerrado)
+  { "08:00-14:00, 16:00-20:00                    " | [Guardar horario del día] | [Actualizar] }
+  ==
+  <color:green>Horario del lunes guardado.</color>
+}
+@endsalt

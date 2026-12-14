@@ -1,0 +1,64 @@
+@startuml CU17_Analisis_Clases
+title CU17 Configurar parámetros del sistema · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+left to right direction
+allowmixing
+
+actor "Administrador del sistema" as AD
+
+class IU_Configuracion <<boundary>> {
+  mostrarTiposDePrueba(tipos)
+  mostrarFormularioTipo(tipo)
+  mostrarHorario(horario)
+  mostrarResultado(mensaje)
+  mostrarError(mensaje, dato)
+}
+
+class GestorConfiguracion <<control>> {
+  listarTiposDePrueba()
+  crearTipo(datos)
+  modificarTipo(tipo, datos)
+  cambiarEstadoTipo(tipo, activo)
+  obtenerHorario()
+  guardarHorarioDia(dia, tramos)
+}
+
+class TipoPrueba <<entity>> {
+  id
+  nombre : único
+  duracionMinutos : 5..480, de 5 en 5
+  preparacion
+  requiereContraste
+  requiereConsentimiento
+  activo
+}
+
+class HorarioCentro <<entity>> {
+  dia : 1 (lunes) .. 7 (domingo)
+  apertura
+  cierre
+}
+
+class Solicitud <<entity>> {
+  tipoPrueba
+}
+
+class Cita <<entity>> {
+  tipoPrueba
+}
+
+AD -- IU_Configuracion
+IU_Configuracion --> GestorConfiguracion
+GestorConfiguracion --> TipoPrueba : crea, modifica,\nactiva y desactiva\n(nunca borra)
+GestorConfiguracion --> HorarioCentro : sustituye los tramos\nde un día
+Solicitud "0..*" --> "1" TipoPrueba : lee (CU06)
+Cita "0..*" --> "1" TipoPrueba : lee (CU13)
+note right of HorarioCentro
+  Hasta 4 tramos por día, sin solaparse.
+  Un día sin tramos está cerrado.
+  CU13 sigue con su horario provisional (DEC-044)
+  hasta que su responsable lo adopte.
+end note
+@enduml

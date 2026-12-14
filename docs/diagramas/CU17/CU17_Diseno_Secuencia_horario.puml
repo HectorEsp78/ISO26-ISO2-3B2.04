@@ -1,0 +1,47 @@
+@startuml CU17_Diseno_Secuencia_horario
+title CU17 Configurar parámetros del sistema · Diseño · Secuencia de «Guardar el horario de un día»
+skinparam shadowing false
+hide footbox
+
+actor "Administrador" as AD
+participant ":PantallaConfiguracion" as P
+participant ":GestorConfiguracionCliente" as G
+participant ":ServicioConfiguracionSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesConfiguracion" as O
+participant ":ConfiguracionService" as S
+participant ":ConfiguracionDAO" as DAO
+database "MySQL" as BD
+
+AD -> P : elige un día, escribe «08:00-14:00, 16:00-20:00» y pulsa «Guardar horario del día»
+P -> G : guardarHorarioDia(dia, texto)
+G -> G : FormatosConfiguracion.textoATramos y ValidadorHorario.validarHorarioDia
+alt tramos mal escritos, más de 4 o solapados
+  G --> P : ResultadoConfiguracion.error(mensaje, "tramos")
+  P --> AD : marca el campo y explica el formato
+else tramos válidos
+  G -> SS : guardarHorarioDia(dia, tramos)
+  SS -> MP : GUARDAR_HORARIO_DIA;dia;n;apertura;cierre;...
+  MP -> O : atender(argumentos)
+  O -> O : comprobar que hay 2 + 2n argumentos y leer las horas HH:mm
+  O -> S : guardarHorarioDia(dia, tramos)
+  S -> S : ValidadorHorario.validarHorarioDia
+  alt día o tramos no válidos
+    S --> O : ConfiguracionException(CAMPO_NO_VALIDO | HORARIO_SOLAPADO)
+  else válidos
+    S -> DAO : reemplazarDia(dia, tramos)
+    DAO -> BD : BEGIN
+    DAO -> BD : DELETE FROM horario_centro WHERE dia_semana = ?
+    DAO -> BD : INSERT INTO horario_centro (uno por tramo)
+    DAO -> BD : COMMIT (o ROLLBACK si algo falla)
+    S -> DAO : listarHorario()
+    DAO --> S : horario completo
+    S --> O : List<TramoSemanal>
+    O --> MP : OK;n;dia;apertura;cierre;...
+  end
+  MP --> SS : línea de respuesta
+  SS --> G : horario o ExcepcionServicioConfiguracion
+  G --> P : ResultadoConfiguracion
+  P --> AD : confirma «Horario del lunes guardado» y actualiza la tabla, o muestra el error
+end
+@enduml

@@ -1,0 +1,46 @@
+@startuml CU17_Diseno_Secuencia_tipo
+title CU17 Configurar parámetros del sistema · Diseño · Secuencia de «Crear un tipo de prueba»
+skinparam shadowing false
+hide footbox
+
+actor "Administrador" as AD
+participant ":PantallaConfiguracion" as P
+participant ":GestorConfiguracionCliente" as G
+participant ":ServicioConfiguracionSocket" as SS
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesConfiguracion" as O
+participant ":ConfiguracionService" as S
+participant ":ConfiguracionDAO" as DAO
+database "MySQL" as BD
+
+AD -> P : rellena el formulario y pulsa «Crear tipo»
+P -> G : crearTipo(nombre, duracion, preparacion, contraste, consentimiento)
+G -> G : leer la duración y ValidadorTipoPrueba.validarDatos
+alt datos no válidos
+  G --> P : ResultadoConfiguracion.error(mensaje, campo)
+  P --> AD : marca el campo y explica el error
+else datos válidos
+  G -> SS : crearTipo(nombre, duracion, preparacion, contraste, consentimiento)
+  SS -> MP : CREAR_TIPO_PRUEBA;nombre;duracion;preparacion;contraste;consentimiento
+  MP -> O : atender(argumentos)
+  O -> O : leer el número y los booleanos
+  O -> S : crearTipoPrueba(...)
+  S -> S : ValidadorTipoPrueba.validarDatos
+  S -> DAO : existeNombre(nombre, 0)
+  DAO -> BD : SELECT COUNT(*) ... WHERE LOWER(nombre) = LOWER(?)
+  alt nombre repetido
+    S --> O : ConfiguracionException(TIPO_PRUEBA_DUPLICADO)
+  else nombre libre
+    S -> DAO : insertarTipo(nombre, duracion, preparacion, contraste, consentimiento)
+    DAO -> BD : INSERT INTO tipo_prueba (activo = TRUE)
+    note right of DAO : si dos altas coinciden, UNIQUE da\nTIPO_PRUEBA_DUPLICADO (DEC-149)
+    DAO --> S : TipoPrueba
+    S --> O : TipoPrueba
+    O --> MP : OK;id;nombre;duracion;preparacion;contraste;consentimiento;true
+  end
+  MP --> SS : línea de respuesta
+  SS --> G : TipoPrueba o ExcepcionServicioConfiguracion
+  G --> P : ResultadoConfiguracion
+  P --> AD : confirma «Tipo de prueba creado» y recarga la tabla, o muestra el error
+end
+@enduml
