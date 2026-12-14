@@ -41,3 +41,6 @@ docs/reuniones/
 
 # Imágenes diagnósticas guardadas por el servidor (CU09, DEC-071)
 imagenes/
+
+# Copias de seguridad de la base de datos (CU24): tienen datos clínicos
+copias/

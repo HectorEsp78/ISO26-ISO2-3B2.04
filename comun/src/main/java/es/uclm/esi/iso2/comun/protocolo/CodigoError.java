@@ -169,4 +169,10 @@ public enum CodigoError {
     CUENTA_DESACTIVADA,
     /** No hay sesión o el token no es válido, o la sesión se ha cerrado (DEC-162). */
     SESION_NO_VALIDA,
+
+    // --- CU24 ---
+    /** Ya hay una copia de seguridad en curso en el servidor (RN-04, DEC-166). */
+    COPIA_EN_CURSO,
+    /** No se ha podido crear la copia; el detalle es un {@code MotivoFalloCopia} (DEC-167). */
+    COPIA_FALLIDA,
 }
