@@ -1,0 +1,140 @@
+@startuml CU11_Diseno_Clases
+!pragma layout smetana
+title CU11 Consultar estadísticas · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "comun" {
+  class LineaSolicitudesMedico <<record, DTO>> {
+    idTipoPrueba: int
+    tipoPrueba: String
+    pendientes: int
+    citadas: int
+    realizadas: int
+    canceladas: int
+    + total(): int
+    + adherencia(): OptionalDouble
+    + {static} total(lineas): LineaSolicitudesMedico
+  }
+  class LineaEsperasMedico <<record, DTO>> {
+    idTipoPrueba: int
+    tipoPrueba: String
+    prioridad: Prioridad
+    hastaCita: DatosEspera
+    hastaRealizacion: DatosEspera
+    sinCitar: DatosEspera
+  }
+  class LineaUsoRecurso <<record, DTO>> {
+    idRecurso: int
+    recurso: String
+    citas: int
+    minutos: long
+    + porcentajeDe(todas): OptionalDouble
+  }
+  class "DatosEspera (CU16)" as DE <<record>> {
+    numero: int
+    totalDias: long
+    maximoDias: long
+    + media(): OptionalDouble
+  }
+  class ValidadorEstadisticas <<utility>> {
+    + {static} validar(idMedico, desde, hasta): Optional<ErrorCampo>
+  }
+  class "ValidadorSolicitud (CU06)" as VS
+  class "ValidadorInformeOperativo (CU16)" as VIO
+  class ProtocoloEstadisticas <<utility>> {
+    + {static} ESTADISTICAS_SOLICITUDES
+    + {static} ESTADISTICAS_ESPERAS
+    + {static} ESTADISTICAS_RECURSOS
+    + {static} peticion(op, idMedico, desde, hasta, idTipo): String
+    + {static} respuestaSolicitudes(lineas): String
+    + {static} respuestaEsperas(lineas): String
+    + {static} respuestaRecursos(lineas): String
+    + {static} solicitudesDesdeCampos(campos): List
+    + {static} esperasDesdeCampos(campos): List
+    + {static} recursosDesdeCampos(campos): List
+  }
+  LineaEsperasMedico *-- "3" DE
+  ValidadorEstadisticas ..> VS : médico
+  ValidadorEstadisticas ..> VIO : periodo
+}
+
+package "servidor" {
+  class OperacionesEstadisticas <<red>> {
+    + {static} registrar(manejador, servicio)
+  }
+  interface IEstadisticasService {
+    + solicitudes(idMedico, desde, hasta, idTipo): List<LineaSolicitudesMedico>
+    + esperas(idMedico, desde, hasta, idTipo): List<LineaEsperasMedico>
+    + recursos(idMedico, desde, hasta, idTipo): List<LineaUsoRecurso>
+  }
+  class EstadisticasService {
+    - reloj: Clock
+    - comprobar(idMedico, desde, hasta, idTipo): List<TipoPrueba>
+  }
+  class CalculadoraEstadisticas <<utility>> {
+    + {static} solicitudes(tipos, datos)
+    + {static} esperas(tipos, datos, hoy)
+    + {static} recursos(recursos, datos)
+  }
+  interface IEstadisticasDAO {
+    + solicitudes(idMedico, desde, hasta, idTipo): List<DatoSolicitudMedico>
+  }
+  class EstadisticasDAO {
+    SELECT solicitud LEFT JOIN cita LEFT JOIN prueba
+  }
+  class DatoSolicitudMedico <<record>> {
+    idTipoPrueba, prioridad, estado
+    fechaSolicitud, diaCita
+    idRecurso, minutosCita, diaRealizacion
+  }
+  class EstadisticasException
+  interface "ICitaService (CU13)" as ICS {
+    + listarTiposPrueba()
+    + listarRecursos()
+  }
+  OperacionesEstadisticas --> IEstadisticasService
+  IEstadisticasService <|.. EstadisticasService
+  EstadisticasService --> IEstadisticasDAO
+  EstadisticasService --> ICS
+  EstadisticasService ..> CalculadoraEstadisticas
+  EstadisticasService ..> EstadisticasException
+  IEstadisticasDAO <|.. EstadisticasDAO
+  EstadisticasDAO ..> DatoSolicitudMedico
+}
+
+package "cliente" {
+  class PantallaEstadisticas <<boundary, JavaFX>>
+  class TareaEstadisticas
+  class GestorEstadisticasCliente <<control>> {
+    - idMedico: String
+    + tiposPrueba(): ResultadoEstadisticas
+    + solicitudes(desde, hasta, idTipo): ResultadoEstadisticas
+    + esperas(desde, hasta, idTipo): ResultadoEstadisticas
+    + recursos(desde, hasta, idTipo): ResultadoEstadisticas
+  }
+  class "ResultadoEstadisticas<T>" as RE <<record>>
+  class MensajesEstadisticas
+  class FormatosEstadisticas
+  interface ServicioEstadisticas
+  class ServicioEstadisticasSocket
+  class ServicioEstadisticasEnMemoria
+  class FabricaServicioEstadisticas
+  PantallaEstadisticas --> GestorEstadisticasCliente
+  PantallaEstadisticas ..> TareaEstadisticas
+  GestorEstadisticasCliente --> ServicioEstadisticas
+  GestorEstadisticasCliente ..> RE
+  GestorEstadisticasCliente ..> MensajesEstadisticas
+  GestorEstadisticasCliente ..> FormatosEstadisticas
+  ServicioEstadisticas <|.. ServicioEstadisticasSocket
+  ServicioEstadisticas <|.. ServicioEstadisticasEnMemoria
+  FabricaServicioEstadisticas ..> ServicioEstadisticas
+}
+
+GestorEstadisticasCliente ..> ValidadorEstadisticas
+ServicioEstadisticasSocket ..> ProtocoloEstadisticas
+OperacionesEstadisticas ..> ProtocoloEstadisticas
+EstadisticasService ..> ValidadorEstadisticas
+ServicioEstadisticasSocket ..> OperacionesEstadisticas : TCP (DEC-039)
+@enduml

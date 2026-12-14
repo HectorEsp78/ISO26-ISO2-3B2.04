@@ -317,3 +317,87 @@ CREATE TABLE IF NOT EXISTS lista_espera (
     INDEX idx_lista_espera_solicitud (id_solicitud, estado),
     INDEX idx_lista_espera_paciente (dni_paciente)
 );
+
+-- ---------------------------------------------------------------------
+-- CU07 Prescribir prueba de seguimiento
+-- Especialización periódica de CU06. Sin claves ajenas a paciente (CU12) ni
+-- solicitud (CU06) para no acoplar el esquema; el servidor valida a través de
+-- IPacienteService, ICatalogoPruebas e ISolicitudService. La clave primaria
+-- (id_seguimiento, numero_ciclo) en ciclo_seguimiento garantiza idempotencia (RN-08).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS prescripcion_seguimiento (
+    id                     BIGINT       NOT NULL AUTO_INCREMENT,
+    dni_paciente           CHAR(9)      NOT NULL,
+    id_medico              VARCHAR(20)  NOT NULL,
+    id_tipo_prueba         INT          NOT NULL,
+    indicacion_clinica     VARCHAR(500) NOT NULL,
+    justificacion          VARCHAR(500) NOT NULL,
+    prioridad              VARCHAR(10)  NOT NULL,
+    intervalo_periodicidad INT          NOT NULL,
+    unidad_periodicidad    VARCHAR(10)  NOT NULL,
+    fecha_primera_revision DATE         NOT NULL,
+    fecha_proxima_revision DATE         NULL,
+    fecha_fin              DATE         NULL,
+    max_revisiones         INT          NULL,
+    revisiones_generadas   INT          NOT NULL DEFAULT 0,
+    fecha_prescripcion     DATETIME     NOT NULL,
+    estado                 VARCHAR(12)  NOT NULL DEFAULT 'ACTIVO',
+    motivo_finalizacion    VARCHAR(255) NULL,
+    fecha_finalizacion     DATETIME     NULL,
+    CONSTRAINT pk_prescripcion_seguimiento PRIMARY KEY (id),
+    CONSTRAINT fk_seguimiento_tipo_prueba FOREIGN KEY (id_tipo_prueba) REFERENCES tipo_prueba (id),
+    CONSTRAINT ck_seguimiento_prioridad CHECK (prioridad IN ('URGENTE', 'PREFERENTE', 'ORDINARIO')),
+    CONSTRAINT ck_seguimiento_unidad CHECK (unidad_periodicidad IN ('DIAS', 'SEMANAS', 'MESES', 'ANOS')),
+    CONSTRAINT ck_seguimiento_estado CHECK (estado IN ('ACTIVO', 'FINALIZADO')),
+    CONSTRAINT ck_seguimiento_intervalo CHECK (intervalo_periodicidad > 0),
+    CONSTRAINT ck_seguimiento_revisiones CHECK (revisiones_generadas >= 0),
+    INDEX idx_seguimiento_medico_estado (id_medico, estado, fecha_proxima_revision),
+    INDEX idx_seguimiento_activos_fecha (estado, fecha_proxima_revision),
+    INDEX idx_seguimiento_paciente (dni_paciente)
+);
+
+CREATE TABLE IF NOT EXISTS ciclo_seguimiento (
+    id_seguimiento   BIGINT   NOT NULL,
+    numero_ciclo     INT      NOT NULL,
+    fecha_prevista   DATE     NOT NULL,
+    id_solicitud     BIGINT   NOT NULL,
+    fecha_generacion DATETIME NOT NULL,
+    CONSTRAINT pk_ciclo_seguimiento PRIMARY KEY (id_seguimiento, numero_ciclo),
+    CONSTRAINT fk_ciclo_seguimiento FOREIGN KEY (id_seguimiento) REFERENCES prescripcion_seguimiento (id) ON DELETE CASCADE,
+    CONSTRAINT ck_ciclo_numero CHECK (numero_ciclo >= 1)
+);
+
+-- ---------------------------------------------------------------------
+-- CU04 Registrar incidencias y encuestas (DEC-141)
+-- dni_paciente e id_prueba no llevan clave ajena, como notificacion y prueba: el servidor comprueba
+-- que el paciente existe y está activo (DEC-064) y que la prueba es suya y está realizada.
+-- El UNIQUE sobre id_prueba garantiza una sola encuesta por prueba aunque dos envíos coincidan (RN-06).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS incidencia_paciente (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    dni_paciente CHAR(9)      NOT NULL,
+    categoria    VARCHAR(15)  NOT NULL,
+    id_prueba    BIGINT       NULL,
+    descripcion  VARCHAR(500) NOT NULL,
+    fecha_hora   DATETIME     NOT NULL,
+    CONSTRAINT pk_incidencia_paciente PRIMARY KEY (id),
+    CONSTRAINT ck_incidencia_paciente_categoria CHECK (categoria IN ('ATENCION', 'ESPERA', 'INSTALACIONES', 'ADMINISTRATIVA', 'OTRA')),
+    INDEX idx_incidencia_paciente (dni_paciente, fecha_hora)
+);
+
+CREATE TABLE IF NOT EXISTS encuesta_satisfaccion (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    dni_paciente  CHAR(9)      NOT NULL,
+    id_prueba     BIGINT       NOT NULL,
+    trato         INT          NOT NULL,
+    espera        INT          NOT NULL,
+    instalaciones INT          NOT NULL,
+    comentario    VARCHAR(500) NULL,
+    fecha_hora    DATETIME     NOT NULL,
+    CONSTRAINT pk_encuesta_satisfaccion PRIMARY KEY (id),
+    CONSTRAINT uk_encuesta_prueba UNIQUE (id_prueba),
+    CONSTRAINT ck_encuesta_trato CHECK (trato BETWEEN 1 AND 5),
+    CONSTRAINT ck_encuesta_espera CHECK (espera BETWEEN 1 AND 5),
+    CONSTRAINT ck_encuesta_instalaciones CHECK (instalaciones BETWEEN 1 AND 5),
+    INDEX idx_encuesta_paciente (dni_paciente)
+);

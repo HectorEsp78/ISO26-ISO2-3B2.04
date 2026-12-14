@@ -1,0 +1,120 @@
+@startuml CU16_Analisis_Secuencia
+title CU16 Generar informes operativos · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Personal\nAdministrativo" as A
+boundary "PantallaInformesOperativos" as P
+control "GestorInformesOperativos" as G
+entity "Recurso\n(CU13)" as R
+entity "TipoPrueba\n(CU06)" as T
+entity "Agenda\n(CU14)" as AG
+entity "Cita\n(CU13)" as C
+entity "EntradaListaEspera\n(CU15)" as E
+entity "Solicitud\n(CU06)" as S
+
+== Informe de ocupación de las agendas (flujo 6.1) ==
+A -> P : elegirInforme(ocupación)
+P -> G : obtenerRecursos()
+G -> R : listar()
+R --> G : recursos
+G --> P : recursos
+P --> A : mostrarCriterios(recursos)
+A -> P : introducirCriterios(desde, hasta, recurso) y pulsa «Generar»
+P -> G : generarOcupacion(desde, hasta, idRecurso)
+G -> G : validarPeriodo(desde, hasta)
+opt se ha indicado un recurso
+  G -> R : existe(idRecurso)
+  R --> G : sí / no
+end
+alt falta una fecha, no es válida o «hasta» es anterior a «desde» (FA-01, FA-02)\no el recurso no existe (FA-03)
+  G --> P : error(campo)
+  P --> A : marca el campo y no genera el informe
+else criterios correctos
+  G -> AG : buscar(idRecurso, desde, hasta)
+  AG --> G : agendas con sus franjas
+  G -> C : buscarNoCanceladas(idRecurso, desde, hasta)
+  C --> G : citas PROGRAMADA y REALIZADA
+  loop por cada recurso
+    G -> G : sumar los minutos de las franjas DISPONIBLE (RN-03)
+    G -> G : sumar los minutos de las citas que caben en ellas (RN-04)\ny contar las que quedan fuera de agenda (RN-05)
+  end
+  G --> P : informe de ocupación
+  P --> A : mostrarOcupacion(informe)
+  note right of P
+    FA-05: un recurso sin tiempo disponible
+    se muestra sin porcentaje.
+  end note
+end
+
+== Informe de tiempos de espera (flujo 6.2) ==
+A -> P : elegirInforme(tiempos de espera)
+P -> G : obtenerTiposPrueba()
+G -> T : listar()
+T --> G : tipos de prueba
+G --> P : tipos de prueba
+P --> A : mostrarCriterios(tiposPrueba)
+A -> P : introducirCriterios(desde, hasta, tipoPrueba) y pulsa «Generar»
+P -> G : generarEsperas(desde, hasta, idTipoPrueba)
+G -> G : validarPeriodo(desde, hasta)
+opt se ha indicado un tipo de prueba
+  G -> T : existe(idTipoPrueba)
+  T --> G : sí / no
+end
+alt periodo no válido (FA-01, FA-02) o el tipo de prueba no existe (FA-04)
+  G --> P : error(campo)
+  P --> A : marca el campo y no genera el informe
+else criterios correctos
+  G -> E : buscarPorFechaEntrada(desde, hasta, idTipoPrueba)
+  E --> G : entradas ASIGNADA y EN_ESPERA (RN-06)
+  loop por cada entrada EN_ESPERA
+    G -> S : estado(idSolicitud)
+    S --> G : estado de la solicitud
+    G -> G : descartarla si no está PENDIENTE_DE_CITAR (RN-07)
+  end
+  G -> G : calcular la espera media y máxima por tipo de prueba\ny prioridad, con las asignadas aparte (RN-08)
+  alt no queda ninguna entrada (FA-06)
+    G --> P : informe vacío
+    P --> A : informa de que no hay datos en el periodo
+  else hay entradas
+    G --> P : informe de tiempos de espera
+    P --> A : mostrarEsperas(informe)
+  end
+end
+
+== Informe de cancelaciones (flujo 6.3) ==
+A -> P : elegirInforme(cancelaciones)
+P -> G : obtenerTiposPrueba()
+G -> T : listar()
+T --> G : tipos de prueba
+G --> P : tipos de prueba
+P --> A : mostrarCriterios(tiposPrueba)
+A -> P : introducirCriterios(desde, hasta, tipoPrueba) y pulsa «Generar»
+P -> G : generarCancelaciones(desde, hasta, idTipoPrueba)
+G -> G : validarPeriodo(desde, hasta)
+opt se ha indicado un tipo de prueba
+  G -> T : existe(idTipoPrueba)
+  T --> G : sí / no
+end
+alt periodo no válido (FA-01, FA-02) o el tipo de prueba no existe (FA-04)
+  G --> P : error(campo)
+  P --> A : marca el campo y no genera el informe
+else criterios correctos
+  G -> C : buscarPorFechaInicio(desde, hasta, idTipoPrueba)
+  C --> G : citas en cualquier estado (RN-09)
+  alt no hay citas (FA-06)
+    G --> P : informe vacío
+    P --> A : informa de que no hay datos en el periodo
+  else hay citas
+    G -> G : contar las citas y las canceladas por tipo de prueba
+    G -> G : agrupar las canceladas por motivo (RN-10)
+    G --> P : informe de cancelaciones
+    P --> A : mostrarCancelaciones(informe)
+  end
+end
+
+note over A, S
+  FA-07: si no hay conexión con el servidor, se informa del error y no se pierden los datos introducidos.
+  RN-02: CU16 solo consulta; ningún flujo modifica datos.
+end note
+@enduml

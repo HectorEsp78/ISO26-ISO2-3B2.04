@@ -1,0 +1,56 @@
+@startuml CU21_Analisis_Secuencia
+title CU21 Generar estadísticas globales · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Administrador\ndel Sistema" as ADM
+boundary "IU_EstadisticasGlobales" as IU
+control "GestorEstadisticasGlobales" as G
+entity "TipoPrueba (CU06)" as TP
+entity "Solicitud (CU06)" as S
+entity "Cita (CU13)" as C
+entity "Prueba (CU10)" as PR
+
+ADM -> IU : abre «Estadísticas globales»
+IU -> G : tipos de prueba para el filtro
+G -> TP : todos (también inactivos)
+G --> IU : tipos
+ADM -> IU : elige estadística, periodo\n[y tipo de prueba] y «Consultar»
+IU -> G : consultar(estadística, desde, hasta, tipo)
+G -> G : validar periodo y tipo de prueba
+
+alt FA-01 / FA-02 falta una fecha, no es válida o «hasta» < «desde»\nFA-03 el tipo de prueba no existe
+  G --> IU : error con el campo
+  IU --> ADM : marca el campo y explica el formato
+else datos correctos
+  G -> S : solicitudes de TODOS los médicos del periodo\n[del tipo elegido] (RN-01, RN-02)
+  loop por cada solicitud
+    G -> C : cita no cancelada (día, recurso, duración)
+    G -> PR : prueba REALIZADA (día)
+  end
+  alt 6.1 Solicitudes y adherencia
+    G -> G : contar por tipo y estado;\nadherencia = realizadas / (realizadas + canceladas) (RN-05)
+    G --> IU : líneas por tipo de prueba
+    IU --> ADM : tabla con la línea «Total»
+  else 6.2 Tiempos de espera
+    G -> G : días hasta la cita, hasta la prueba\ny sin cita hasta hoy (RN-03)
+    G --> IU : líneas por tipo y prioridad
+    IU --> ADM : media, número y máxima de cada grupo
+  else 6.3 Uso de recursos
+    G -> G : citas y minutos por recurso (RN-04)
+    G --> IU : líneas por recurso
+    IU --> ADM : citas, tiempo y parte del total
+  else 6.4 Uso por médico
+    G -> G : contar por médico y estado;\nadherencia de cada médico (RN-05, RN-06)
+    G --> IU : líneas por médico
+    IU --> ADM : tabla con la línea «Total»
+  end
+  alt FA-04 / FA-05 no hay solicitudes (o ninguna con cita)
+    IU --> ADM : tabla vacía y aviso
+  end
+end
+
+alt FA-07 sin conexión con el servidor
+  IU --> ADM : informa del error sin borrar lo escrito
+end
+@enduml

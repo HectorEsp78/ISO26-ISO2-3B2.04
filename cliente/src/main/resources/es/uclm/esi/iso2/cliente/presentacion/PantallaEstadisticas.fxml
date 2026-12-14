@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaEstadisticas (CU11): flujos 6.1 (solicitudes y adherencia), 6.2 (esperas) y 6.3 (recursos) -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaEstadisticas"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Mis estadísticas" styleClass="titulo"/>
+            <Label text="Tus solicitudes de un periodo: estados y adherencia, tiempos de espera y uso de recursos."
+                   styleClass="nota"/>
+            <Label fx:id="etiquetaMedico" styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="14" right="20" bottom="14" left="20"/></padding>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Estadística"/>
+                <ComboBox fx:id="comboEstadistica" prefWidth="250"/>
+                <Label text="Tipo de prueba"/>
+                <ComboBox fx:id="comboTipoPrueba" prefWidth="260"/>
+            </HBox>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Desde *"/>
+                <TextField fx:id="filtroDesde" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#consultar"/>
+                <Label text="Hasta *"/>
+                <TextField fx:id="filtroHasta" promptText="dd/mm/aaaa" prefColumnCount="9" onAction="#consultar"/>
+                <Button fx:id="botonConsultar" text="Consultar" defaultButton="true" onAction="#consultar"
+                        styleClass="boton-principal"/>
+                <Button fx:id="botonLimpiar" text="Limpiar" onAction="#limpiar"/>
+            </HBox>
+            <StackPane VBox.vgrow="ALWAYS">
+                <TableView fx:id="tablaSolicitudes"/>
+                <TableView fx:id="tablaEsperas" visible="false"/>
+                <TableView fx:id="tablaRecursos" visible="false"/>
+            </StackPane>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>

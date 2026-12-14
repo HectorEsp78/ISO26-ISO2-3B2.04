@@ -131,4 +131,18 @@ public enum CodigoError {
     PRIORIDAD_SIN_CAMBIO,
     /** No hay huecos disponibles para el recurso y rango de fechas elegidos (FA-07). */
     SIN_HUECOS_DISPONIBLES,
+
+    // --- CU07 ---
+    /** No existe ninguna prescripción de seguimiento con ese identificador o pertenece a otro médico (FA-10). */
+    SEGUIMIENTO_NO_ENCONTRADO,
+    /** El seguimiento ya está FINALIZADO y es de solo lectura (RN-10, FA-10). */
+    SEGUIMIENTO_NO_MODIFICABLE,
+    /** La unidad o el intervalo de periodicidad no están dentro de los rangos permitidos (RN-04, FA-04). */
+    PERIODICIDAD_NO_VALIDA,
+    /** La fecha de primera revisión, la fecha fin o el número máximo de revisiones no son válidos (RN-05, FA-05). */
+    VIGENCIA_NO_VALIDA,
+
+    // --- CU04 ---
+    /** Ya hay una encuesta de ese paciente para esa prueba; solo se puede valorar una vez (RN-06, DEC-139). */
+    ENCUESTA_YA_EXISTE,
 }

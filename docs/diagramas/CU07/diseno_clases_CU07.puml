@@ -1,0 +1,317 @@
+@startuml diseno_clases_CU07
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+!pragma layout smetana
+set separator none
+left to right direction
+
+title Diagrama de Clases de Diseño - CU07: Prescribir prueba de seguimiento
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  enum UnidadPeriodicidad {
+    DIAS
+    SEMANAS
+    MESES
+    ANOS
+  }
+
+  enum EstadoSeguimiento {
+    ACTIVO
+    FINALIZADO
+  }
+
+  enum Prioridad <<CU06>> {
+    URGENTE
+    PREFERENTE
+    ORDINARIO
+  }
+
+  class PrescripcionSeguimiento <<DTO record>> {
+    + id: long
+    + dniPaciente: String
+    + idMedico: String
+    + idTipoPrueba: int
+    + indicacionClinica: String
+    + justificacion: String
+    + prioridad: Prioridad
+    + intervaloPeriodicidad: int
+    + unidadPeriodicidad: UnidadPeriodicidad
+    + fechaPrimeraRevision: LocalDate
+    + fechaProximaRevision: LocalDate
+    + fechaFin: LocalDate
+    + maxRevisiones: Integer
+    + revisionesGeneradas: int
+    + fechaPrescripcion: LocalDateTime
+    + estado: EstadoSeguimiento
+    + motivoFinalizacion: String
+    + fechaFinalizacion: LocalDateTime
+    + estaActivo(): boolean
+  }
+
+  class CicloSeguimiento <<DTO record>> {
+    + idSeguimiento: long
+    + numeroCiclo: int
+    + fechaPrevista: LocalDate
+    + idSolicitud: long
+    + fechaGeneracion: LocalDateTime
+  }
+
+  class PrescribirSeguimientoRequestDTO <<DTO record>> {
+    + idMedico: String
+    + dniPaciente: String
+    + idTipoPrueba: int
+    + indicacionClinica: String
+    + justificacion: String
+    + prioridad: Prioridad
+    + intervaloPeriodicidad: int
+    + unidadPeriodicidad: UnidadPeriodicidad
+    + fechaPrimeraRevision: LocalDate
+    + fechaFin: LocalDate
+    + maxRevisiones: Integer
+  }
+
+  class FiltroSeguimientosDTO <<DTO record>> {
+    + dniPaciente: String
+    + idTipoPrueba: Integer
+    + estado: EstadoSeguimiento
+  }
+
+  class FinalizarSeguimientoRequestDTO <<DTO record>> {
+    + idMedico: String
+    + idSeguimiento: long
+    + motivo: String
+  }
+
+  class DetalleSeguimientoDTO <<DTO record>> {
+    + prescripcion: PrescripcionSeguimiento
+    + ciclos: List<CicloSeguimiento>
+  }
+
+  class ValidadorSeguimiento <<utilidad>> {
+    + MAX_MOTIVO: int = 255
+    + MAX_REVISIONES: int = 100
+    + validarPrescripcion(req: PrescribirSeguimientoRequestDTO, hoy: LocalDate): Optional<ErrorCampo>
+    + validarMotivoFinalizacion(motivo: String): Optional<ErrorCampo>
+    + calcularSiguienteFecha(base: LocalDate, intervalo: int, unidad: UnidadPeriodicidad): LocalDate
+  }
+
+  class ProtocoloSeguimientos <<utilidad>> {
+    + PRESCRIBIR_SEGUIMIENTO: String
+    + BUSCAR_SEGUIMIENTOS: String
+    + OBTENER_SEGUIMIENTO: String
+    + FINALIZAR_SEGUIMIENTO: String
+    + peticionPrescribir(req: PrescribirSeguimientoRequestDTO): String
+    + peticionBuscar(idMedico: String, f: FiltroSeguimientosDTO): String
+    + peticionObtener(idMedico: String, idSeguimiento: long): String
+    + peticionFinalizar(req: FinalizarSeguimientoRequestDTO): String
+    + respuestaSeguimiento(s: PrescripcionSeguimiento): String
+    + respuestaSeguimientos(lista: List<PrescripcionSeguimiento>): String
+    + respuestaDetalle(d: DetalleSeguimientoDTO): String
+    + respuestaError(codigo: CodigoError, detalle: String): String
+  }
+
+  class ProtocoloSolicitudes <<CU06>> {
+    + LISTAR_TIPOS_PRUEBA_ACTIVOS: String
+  }
+
+  enum CodigoError <<CU07>> {
+    SEGUIMIENTO_NO_ENCONTRADO
+    SEGUIMIENTO_NO_MODIFICABLE
+    PERIODICIDAD_NO_VALIDA
+    VIGENCIA_NO_VALIDA
+  }
+
+  PrescripcionSeguimiento --> UnidadPeriodicidad
+  PrescripcionSeguimiento --> EstadoSeguimiento
+  PrescripcionSeguimiento --> Prioridad
+  DetalleSeguimientoDTO --> PrescripcionSeguimiento
+  DetalleSeguimientoDTO "1" *-- "0..*" CicloSeguimiento
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  class OperacionesSeguimientos <<red>> {
+    - service: ISeguimientoService
+    + registrar(m: ManejadorPeticiones, s: ISeguimientoService): void
+    - responder(op: Supplier<String>): String
+  }
+
+  class ManejadorPeticiones <<CU12>> {
+    + registrar(nombre: String, operacion: Function<List<String>, String>): void
+    + atender(linea: String): String
+  }
+
+  class PlanificadorSeguimientos <<AutoCloseable>> {
+    + PERIODO_POR_DEFECTO_MINUTOS: long = 60
+    - service: ISeguimientoService
+    - ejecutor: ScheduledExecutorService
+    + arrancar(): void
+    + revisar(): void
+    + close(): void
+  }
+
+  interface ISeguimientoService {
+    + prescribirSeguimiento(req: PrescribirSeguimientoRequestDTO): PrescripcionSeguimiento
+    + buscarSeguimientos(idMedico: String, filtro: FiltroSeguimientosDTO): List<PrescripcionSeguimiento>
+    + obtenerDetalle(idMedico: String, idSeguimiento: long): DetalleSeguimientoDTO
+    + finalizarSeguimiento(req: FinalizarSeguimientoRequestDTO): PrescripcionSeguimiento
+    + revisarSeguimientos(): int
+    + listarSeguimientosPaciente(dniPaciente: String): List<PrescripcionSeguimiento>
+  }
+
+  class SeguimientoService {
+    + ANTELACION_DEFECTO_DIAS: int = 15
+    - dao: ISeguimientoDAO
+    - pacientes: IPacienteService
+    - catalogo: ICatalogoPruebas
+    - solicitudes: ISolicitudService
+    - validador: ValidadorSeguimiento
+    - reloj: Clock
+    - antelacionDias: int
+    + prescribirSeguimiento(req: PrescribirSeguimientoRequestDTO): PrescripcionSeguimiento
+    + buscarSeguimientos(idMedico: String, filtro: FiltroSeguimientosDTO): List<PrescripcionSeguimiento>
+    + obtenerDetalle(idMedico: String, idSeguimiento: long): DetalleSeguimientoDTO
+    + finalizarSeguimiento(req: FinalizarSeguimientoRequestDTO): PrescripcionSeguimiento
+    + revisarSeguimientos(): int
+    + listarSeguimientosPaciente(dniPaciente: String): List<PrescripcionSeguimiento>
+    - procesarCicloSiProcede(seg: PrescripcionSeguimiento, hoy: LocalDate): boolean
+  }
+
+  interface ISeguimientoDAO {
+    + crear(seg: PrescripcionSeguimiento): PrescripcionSeguimiento
+    + buscarPorMedico(idMedico: String, filtro: FiltroSeguimientosDTO): List<PrescripcionSeguimiento>
+    + buscarPorPaciente(dniPaciente: String): List<PrescripcionSeguimiento>
+    + buscarPorId(id: long): Optional<PrescripcionSeguimiento>
+    + buscarActivosHasta(fechaLimite: LocalDate): List<PrescripcionSeguimiento>
+    + existeCiclo(idSeguimiento: long, numeroCiclo: int): boolean
+    + registrarCiclo(ciclo: CicloSeguimiento): void
+    + listarCiclos(idSeguimiento: long): List<CicloSeguimiento>
+    + actualizarAvance(id: long, revisiones: int, proxima: LocalDate, estado: EstadoSeguimiento, motivo: String, fin: LocalDateTime): boolean
+    + marcarFinalizado(id: long, motivo: String, fechaFin: LocalDateTime): boolean
+  }
+
+  class SeguimientoDAO {
+    - conexiones: FabricaConexiones
+  }
+
+  class SeguimientoException {
+    - codigo: CodigoError
+    - detalle: String
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+
+  interface IPacienteService <<CU12>> {
+    + comprobar(dni: String): EstadoPaciente
+  }
+
+  interface ICatalogoPruebas <<CU06>> {
+    + listarTiposPruebaActivos(): List<TipoPrueba>
+    + obtenerTipoPrueba(id: int): TipoPrueba
+  }
+
+  interface ISolicitudService <<CU06>> {
+    + crearSolicitud(idMedico: String, datos: DatosSolicitud): Solicitud
+  }
+
+  class FabricaConexiones <<CU12>> {
+    + abrir(): Connection
+  }
+
+  SeguimientoService ..|> ISeguimientoService
+  SeguimientoDAO ..|> ISeguimientoDAO
+  OperacionesSeguimientos --> ISeguimientoService : delega
+  OperacionesSeguimientos ..> ManejadorPeticiones : registra
+  OperacionesSeguimientos ..> ProtocoloSeguimientos : codifica/decodifica
+  PlanificadorSeguimientos --> ISeguimientoService : revisa periódicamente (RN-07)
+  SeguimientoService --> ISeguimientoDAO : persiste
+  SeguimientoService --> IPacienteService : comprueba activo (RN-02, RN-09)
+  SeguimientoService --> ICatalogoPruebas : comprueba tipo activo (RN-02)
+  SeguimientoService --> ISolicitudService : crea solicitud PENDIENTE_DE_CITAR (RN-07)
+  SeguimientoService --> ValidadorSeguimiento : valida y calcula fechas
+  SeguimientoService ..> SeguimientoException : lanza
+  SeguimientoDAO --> FabricaConexiones : JDBC MySQL
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaSeguimientos <<presentación JavaFX>> {
+    - gestor: GestorSeguimientosCliente
+    - tablaSeguimientos: TableView<PrescripcionSeguimiento>
+    + cargarSeguimientos(): void
+    + onNuevaPrescripcion(): void
+    + onVerDetalle(): void
+    + onFinalizarSeguimiento(): void
+  }
+
+  class FormularioPrescripcionSeguimiento <<presentación JavaFX>> {
+    - gestor: GestorSeguimientosCliente
+    + mostrar(idMedico: String): Optional<PrescripcionSeguimiento>
+  }
+
+  class DialogoFinalizarSeguimiento <<presentación JavaFX>> {
+    - gestor: GestorSeguimientosCliente
+    + mostrar(seg: PrescripcionSeguimiento): Optional<PrescripcionSeguimiento>
+  }
+
+  class GestorSeguimientosCliente <<lógica / control>> {
+    - servicio: IServicioSeguimientos
+    - validador: ValidadorSeguimiento
+    + cargarTiposPruebaActivos(): ResultadoSeguimiento<List<TipoPrueba>>
+    + buscar(idMedico: String, filtro: FiltroSeguimientosDTO): ResultadoSeguimiento<List<PrescripcionSeguimiento>>
+    + obtenerDetalle(idMedico: String, idSeguimiento: long): ResultadoSeguimiento<DetalleSeguimientoDTO>
+    + prescribir(req: PrescribirSeguimientoRequestDTO): ResultadoSeguimiento<PrescripcionSeguimiento>
+    + finalizar(idMedico: String, idSeguimiento: long, motivo: String): ResultadoSeguimiento<PrescripcionSeguimiento>
+  }
+
+  class ResultadoSeguimiento<T> <<DTO record>> {
+    + exito: boolean
+    + valor: T
+    + mensaje: String
+    + campoConError: String
+  }
+
+  interface IServicioSeguimientos {
+    + listarTiposPruebaActivos(): List<TipoPrueba>
+    + prescribirSeguimiento(req: PrescribirSeguimientoRequestDTO): PrescripcionSeguimiento
+    + buscarSeguimientos(idMedico: String, filtro: FiltroSeguimientosDTO): List<PrescripcionSeguimiento>
+    + obtenerDetalle(idMedico: String, idSeguimiento: long): DetalleSeguimientoDTO
+    + finalizarSeguimiento(req: FinalizarSeguimientoRequestDTO): PrescripcionSeguimiento
+  }
+
+  class ServicioSeguimientosSocket {
+    - host: String
+    - puerto: int
+  }
+
+  class ServicioSeguimientosEnMemoria
+
+  class FabricaServicioSeguimientos {
+    + crear(propiedades: Properties): IServicioSeguimientos
+  }
+
+  class ExcepcionServicioSeguimientos {
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+
+  PantallaSeguimientos --> GestorSeguimientosCliente
+  PantallaSeguimientos ..> FormularioPrescripcionSeguimiento : abre
+  PantallaSeguimientos ..> DialogoFinalizarSeguimiento : abre
+  FormularioPrescripcionSeguimiento --> GestorSeguimientosCliente
+  DialogoFinalizarSeguimiento --> GestorSeguimientosCliente
+  GestorSeguimientosCliente --> IServicioSeguimientos : utiliza
+  GestorSeguimientosCliente --> ValidadorSeguimiento : prevalida
+  GestorSeguimientosCliente ..> ResultadoSeguimiento : retorna
+  ServicioSeguimientosSocket ..|> IServicioSeguimientos
+  ServicioSeguimientosEnMemoria ..|> IServicioSeguimientos
+  FabricaServicioSeguimientos ..> IServicioSeguimientos : crea
+  IServicioSeguimientos ..> ExcepcionServicioSeguimientos : lanza
+  ServicioSeguimientosSocket ..> ProtocoloSeguimientos
+  ServicioSeguimientosSocket ..> ProtocoloSolicitudes : reutiliza catálogo
+}
+
+ServicioSeguimientosSocket ..> ManejadorPeticiones : TCP (DEC-039)\nuna línea por petición
+GestorSeguimientosCliente ..> PrescribirSeguimientoRequestDTO : construye
+GestorSeguimientosCliente ..> FinalizarSeguimientoRequestDTO : construye
+ISeguimientoService ..> DetalleSeguimientoDTO : retorna
+
+@enduml

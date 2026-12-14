@@ -10,6 +10,10 @@ import es.uclm.esi.iso2.servidor.citas.ICitaService;
 import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteDAO;
 import es.uclm.esi.iso2.servidor.citaspaciente.CitaPacienteServiceImpl;
 import es.uclm.esi.iso2.servidor.citaspaciente.ICitaPacienteService;
+import es.uclm.esi.iso2.servidor.estadisticas.EstadisticasDAO;
+import es.uclm.esi.iso2.servidor.estadisticas.EstadisticasService;
+import es.uclm.esi.iso2.servidor.estadisticasglobales.EstadisticasGlobalesService;
+import es.uclm.esi.iso2.servidor.estadisticasglobales.UsoMedicosDAO;
 import es.uclm.esi.iso2.servidor.gestionsolicitudes.GestionSolicitudesService;
 import es.uclm.esi.iso2.servidor.historial.HistorialDAO;
 import es.uclm.esi.iso2.servidor.historial.HistorialService;
@@ -17,6 +21,8 @@ import es.uclm.esi.iso2.servidor.informes.AlmacenImagenesEnDisco;
 import es.uclm.esi.iso2.servidor.informes.IInformeService;
 import es.uclm.esi.iso2.servidor.informes.InformeDAO;
 import es.uclm.esi.iso2.servidor.informes.InformeService;
+import es.uclm.esi.iso2.servidor.informesoperativos.InformeOperativoDAO;
+import es.uclm.esi.iso2.servidor.informesoperativos.InformeOperativoService;
 import es.uclm.esi.iso2.servidor.listasespera.IListaEsperaService;
 import es.uclm.esi.iso2.servidor.listasespera.ListaEsperaDAO;
 import es.uclm.esi.iso2.servidor.listasespera.ListaEsperaService;
@@ -29,6 +35,8 @@ import es.uclm.esi.iso2.servidor.operaciones.EjecutorReprogramarCitas;
 import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoDAO;
 import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoService;
 import es.uclm.esi.iso2.servidor.notificaciones.PlanificadorAvisos;
+import es.uclm.esi.iso2.servidor.opiniones.OpinionDAO;
+import es.uclm.esi.iso2.servidor.opiniones.OpinionService;
 import es.uclm.esi.iso2.servidor.pacientes.CancelacionCitas;
 import es.uclm.esi.iso2.servidor.pacientes.IPacienteService;
 import es.uclm.esi.iso2.servidor.pacientes.PacienteDAO;
@@ -43,16 +51,29 @@ import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
 import es.uclm.esi.iso2.servidor.red.OperacionesAgendas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
+import es.uclm.esi.iso2.servidor.red.OperacionesConsultaSeguimientos;
 import es.uclm.esi.iso2.servidor.red.OperacionesEnCurso;
 import es.uclm.esi.iso2.servidor.red.OperacionesGestionSolicitudes;
+import es.uclm.esi.iso2.servidor.red.OperacionesEstadisticas;
+import es.uclm.esi.iso2.servidor.red.OperacionesEstadisticasGlobales;
 import es.uclm.esi.iso2.servidor.red.OperacionesHistorial;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
+import es.uclm.esi.iso2.servidor.red.OperacionesInformesOperativos;
 import es.uclm.esi.iso2.servidor.red.OperacionesListasEspera;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
+import es.uclm.esi.iso2.servidor.red.OperacionesOpinion;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
+import es.uclm.esi.iso2.servidor.red.OperacionesSeguimientos;
 import es.uclm.esi.iso2.servidor.red.OperacionesSolicitudes;
 import es.uclm.esi.iso2.servidor.red.ServidorSockets;
+import es.uclm.esi.iso2.servidor.seguimientos.ConsultaSeguimientosDAO;
+import es.uclm.esi.iso2.servidor.seguimientos.ConsultaSeguimientosService;
+import es.uclm.esi.iso2.servidor.seguimientos.IConsultaSeguimientosService;
+import es.uclm.esi.iso2.servidor.seguimientos.ISeguimientoService;
+import es.uclm.esi.iso2.servidor.seguimientos.PlanificadorSeguimientos;
+import es.uclm.esi.iso2.servidor.seguimientos.SeguimientoDAO;
+import es.uclm.esi.iso2.servidor.seguimientos.SeguimientoService;
 import es.uclm.esi.iso2.servidor.solicitudes.CatalogoPruebas;
 import es.uclm.esi.iso2.servidor.solicitudes.CatalogoPruebasDAO;
 import es.uclm.esi.iso2.servidor.solicitudes.ICatalogoPruebas;
@@ -79,18 +100,23 @@ public final class Servidor implements AutoCloseable {
     private final IConsultaPruebas consultaPruebas;
     private final ICitaPacienteService citasPaciente;
     private final IListaEsperaService listasEspera;
+    private final ISeguimientoService seguimientos;
     private final PlanificadorAvisos planificador;
+    private final PlanificadorSeguimientos planificadorSeguimientos;
 
     private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes,
             IConsultaPruebas consultaPruebas, ICitaPacienteService citasPaciente,
-            IListaEsperaService listasEspera, PlanificadorAvisos planificador) {
+            IListaEsperaService listasEspera, ISeguimientoService seguimientos,
+            PlanificadorAvisos planificador, PlanificadorSeguimientos planificadorSeguimientos) {
         this.sockets = sockets;
         this.pacientes = pacientes;
         this.solicitudes = solicitudes;
         this.consultaPruebas = consultaPruebas;
         this.citasPaciente = citasPaciente;
         this.listasEspera = listasEspera;
+        this.seguimientos = seguimientos;
         this.planificador = planificador;
+        this.planificadorSeguimientos = planificadorSeguimientos;
     }
 
     /**
@@ -151,6 +177,10 @@ public final class Servidor implements AutoCloseable {
         // CU03: el paciente consulta su historial con una consulta de solo lectura (DEC-100); se identifica
         // por DNI hasta que exista CU23 (DEC-099) y se comprueba con CU12 como en CU13 (DEC-064).
         OperacionesHistorial.registrar(manejador, new HistorialService(new HistorialDAO(conexiones), comprobacion));
+        // CU04: el paciente registra incidencias y encuestas de las pruebas que se ha hecho (DEC-139); se identifica
+        // por DNI hasta que exista CU23 (DEC-099), se comprueba con CU12 (DEC-064) y las pruebas se leen de CU10.
+        OperacionesOpinion.registrar(manejador, new OpinionService(new OpinionDAO(conexiones), comprobacion,
+                Clock.systemDefaultZone()));
         // CU01: el paciente consulta y gestiona sus citas integrándose sobre la tabla cita de CU13.
         ICitaPacienteService citasPaciente = new CitaPacienteServiceImpl(
                 new CitaPacienteDAO(conexiones), comprobadorPacientes, citas, Clock.systemDefaultZone());
@@ -171,15 +201,38 @@ public final class Servidor implements AutoCloseable {
         // sin cambiarlas (DEC-083, DEC-109 y DEC-124). La búsqueda es BUSCAR_SOLICITUDES, que ya registra CU06.
         OperacionesGestionSolicitudes.registrar(manejador,
                 new GestionSolicitudesService(solicitudes, citas, catalogo));
+        // CU16: informes operativos con una consulta de solo lectura (DEC-126). Los recursos y los tipos de prueba
+        // son los de CU13, que ya registra LISTAR_RECURSOS y LISTAR_TIPOS_PRUEBA para los filtros (DEC-127).
+        OperacionesInformesOperativos.registrar(manejador, new InformeOperativoService(
+                new InformeOperativoDAO(conexiones), citas, Clock.systemDefaultZone()));
+        // CU07: prescripción de pruebas de seguimiento (especialización periódica de CU06) con temporizador.
+        ISeguimientoService seguimientos = new SeguimientoService(
+                new SeguimientoDAO(conexiones), pacientes, catalogo, solicitudes, Clock.systemDefaultZone());
+        OperacionesSeguimientos.registrar(manejador, seguimientos);
+        // CU05: consulta de seguimientos del paciente con una consulta de solo lectura (DEC-143 a DEC-146).
+        // Reutiliza el servicio de CU07, la comprobación de CU12 y los recursos de CU13 sin modificarlos.
+        IConsultaSeguimientosService consultaSeguimientos = new ConsultaSeguimientosService(
+                seguimientos, pacientes, citas, new ConsultaSeguimientosDAO(conexiones), Clock.systemDefaultZone());
+        OperacionesConsultaSeguimientos.registrar(manejador, consultaSeguimientos);
+        // CU11: estadísticas del médico con una consulta de solo lectura (DEC-130). Los tipos de prueba y los
+        // recursos son los de CU13, que ya registra LISTAR_TIPOS_PRUEBA para el filtro (DEC-131).
+        OperacionesEstadisticas.registrar(manejador, new EstadisticasService(
+                new EstadisticasDAO(conexiones), citas, Clock.systemDefaultZone()));
+        // CU21: estadísticas globales del administrador. Reutiliza la consulta y el cálculo de CU11 sin filtrar por
+        // médico y añade el uso por médico (DEC-133 a DEC-135).
+        OperacionesEstadisticasGlobales.registrar(manejador, new EstadisticasGlobalesService(
+                new EstadisticasDAO(conexiones), new UsoMedicosDAO(conexiones), citas, Clock.systemDefaultZone()));
 
-        // Revisión periódica de los avisos de citas, cada hora y al arrancar (DEC-105).
+        // Revisión periódica de avisos de citas (DEC-105) y de seguimientos (CU07, RN-07), cada hora y al arrancar.
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
-                citasPaciente, listasEspera, new PlanificadorAvisos(notificaciones));
+                citasPaciente, listasEspera, seguimientos,
+                new PlanificadorAvisos(notificaciones), new PlanificadorSeguimientos(seguimientos));
     }
 
     public void arrancar() {
         sockets.arrancar();
         planificador.arrancar();
+        planificadorSeguimientos.arrancar();
     }
 
     public int puerto() {
@@ -211,8 +264,14 @@ public final class Servidor implements AutoCloseable {
         return listasEspera;
     }
 
+    /** Servicio de pruebas de seguimiento (CU07, reutilizable por CU05). */
+    public ISeguimientoService seguimientos() {
+        return seguimientos;
+    }
+
     @Override
     public void close() throws IOException {
+        planificadorSeguimientos.close();
         planificador.close();
         sockets.close();
     }

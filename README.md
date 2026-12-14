@@ -10,7 +10,7 @@ Aplicación cliente/servidor en Java 21 con arquitectura multimódulo Maven (`co
 
 ---
 
-## Casos de uso incluidos en la versión `0.2.0`
+## Casos de uso incluidos en la versión `0.3.0`
 
 | Iteración | Caso de uso | Descripción |
 |---|---|---|
@@ -26,7 +26,12 @@ Aplicación cliente/servidor en Java 21 con arquitectura multimódulo Maven (`co
 | It10 | **CU14** · Administrar agendas | Gestión de agendas y franjas horarias, y consulta de disponibilidad |
 | It11 | **CU15** · Administrar listas de espera | Consulta de la lista, cambio de prioridad y asignación de huecos |
 | It12 | **CU22** · Guardar estado de operaciones en curso | Guardado, recuperación, confirmación y descarte de operaciones sin terminar |
-
+| It13 | **CU04** · Registrar incidencias y encuestas | Registro por el paciente de incidencias y encuestas de satisfacción |
+| It14 | **CU05** · Consultar pruebas de seguimiento | Consulta por el paciente de sus seguimientos, su próxima revisión y su estado |
+| It15 | **CU07** · Prescribir prueba de seguimiento | Prescripción por el médico de pruebas periódicas, con solicitudes generadas automáticamente |
+| It16 | **CU11** · Consultar estadísticas | Estadísticas de actividad del médico |
+| It17 | **CU16** · Generar informes operativos | Ocupación de las agendas, tiempos de espera y cancelaciones |
+| It18 | **CU21** · Generar estadísticas globales | Estadísticas globales del sistema para el administrador |
 ---
 
 ## Estructura del proyecto
@@ -109,11 +114,12 @@ mvn javafx:run
 
 Por defecto (`menu`) se abre la ventana con las pestañas correspondientes al rol indicado mediante `-Dradiodiagnostico.rol`:
 
-- `administrativo` (por defecto): **Pacientes (CU12)**, **Citas médicas (CU13)**, **Agendas (CU14)**, **Listas de espera (CU15)** y **Operaciones guardadas (CU22)**.
-- `medico`: **Solicitudes (CU06)**, **Mis solicitudes (CU08)**, **Pruebas (CU10)**, **Informes (CU09)** y **Disponibilidad (CU14)**.
-- `paciente`: **Mis Citas (CU01)**, **Mi historial de pruebas (CU03)** y **Mis notificaciones (CU02)**.
+- `administrativo` (por defecto): **Pacientes (CU12)**, **Citas médicas (CU13)**, **Agendas (CU14)**, **Listas de espera (CU15)**, **Operaciones guardadas (CU22)** e **Informes operativos (CU16)**.
+- `medico`: **Solicitudes (CU06)**, **Seguimientos (CU07)**, **Mis solicitudes (CU08)**, **Pruebas (CU10)**, **Informes (CU09)**, **Disponibilidad (CU14)** y **Mis estadísticas (CU11)**.
+- `paciente`: **Mis Citas (CU01)**, **Mi historial de pruebas (CU03)**, **Mis notificaciones (CU02)**, **Incidencias y encuestas (CU04)** y **Mis seguimientos (CU05)**.
+- `administrador` (provisional hasta CU18): **Estadísticas globales (CU21)**.
 
-También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `solicitudes`, `missolicitudes`, `pruebas` o `informes`).
+También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `incidencias`, `mis-seguimientos`, `solicitudes`, `seguimientos`, `missolicitudes`, `pruebas`, `informes`, `informesoperativos`, `estadisticas` o `estadisticasglobales`).
 
 Para ejecutar el cliente **sin servidor** usando datos de ejemplo en memoria (`-Dradiodiagnostico.modo=memoria`):
 
@@ -123,6 +129,9 @@ mvn javafx:run "-Dradiodiagnostico.modo=memoria" "-Dradiodiagnostico.rol=adminis
 
 # Perfil Médico (CU06, CU10 y CU09)
 mvn javafx:run "-Dradiodiagnostico.modo=memoria" "-Dradiodiagnostico.rol=medico"
+
+# Perfil Administrador del sistema (CU21)
+mvn javafx:run "-Dradiodiagnostico.modo=memoria" "-Dradiodiagnostico.rol=administrador"
 ```
 
 Para conectarse a un servidor en otro host o puerto:

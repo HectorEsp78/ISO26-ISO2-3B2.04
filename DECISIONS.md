@@ -879,7 +879,7 @@ Siguiendo las indicaciones de la profesora, los diagramas generales son suficien
 
 ### Estado
 
-✅ Aprobada
+Sustituida por la DEC-094
 
 ---
 
@@ -2338,17 +2338,17 @@ Cumple con los criterios de gestión de configuración y entregas incrementales 
 ---
 ## DEC-098: Guía de versionado
 
-**Fecha:** 07/12/2026 · **Modificada:** 08/12/2026
+**Fecha:** 07/12/2026 · **Modificada:** 12/12/2026
 
 ### Decisión
 
-Se adopta la guía `docs/guias/Guia_rapida_versionado.md` (versión 2.0). Los números de versión tienen la forma `X.Y.Z` (Semantic Versioning) y, según ha indicado la profesora, **la versión 1.0.0 es la que se entrega al final del proyecto**. Hay dos números distintos:
+Se adopta la guía `docs/guias/Guia_rapida_versionado.md` (versión 2.1). Los números de versión tienen la forma `X.Y.Z` (Semantic Versioning) y, según ha indicado la profesora, **la versión 1.0.0 es la que se entrega al final del proyecto**. Hay dos números distintos:
 
-- **Pom padre** (producto): `<version>` del `pom.xml` raíz y `<version>` dentro de `<parent>` en `comun`, `servidor` y `cliente`. Sube **+0.1.0 en cada *release***, en la rama `release/*`. Entre dos *releases* conserva el número de la última publicada, que es el del tag.
+- **Pom padre** (producto): `<version>` del `pom.xml` raíz y `<version>` dentro de `<parent>` en `comun`, `servidor` y `cliente`. Sube **+0.1.0 en cada *release***, en la rama `release/*`, y es el número del tag. Tras publicarla, el padre de `develop` pasa a la siguiente versión con `-SNAPSHOT`, en una rama `chore/*`.
 - **Módulos**: `<version>` de `comun`, `servidor` y `cliente`, y la dependencia de `comun` en el `<dependencyManagement>` del pom raíz. Cada uno sube **+0.1.0 al cerrar una iteración que lo modifica**, en el PR de cierre (`build/cierre-CUxx`). Un módulo que la iteración no toca conserva su número.
 - **X** vale 0 durante todo el desarrollo. En la entrega final, el padre y los tres módulos pasan a **1.0.0**.
 - **Z** solo sube en una rama `release/*` o `hotfix/*`, en el padre y en el módulo afectado.
-- No se usa `-SNAPSHOT`.
+- `-SNAPSHOT` solo se usa en el padre y en los `<parent>`, y se quita en la rama `release/*`.
 
 *Releases* previstas, según el Plan de Gestión de la Configuración: `v0.1.0` (CU12, CU13, CU06, CU10, CU09), `v0.2.0` (CU01, CU02, CU03, CU08, CU14, CU15, CU22), `v0.3.0` (CU04, CU05, CU07, CU11, CU16, CU21), `v0.4.0` (CU17, CU18) y `v1.0.0` (CU19, CU20, CU23, CU24), que es la entrega final.
 
@@ -2787,7 +2787,7 @@ Cubre lo que pide RF22 con lo mínimo: guardar, recuperar y retirar. Un ciclo de
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2815,7 +2815,7 @@ Permite probar el aislamiento entre usuarios ahora y sustituir solo la fuente de
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2853,7 +2853,7 @@ Es lo más pequeño que da valor real: las dos operaciones largas de recepción 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2883,7 +2883,7 @@ Separa lo que es de CU22 (guardar con seguridad) de lo que es de CU12 y CU13 (la
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2919,7 +2919,7 @@ Protocolo pequeño, que no cambia al añadir tipos, con el mismo formato que el 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2957,7 +2957,7 @@ Una tabla simple y estable, con lo que hace falta para listar y caducar sin leer
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2993,7 +2993,7 @@ Mantiene la coherencia con los demás casos de uso y no toca código ajeno: CU22
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3076,7 +3076,7 @@ Reutiliza el recurso de CU13, encaja con la pantalla (agenda con lista de franja
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3122,7 +3122,7 @@ Mantiene la separación entre interfaz, servicio y acceso a datos que ya usan CU
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3167,7 +3167,7 @@ Sigue el patrón de `ProtocoloCitas` y `ProtocoloOperaciones`, y reutiliza lo qu
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3202,7 +3202,7 @@ Dos tablas sencillas permiten consultar la agenda por recurso y fecha, comprobar
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3247,7 +3247,7 @@ Es la forma de que la agenda condicione de verdad la asignación de citas sin to
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3283,7 +3283,7 @@ Mantiene la misma separación presentación / lógica / servicio que el resto de
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3326,7 +3326,727 @@ Una sola petición da al médico todo el detalle y la comprobación de que la so
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
+
+---
+
+## DEC-125: Cálculo de los informes operativos
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+RF16 pide informes de ocupación de las agendas, tiempos de espera y cancelaciones, pero no dice cómo se calculan. CU16 usa estas reglas:
+
+- **Periodo.** `desde` y `hasta` son obligatorias e incluyen el día completo. `hasta` puede ser futura.
+- **Ocupación, por recurso.**
+  - Tiempo disponible: suma de las franjas `DISPONIBLE` de las agendas del periodo, estén `ABIERTA` o `CERRADA`.
+  - Tiempo ocupado: suma de la duración de las citas `PROGRAMADA` o `REALIZADA` que caben enteras en una de esas franjas.
+  - Las demás citas no canceladas se cuentan aparte como «fuera de agenda», por ejemplo las de los días sin agenda (DEC-044 y DEC-122).
+  - Sin tiempo disponible no hay porcentaje. Se distingue «sin agenda» de «sin franjas disponibles».
+- **Tiempos de espera, por tipo de prueba y prioridad.**
+  - Se incluyen las entradas de la lista de espera (CU15) cuya fecha de entrada está en el periodo, salvo las `RETIRADA`.
+  - Una entrada `ASIGNADA` espera desde su fecha de entrada hasta su fecha de resolución; una `EN_ESPERA`, hasta el día actual. Los dos grupos se muestran por separado.
+  - Una entrada `EN_ESPERA` cuya solicitud ya no está `PENDIENTE_DE_CITAR` no se incluye.
+  - La espera se mide en días naturales entre las dos fechas, sin contar las horas.
+- **Cancelaciones, por tipo de prueba.**
+  - Las citas se asignan al periodo por su fecha de inicio.
+  - Los motivos se agrupan en `GrupoMotivo`: `PACIENTE` (CU01), `MEDICO` (CU08), `BAJA_PACIENTE` (CU12) y `OTROS`. El texto libre no se envía al cliente.
+
+### Alternativas consideradas
+
+Contar las cancelaciones por la fecha en que se cancelaron. Se descarta porque la tabla `cita` no guarda esa fecha y habría que cambiar CU13.
+
+No contar las agendas `CERRADA`. Se descarta porque cerrar una agenda impide citar en ella, pero sus citas se mantienen: la ocupación de un día pasado cambiaría al cerrar su agenda.
+
+Mostrar el motivo de cancelación tal como se escribió. Se descarta porque es texto libre: no se podría agrupar y podría contener datos personales.
+
+### Justificación
+
+Cada indicador tiene una única regla que se puede comprobar con datos conocidos. Las reglas usan solo datos que ya existen, así que CU16 no obliga a cambiar CU13, CU14 ni CU15.
+
+### Consecuencias
+
+- Las citas que CU15 cancela por un conflicto técnico se cuentan en `OTROS`. Reprogramar una cita no cuenta como cancelación (DEC-045).
+- Si se borra una agenda (DEC-122), su tiempo desaparece del informe y sus citas pasan a «fuera de agenda».
+- Si cambia el texto fijo de un motivo en CU01, CU08 o CU12, CU16 sigue funcionando, porque usa sus constantes, pero las citas antiguas pasarían a `OTROS`.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-126: Servicio y consulta de solo lectura de CU16
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+CU16 tiene su propio paquete `servidor.informesoperativos`, separado de `servidor.informes` (informes clínicos de CU09):
+
+| Clase | Responsabilidad |
+|---|---|
+| `IInformeOperativoService` / `InformeOperativoService` | Valida los criterios, pide los datos al DAO y los pasa a la calculadora. |
+| `IInformeOperativoDAO` / `InformeOperativoDAO` | Cuatro consultas `SELECT`, una por conjunto de datos. Solo lee las columnas necesarias: nunca el DNI ni el nombre del paciente. |
+| `CalculadoraInformes` | Reglas de la DEC-125, sin acceso a la base de datos. |
+| `InformeOperativoException` | Código de error y campo. |
+
+- El DAO lee `agenda`, `franja_agenda`, `cita`, `lista_espera` y `solicitud`. No escribe en ninguna tabla. Es el mismo criterio que CU03 (DEC-100).
+- Los recursos y los tipos de prueba se obtienen con `ICitaService.listarRecursos()` y `listarTiposPrueba()`, que ya existen e incluyen los tipos inactivos.
+- El servicio recibe un `Clock` para calcular la espera hasta hoy y poder probarla con una fecha fija.
+
+### Alternativas consideradas
+
+Usar `IAgendaService.buscarAgendas`, `ICitaService.buscarCitas` e `IListaEsperaService.buscarEntradas`. Se descarta porque devuelven las citas y las entradas completas, con el DNI; la lista de espera no se puede filtrar por fecha y habría que pedir el estado de cada solicitud por separado.
+
+Calcular los totales en SQL. Se descarta porque las funciones de fechas de MySQL y de H2, que se usa en las pruebas (DEC-093), no son iguales, y porque las reglas quedarían repartidas en consultas difíciles de probar.
+
+### Justificación
+
+Las reglas quedan en una clase que se prueba sin base de datos, y los datos personales no salen de la base de datos. A cambio, si cambian esas tablas, hay que revisar `InformeOperativoDAO`.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-127: Operaciones del protocolo de sockets para CU16
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+Se añaden tres operaciones en `ProtocoloInformesOperativos` (módulo `comun`), con el formato y el escape de la DEC-057. Las fechas son `aaaa-mm-dd` y el filtro vacío no restringe:
+
+| Petición | Respuesta correcta |
+|---|---|
+| `INFORME_OCUPACION;desde;hasta;idRecurso` | `OK;n;<ocupación>…` |
+| `INFORME_ESPERAS;desde;hasta;idTipoPrueba` | `OK;n;<espera>…` |
+| `INFORME_CANCELACIONES;desde;hasta;idTipoPrueba` | `OK;n;<cancelación>…` |
+
+- `<ocupación>` son 6 campos: `idRecurso;recurso;agendas;minutosDisponibles;minutosOcupados;citasFueraDeAgenda`.
+- `<espera>` son 9 campos: `idTipoPrueba;tipoPrueba;prioridad;asignadas;diasAsignadas;maximoAsignadas;enEspera;diasEnEspera;maximoEnEspera`.
+- `<cancelación>` son 7 campos: `idTipoPrueba;tipoPrueba;totalCitas;paciente;medico;bajaPaciente;otros`.
+- Se envían totales, no medias ni porcentajes: los calculan los propios registros de `comun`, con el mismo código en el cliente y en el servidor.
+- La ocupación devuelve siempre una línea por recurso, también si no tiene agenda. Las esperas y las cancelaciones solo devuelven líneas con datos; `n` vale `0` si no hay ninguna.
+- Las listas para los filtros reutilizan `LISTAR_RECURSOS` y `LISTAR_TIPOS_PRUEBA` de CU13 (DEC-065).
+
+No se crean códigos de error: se usan `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO`, con el campo `desde`, `hasta`, `idRecurso` o `idTipoPrueba`.
+
+### Alternativas consideradas
+
+Una sola operación `GENERAR_INFORME` con el tipo como campo. Se descarta porque cada informe devuelve campos distintos y habría que interpretar la respuesta según la petición.
+
+### Justificación
+
+Mantiene la forma del resto de protocolos y evita tocar `CodigoError`, que comparten todos.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-128: Estructura del cliente de CU16
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+El cliente sigue la misma estructura en capas que los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaInformesOperativos` (+ FXML) y `TareaInformesOperativos`. Sin lógica. |
+| Lógica (`logica`) | `GestorInformesOperativosCliente`, `ResultadoInformesOperativos<T>`, `MensajesInformesOperativos` y `FormatosInformesOperativos`. |
+| Servicio de red (`servicio`) | `ServicioInformesOperativos` (interfaz), `ServicioInformesOperativosSocket`, `ServicioInformesOperativosEnMemoria`, `FabricaServicioInformesOperativos` y `ExcepcionServicioInformesOperativos`. |
+
+- Una sola pantalla con una lista para elegir el informe. Al cambiarlo, cambian el filtro (recurso o tipo de prueba) y las columnas de la tabla; las fechas se conservan.
+- Se abre desde la pestaña «Informes operativos (CU16)» del rol administrativo o con `-Dradiodiagnostico.pantalla=informesoperativos`.
+- El gestor comprueba el periodo con el mismo `ValidadorInformeOperativo` de `comun` que usa el servidor.
+
+### Alternativas consideradas
+
+Tres pantallas, una por informe. Se descarta porque comparten el periodo, el botón y los mensajes, y el menú administrativo ya tiene cinco pestañas.
+
+### Justificación
+
+Repite una estructura que el equipo conoce y deja toda la lógica fuera de JavaFX, donde se puede probar (DEC-060).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-129: Cálculo de las estadísticas del médico
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+RF11 pide estadísticas de las solicitudes del médico, con tiempos de espera, uso de recursos y adherencia al seguimiento, pero no dice cómo se calculan. CU11 usa estas reglas:
+
+- **Qué entra.** Las solicitudes (CU06) del médico que consulta cuya fecha de solicitud está en el periodo, en cualquier estado. `desde` y `hasta` son obligatorias e incluyen el día completo. Se puede filtrar por un tipo de prueba.
+- **Solicitudes y adherencia, por tipo de prueba.**
+  - Se cuentan por estado: `PENDIENTE_DE_CITAR`, `CITADA`, `REALIZADA` y `CANCELADA`. El cliente añade una línea «Total».
+  - **Adherencia** = realizadas / (realizadas + canceladas), en porcentaje. Las pendientes y las citadas no cuentan porque todavía no se sabe si se harán. Sin ninguna terminada, no hay porcentaje.
+- **Tiempos de espera, por tipo de prueba y prioridad.** En días naturales desde el día de la solicitud, sin contar las horas, y nunca negativos:
+  - hasta el día de la cita, de las solicitudes que tienen una cita no cancelada (CU13);
+  - hasta el día en que se hizo la prueba, de las que tienen una prueba `REALIZADA` (CU10);
+  - hasta hoy, de las que siguen `PENDIENTE_DE_CITAR`.
+  - Los tres grupos se muestran por separado, con la media, el número de solicitudes y la máxima.
+- **Uso de recursos, por recurso.** Número de citas no canceladas de esas solicitudes y suma de su duración. El cliente muestra también qué parte del total supone cada recurso.
+
+### Alternativas consideradas
+
+Calcular la adherencia solo con los seguimientos de CU07. Se descarta por ahora porque CU07 todavía no está en `develop` y no se sabe cómo guardará la relación entre el seguimiento y sus solicitudes. Como CU07 crea solicitudes normales de CU06 (DEC-083), sus solicitudes ya entran en estas cuentas.
+
+Medir la espera hasta la entrada en la lista de espera (CU15). Se descarta porque no todas las solicitudes pasan por la lista de espera; la fecha de la solicitud la tienen todas.
+
+### Justificación
+
+Cada indicador tiene una única regla que se puede comprobar con datos conocidos y usa solo datos que ya existen, así que CU11 no obliga a cambiar CU06, CU10 ni CU13.
+
+### Consecuencias
+
+- Cuando CU07 esté integrado, se podrá añadir una adherencia solo de los seguimientos sin cambiar las demás estadísticas.
+- Una solicitud realizada suele tener cita y prueba, así que cuenta en la espera hasta la cita y en la espera hasta la prueba.
+- Si CU13 cancela la cita y la solicitud vuelve a `PENDIENTE_DE_CITAR` (DEC-089), pasa al grupo «sin cita».
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-130: Servicio y consulta de solo lectura de CU11
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+CU11 tiene su propio paquete `servidor.estadisticas`:
+
+| Clase | Responsabilidad |
+|---|---|
+| `IEstadisticasService` / `EstadisticasService` | Valida la consulta, pide las solicitudes al DAO y las pasa a la calculadora. |
+| `IEstadisticasDAO` / `EstadisticasDAO` | Una consulta `SELECT` sobre `solicitud`, con `LEFT JOIN` a `cita` (solo si no está cancelada) y a `prueba` (solo si está realizada). No lee el DNI ni el nombre del paciente. |
+| `CalculadoraEstadisticas` | Reglas de la DEC-129, sin acceso a la base de datos. |
+| `DatoSolicitudMedico` | Una fila de la consulta. |
+| `EstadisticasException` | Código de error y campo. |
+
+- El médico solo ve sus solicitudes: la consulta filtra por `id_medico` (RN-01). Mientras no exista CU23, el médico es el identificador provisional de CU06 (DEC-072).
+- La validación está en `comun` (`ValidadorEstadisticas`) y reutiliza sin cambios la del médico de CU06 (`ValidadorSolicitud`) y la del periodo de CU16 (`ValidadorInformeOperativo`).
+- Los tipos de prueba y los recursos se obtienen con `ICitaService.listarTiposPrueba()` y `listarRecursos()` (CU13), sin cambiarlos. Un tipo de prueba que no existe es `CAMPO_NO_VALIDO`.
+- El servicio recibe un `Clock` para calcular la espera hasta hoy y poder probarla con una fecha fija.
+- No hay tablas nuevas ni códigos de error nuevos.
+
+### Alternativas consideradas
+
+Usar `ISolicitudService.buscarSolicitudes` (CU06) y pedir la cita y la prueba de cada solicitud. Se descarta porque serían muchas consultas y devolverían datos del paciente que CU11 no necesita.
+
+Calcular los totales en SQL. Se descarta por lo mismo que en CU16 (DEC-126): las funciones de fechas de MySQL y H2 no son iguales y las reglas serían difíciles de probar.
+
+### Justificación
+
+Es la misma estructura que CU03 (DEC-100) y CU16 (DEC-126): las reglas se prueban sin base de datos y los datos personales no salen de ella.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-131: Operaciones del protocolo de sockets para CU11
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+Tres operaciones nuevas en `ProtocoloEstadisticas`, con el formato de `Protocolo` (DEC-057). Las tres llevan los mismos argumentos: `idMedico;desde;hasta;idTipoPrueba`, con las fechas en `aaaa-mm-dd` y el tipo de prueba vacío para «todos».
+
+| Petición | Respuesta | Campos por línea |
+|---|---|---|
+| `ESTADISTICAS_SOLICITUDES` | `OK;n;<línea>…` | 6: `idTipoPrueba;tipoPrueba;pendientes;citadas;realizadas;canceladas` |
+| `ESTADISTICAS_ESPERAS` | `OK;n;<línea>…` | 12: `idTipoPrueba;tipoPrueba;prioridad` y, para la espera hasta la cita, hasta la prueba y sin cita, `numero;totalDias;maximoDias` |
+| `ESTADISTICAS_RECURSOS` | `OK;n;<línea>…` | 4: `idRecurso;recurso;citas;minutos` |
+
+- Errores: `ERROR;CAMPO_OBLIGATORIO;<campo>` y `ERROR;CAMPO_NO_VALIDO;<campo>`, con `idMedico`, `desde`, `hasta` o `idTipoPrueba`. Un número de argumentos distinto de 4 es `PETICION_NO_VALIDA`.
+- La línea «Total» y los porcentajes no viajan: los calcula el cliente con `LineaSolicitudesMedico` y `LineaUsoRecurso`.
+- El filtro de tipos de prueba usa `LISTAR_TIPOS_PRUEBA`, que ya existe (CU13).
+
+### Alternativas consideradas
+
+Una sola operación que devuelva las tres estadísticas. Se descarta porque el médico consulta una cada vez y la respuesta sería más larga y más difícil de leer.
+
+### Justificación
+
+Sigue el mismo patrón que CU16 (DEC-127), que el equipo ya conoce.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-132: Estructura del cliente de CU11
+
+**Fecha:** 12/12/2026
+
+### Decisión
+
+El cliente sigue la misma estructura en capas que los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaEstadisticas` (+ FXML) y `TareaEstadisticas`. Sin lógica. |
+| Lógica (`logica`) | `GestorEstadisticasCliente`, `ResultadoEstadisticas<T>`, `MensajesEstadisticas` y `FormatosEstadisticas`. |
+| Servicio de red (`servicio`) | `ServicioEstadisticas` (interfaz), `ServicioEstadisticasSocket`, `ServicioEstadisticasEnMemoria`, `FabricaServicioEstadisticas` y `ExcepcionServicioEstadisticas`. |
+
+- Una sola pantalla con una lista para elegir la estadística; al cambiarla cambian las columnas de la tabla y se conservan las fechas y el filtro.
+- Se abre desde la pestaña «Mis estadísticas (CU11)» del rol médico, o con `-Dradiodiagnostico.pantalla=estadisticas`.
+- El médico es el de `-Dradiodiagnostico.medico` (por defecto `medico1`). Se añade esa propiedad a las opciones de `javafx:run` en `cliente/pom.xml`, porque hasta ahora no se pasaba.
+
+### Alternativas consideradas
+
+Tres pantallas, una por estadística. Se descarta porque comparten el periodo, el filtro y los mensajes, y el menú del médico ya tiene cinco pestañas.
+
+### Justificación
+
+Repite la estructura de CU16 (DEC-128) y deja toda la lógica fuera de JavaFX, donde se puede probar (DEC-060).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-133: Alcance y cálculo de las estadísticas globales
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+CU21 generaliza las estadísticas del médico (CU11) a todo el sistema, para el administrador del sistema, y no repite los informes operativos de CU16. Ofrece cuatro estadísticas de las solicitudes de todos los médicos en un periodo, con un filtro opcional por tipo de prueba:
+
+- **Solicitudes y adherencia, tiempos de espera y uso de recursos:** las mismas de CU11, con las mismas reglas de cálculo (DEC-129), sin limitarse a un médico.
+- **Uso por médico:** una línea por médico con el total de sus solicitudes, cuántas hay en cada estado y su adherencia. Solo se muestra el identificador provisional del médico (DEC-072), nunca datos de los pacientes.
+
+Para las mismas solicitudes, el total global coincide con la suma de lo que ve cada médico en CU11. La adherencia del uso por médico usa la misma fórmula que CU11 (realizadas entre realizadas y canceladas).
+
+### Alternativas consideradas
+
+Repetir también la ocupación y las cancelaciones de CU16. Se descarta porque el requisito RF21 no lo pide, esos informes ya existen para el personal administrativo y la profesora pide no programar de más.
+
+### Justificación
+
+Es el menor cambio que cumple RF21 y deja una sola definición de cada indicador, para que las estadísticas del médico y las globales no se contradigan. El principio de responsabilidad única se mantiene: las reglas están en `CalculadoraEstadisticas`, que CU21 no modifica.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-134: Servicio y consulta de solo lectura de CU21
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+- Interfaz nueva `IEstadisticasGlobalesService` en el paquete `servidor.estadisticasglobales`, con `solicitudes`, `esperas`, `recursos` y `medicos`, que reciben `desde`, `hasta` e `idTipoPrueba` y devuelven datos ya agregados. Su implementación `EstadisticasGlobalesService` depende de interfaces (`IEstadisticasDAO`, `IUsoMedicosDAO`, `ICitaService`) y de un `Clock`.
+- Reutiliza sin modificar `CalculadoraEstadisticas` y `EstadisticasException` (CU11), `ValidadorInformeOperativo.validarPeriodo` (CU16) y `ICitaService.listarTiposPrueba` y `listarRecursos` (CU13).
+- `IEstadisticasDAO.solicitudes` admite `idMedico` nulo, que significa «todos los médicos». CU11 sigue pasando siempre un médico, y su servicio lo exige (RN-01 de CU11).
+- Interfaz nueva `IUsoMedicosDAO` con su `UsoMedicosDAO`: un `SELECT ... GROUP BY id_medico, estado` que cuenta en la base de datos, sin traer las filas.
+- Solo se lee con `SELECT` (solicitud, cita y prueba). No hay tablas ni códigos de error nuevos, y ninguna consulta pide el DNI ni el nombre del paciente.
+
+### Alternativas consideradas
+
+Hacer opcional el médico en `IEstadisticasService`. Se descarta porque obligaría al médico a depender de operaciones del administrador (segregación de interfaces) y debilitaría la regla de que el médico solo ve lo suyo. Copiar la consulta de CU11 en un DAO propio. Se descarta por duplicar unas treinta líneas de SQL y de lectura de filas.
+
+### Justificación
+
+Principios: responsabilidad única (cálculo, lectura y servicio separados), abierto/cerrado (se extiende CU11 con un servicio nuevo y un filtro opcional), segregación de interfaces y inversión de dependencias (el servicio solo conoce interfaces). Escribe lo mínimo que CU11 no tiene.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-135: Operaciones del protocolo de sockets para CU21
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+`ProtocoloEstadisticasGlobales`, en `comun`, sigue el formato de DEC-057 con cuatro operaciones: `ESTADISTICAS_GLOBALES_SOLICITUDES`, `ESTADISTICAS_GLOBALES_ESPERAS`, `ESTADISTICAS_GLOBALES_RECURSOS` y `ESTADISTICAS_GLOBALES_MEDICOS`.
+
+- Petición: tres argumentos, `desde` y `hasta` (`aaaa-mm-dd`) e `idTipoPrueba` (vacío si no hay filtro). No lleva médico.
+- Respuesta de las tres primeras: la misma que en CU11, con los métodos de `ProtocoloEstadisticas`.
+- Respuesta de `ESTADISTICAS_GLOBALES_MEDICOS`: `OK;n;` y, por cada línea, `idMedico;pendientes;citadas;realizadas;canceladas`. El dato nuevo es el record `LineaUsoMedico`.
+- Errores: los de CU11 (`CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el campo), `PETICION_NO_VALIDA` y `ERROR_INTERNO`.
+
+### Alternativas consideradas
+
+Reutilizar las operaciones de CU11 con un médico vacío. Se descarta porque en CU11 el médico es obligatorio y se confundirían las dos peticiones.
+
+### Justificación
+
+Cada caso de uso tiene sus operaciones (DEC-057), y reutilizar las respuestas evita duplicar su formato.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-136: Estructura del cliente de CU21 y rol de administrador
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaEstadisticasGlobales` (+ FXML). Sin lógica. Usa `TareaEstadisticas` de CU11 |
+| Lógica (`logica`) | `GestorEstadisticasGlobalesCliente`. Usa `ResultadoEstadisticas`, `MensajesEstadisticas` y `FormatosEstadisticas` de CU11 |
+| Servicio de red (`servicio`) | `ServicioEstadisticasGlobales` (interfaz), `ServicioEstadisticasGlobalesSocket` y `ServicioEstadisticasGlobalesEnMemoria`. La fábrica es un método nuevo, `crearGlobales`, de `FabricaServicioEstadisticas` |
+
+- El servicio por sockets delega el envío en `ServicioEstadisticasSocket` (composición, sin herencia), y el de memoria reutiliza los datos de ejemplo de CU11 y añade los del uso por médico.
+- Una sola pantalla con una lista para elegir la estadística, como CU11.
+- Mientras no exista CU23 (Autenticarse), el rol de administrador se indica con `-Dradiodiagnostico.rol=administrador`, que abre una ventana con la pestaña «Estadísticas globales (CU21)». CU18 definirá más adelante los roles y permisos definitivos.
+
+### Alternativas consideradas
+
+Reutilizar la pantalla de CU11 con un modo global. Se descarta porque obligaría a cambiar su gestor y sus pruebas, que son de otro caso de uso, y a mezclar dos roles en una clase.
+
+### Justificación
+
+La estructura repite las de CU11 (DEC-132) y CU16 (DEC-128). Las dos implementaciones del servicio son intercambiables (sustitución de Liskov) y el gestor solo depende de la interfaz (inversión de dependencias).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-137: Alcance de CU04 «Registrar incidencias y encuestas»
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+CU04 (RF04) deja al paciente hacer tres cosas, cada una con su flujo:
+
+1. Ver las pruebas que ya se ha hecho y si ya ha enviado la encuesta de cada una (6.1).
+2. Registrar una **incidencia** sobre el servicio: categoría, descripción y, si quiere, la prueba a la que se refiere (6.2).
+3. Enviar la **encuesta de satisfacción** de una prueba realizada (6.3).
+
+Queda fuera de CU04: modificar o borrar lo ya enviado, que el personal consulte o gestione las incidencias y las encuestas (no hay un caso de uso que lo pida), enviar notificaciones al registrarlas y las estadísticas de satisfacción.
+
+El paciente se identifica con su DNI/NIE mientras no exista CU23, como en CU03 (DEC-099). Se considera «prueba valorable» una prueba del propio paciente en estado `REALIZADA`.
+
+### Alternativas consideradas
+
+- Pedir la encuesta de forma automática al terminar la prueba (la dispararía CU10). Se descarta porque obligaría a cambiar CU10, que es de otro compañero (DEC-052), y porque el enunciado habla de que el paciente «cumplimenta» la encuesta, no de que se le envíe.
+- Unir incidencias y encuestas en una sola tabla. Se descarta porque tienen datos y reglas distintas (la encuesta es única por prueba y tiene valoraciones; la incidencia no).
+
+### Justificación
+
+El enunciado solo dice que el paciente puede registrar incidencias del servicio y cumplimentar encuestas sobre la atención y las pruebas. Limitarse a eso evita programar de más y no toca el código de otros casos de uso.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-138: Modelo y validación de incidencias y encuestas
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+En `comun` se crean `CategoriaIncidencia`, `IncidenciaPaciente`, `EncuestaSatisfaccion`, `PruebaValorable` y `ValidadorOpinion`.
+
+| Dato | Regla |
+|---|---|
+| DNI/NIE | Obligatorio y válido (se usa `ValidadorPaciente`) |
+| Categoría | Obligatoria: `ATENCION`, `ESPERA`, `INSTALACIONES`, `ADMINISTRATIVA` u `OTRA` |
+| Descripción | Obligatoria, de 1 a 500 caracteres una vez quitados los espacios de los extremos |
+| Prueba de la incidencia | Opcional. Si se indica, tiene que ser una prueba realizada del paciente |
+| Trato, espera, instalaciones | Obligatorias, un entero de 1 a 5 cada una |
+| Comentario | Opcional, hasta 500 caracteres |
+
+Se llaman `IncidenciaPaciente` y `incidencia_paciente` (y no `Incidencia`) porque CU10 ya tiene una `Incidencia` y una tabla `incidencia`, que son las anotaciones técnicas del médico durante la prueba.
+
+El cliente y el servidor usan el mismo `ValidadorOpinion`. El orden de validación es: campos, paciente, prueba y, por último, que no haya ya una encuesta.
+
+### Alternativas consideradas
+
+- Una sola nota de satisfacción de 1 a 5. Se descarta porque no distingue qué ha ido mal; tres aspectos (trato, espera, instalaciones) son los que cubre el enunciado («atención recibida y pruebas realizadas») sin hacerla larga.
+- Reutilizar `Incidencia` de CU10 con un tipo nuevo. Se descarta porque está ligada a una prueba obligatoria y a un médico.
+
+### Justificación
+
+Las reglas de longitud y de rango son sencillas, se pueden probar con valores límite y no dependen de ningún dato de otro caso de uso. Validar primero los campos evita el problema que se encontró en CU03 (NC-CU03-01), donde un dato mal escrito daba un error de otra cosa.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-139: Servicio y reglas del servidor de CU04
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+El servidor tiene el paquete `opiniones` con `IOpinionService`, `OpinionService`, `OpinionDAO` y `OpinionException`. `OpinionService` recibe el DAO, la comprobación del paciente de CU12 (`ComprobacionPaciente`, DEC-064) y un `Clock`.
+
+- Un paciente que no existe da `PACIENTE_NO_ENCONTRADO` y uno de baja `PACIENTE_DE_BAJA`.
+- Una prueba que no existe, que no está realizada o que es de otro paciente da el mismo error, `PRUEBA_NO_ENCONTRADA`, para no dar pistas sobre pruebas ajenas (DEC-102).
+- Una segunda encuesta de la misma prueba da el código nuevo `ENCUESTA_YA_EXISTE`.
+- La fecha y hora de registro la pone el servidor (con el `Clock`), nunca el cliente.
+- Para saber qué pruebas son del paciente solo se **leen** las tablas `prueba`, `solicitud` y `tipo_prueba`; CU04 no cambia ninguna tabla ni clase de otros casos de uso.
+
+### Alternativas consideradas
+
+Preguntar a CU10 por las pruebas mediante su servicio en lugar de leer la tabla. Se descarta porque su servicio está pensado para el médico y exigiría cambiarlo; CU03 ya hace una lectura parecida (DEC-100).
+
+### Justificación
+
+Es el mismo patrón que CU03, que ya está aprobado y probado. El `Clock` permite probar la fecha de registro sin esperas.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-140: Operaciones del protocolo de sockets para CU04
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+Se añaden tres operaciones, con el formato de DEC-057. Todas llevan el DNI/NIE como primer campo.
+
+| Operación | Petición | Respuesta |
+|---|---|---|
+| Listar pruebas | `LISTAR_PRUEBAS_VALORABLES;dni` | `OK;n;(idPrueba;tipoPrueba;fechaHora;valorada)*n` |
+| Registrar incidencia | `REGISTRAR_INCIDENCIA;dni;categoria;idPrueba;descripcion` | `OK;id;categoria;idPrueba;descripcion;fechaHora` |
+| Registrar encuesta | `REGISTRAR_ENCUESTA;dni;idPrueba;trato;espera;instalaciones;comentario` | `OK;id;idPrueba;trato;espera;instalaciones;comentario;fechaHora` |
+
+- `idPrueba` va vacío en una incidencia que no se refiere a ninguna prueba.
+- Las fechas de las pruebas van como `aaaa-MM-ddTHH:mm` y la de registro como `aaaa-MM-ddTHH:mm:ss`. `valorada` es `true` o `false`.
+- Errores: `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo, `PACIENTE_NO_ENCONTRADO`, `PACIENTE_DE_BAJA`, `PRUEBA_NO_ENCONTRADA` y `ENCUESTA_YA_EXISTE`. Un número de argumentos incorrecto da `PETICION_NO_VALIDA`.
+- Un número que no se puede leer (por ejemplo, una valoración «abc») da `CAMPO_NO_VALIDO` con el campo; uno vacío llega al servicio como «no indicado» y da `CAMPO_OBLIGATORIO`.
+
+### Alternativas consideradas
+
+Dos operaciones de lectura (pruebas y encuestas ya enviadas). Se descarta porque el indicador `valorada` ya dice lo que la pantalla necesita.
+
+### Justificación
+
+Mantiene el protocolo mínimo y con la misma forma que el de CU03 (DEC-101).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-141: Tablas de CU04
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+Se añaden al esquema dos tablas en una sección de CU04:
+
+- `incidencia_paciente`: `id`, `dni_paciente`, `categoria` (con `CHECK`), `id_prueba` (puede ser nula), `descripcion` (500), `fecha_hora`, con un índice por paciente y fecha.
+- `encuesta_satisfaccion`: `id`, `dni_paciente`, `id_prueba` con `UNIQUE`, `trato`, `espera` e `instalaciones` (con `CHECK` de 1 a 5), `comentario` (500, puede ser nulo), `fecha_hora`.
+
+No llevan claves ajenas a las tablas de otros casos de uso, como `notificacion` y `prueba` (DEC-093): el servidor comprueba antes que el paciente y la prueba existen. El `UNIQUE` de `id_prueba` es lo que garantiza una sola encuesta por prueba aunque dos envíos coincidan; en ese caso el DAO traduce el error de integridad (SQLState `23…`) a `ENCUESTA_YA_EXISTE`.
+
+### Alternativas consideradas
+
+Comprobar solo en el servicio si ya hay una encuesta. Se descarta porque dos peticiones a la vez podrían pasar las dos la comprobación.
+
+### Justificación
+
+Es el mismo criterio que se usó para evitar duplicados en CU02 y CU22, y funciona igual en MySQL y en H2 (modo MySQL).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-142: Estructura del cliente de CU04
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaOpinion` (+ FXML) y `TareaOpinion`. Sin lógica |
+| Lógica (`logica`) | `GestorOpinionCliente`, `ResultadoOpinion`, `MensajesOpinion` y `FormatosOpinion` |
+| Servicio de red (`servicio`) | `ServicioOpinion` (interfaz), `ServicioOpinionSocket`, `ServicioOpinionEnMemoria`, `FabricaServicioOpinion` y `ExcepcionServicioOpinion` |
+
+- Una sola pantalla: arriba el DNI/NIE y la tabla de pruebas; debajo, a la izquierda, el formulario de la incidencia y, a la derecha, el de la encuesta de la prueba seleccionada. La encuesta solo se puede enviar si la prueba seleccionada todavía no está valorada.
+- Es la pestaña «Incidencias y encuestas (CU04)» de la ventana del paciente; también se abre con `-Dradiodiagnostico.pantalla=incidencias`.
+- El DNI/NIE se toma de `-Dradiodiagnostico.paciente` o se escribe en la pantalla (DEC-099).
+- Tras enviar una encuesta se recarga la tabla sin cambiar el mensaje de confirmación (el fallo de la barra de estado de CU22, #167, no se repite).
+
+### Alternativas consideradas
+
+Dos pestañas, una para incidencias y otra para encuestas. Se descarta porque ambas necesitan la misma lista de pruebas y la misma identificación.
+
+### Justificación
+
+Repite la estructura de CU03 (DEC-059, DEC-101) y mantiene la lógica en el gestor, que es lo único que cuenta para la cobertura (DEC-060).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-143: Servicio de consulta de seguimientos de solo lectura (CU05)
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+CU05 tiene su propio servicio en el paquete `servidor.seguimientos`: `IConsultaSeguimientosService`, `ConsultaSeguimientosService` y `ConsultaSeguimientosException`. Expone `listar(dni)` y `obtener(dni, idSeguimiento)` y no crea ni modifica ninguna entidad.
+
+- Para el listado reutiliza `ISeguimientoService.listarSeguimientosPaciente(dni)` de CU07, sin modificar su código.
+- Comprueba el paciente con `IPacienteService.comprobar(dni)` de CU12 y traduce los recursos con `ICitaService.listarRecursos()` de CU13.
+- El detalle filtra por el DNI consultado y devuelve `SEGUIMIENTO_NO_ENCONTRADO` si el seguimiento no existe o es de otro paciente.
+- El acceso a datos se hace con `IConsultaSeguimientosDAO` / `ConsultaSeguimientosDAO`, que solo ejecutan `SELECT` sobre `ciclo_seguimiento`, `solicitud`, `cita`, `prueba` y `tipo_prueba`.
+
+### Alternativas consideradas
+
+Añadir las operaciones al `ISeguimientoService` de CU07. Se descarta porque obligaría a cambiar un caso de uso ya cerrado y a mezclar la consulta del médico con la del paciente (DEC-095 y DEC-100).
+
+### Justificación
+
+Sigue el mismo patrón de consulta de solo lectura que CU03 y CU11, reutiliza el modelo de CU07 sin acoplarse a su DAO y mantiene separadas las responsabilidades del médico y del paciente.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-144: Operaciones del protocolo de sockets para CU05
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+Se añaden dos operaciones en `ProtocoloConsultaSeguimientos` (módulo `comun`), con el formato y el escape de `Protocolo` (DEC-057). Las atiende `OperacionesConsultaSeguimientos` en `servidor.red` y se registran en `ManejadorPeticiones` como las demás.
+
+| Operación | Petición | Respuesta |
+|---|---|---|
+| Listar | `CONSULTAR_SEGUIMIENTOS_PACIENTE;dni` | `OK;n;<seguimiento>*n` |
+| Detalle | `OBTENER_SEGUIMIENTO_PACIENTE;dni;idSeguimiento` | `OK;<seguimiento>;n;<revision>*n` |
+
+- `<seguimiento>` tiene 21 campos: `id`, `tipoPrueba`, `prioridad`, `intervaloPeriodicidad`, `unidadPeriodicidad`, `fechaPrimeraRevision`, `fechaProximaRevisionMostrada`, `fechaFin`, `maxRevisiones`, `revisionesGeneradas`, `estado`, `motivoFinalizacion`, `fechaFinalizacion`, `fechaUltimaRealizacion`, `estadoRevision`, `idCitaProximaRevision`, `inicioCitaProximaRevision`, `idRecursoCitaProximaRevision`, `recursoCitaProximaRevision`, `indicacionClinica` y `justificacion`.
+- `<revision>` tiene 9 campos: `numeroCiclo`, `fechaPrevista`, `idSolicitud`, `estadoSolicitud`, `idCita`, `inicioCita`, `estadoCita`, `idRecurso` y `recurso`.
+- Las fechas son `aaaa-mm-dd` y las fechas y horas `aaaa-mm-ddThh:mm`. Los campos opcionales van vacíos.
+- La respuesta no incluye el DNI del paciente (RN-11).
+- Errores: `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo, `PACIENTE_NO_ENCONTRADO`, `PACIENTE_DE_BAJA`, `SEGUIMIENTO_NO_ENCONTRADO`, `PETICION_NO_VALIDA` y `ERROR_INTERNO`. No se añaden códigos nuevos.
+
+### Alternativas consideradas
+
+Ampliar `ProtocoloSeguimientos` de CU07. Se descarta porque cambiaría el contrato de un caso de uso ya cerrado y obligaría a distinguir en él entre médico y paciente.
+
+### Justificación
+
+Mantiene el protocolo de CU05 aislado y con la misma forma que los protocolos de CU03 (DEC-101) y CU11 (DEC-131).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-145: Semántica de la próxima revisión, última realización y pendiente de cita
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+Para CU05, la **revisión vigente** de un seguimiento es la del ciclo de mayor `numeroCiclo` cuya solicitud no esté `REALIZADA` ni `CANCELADA`.
+
+- Si existe revisión vigente, la fecha de próxima revisión que se muestra es su `fechaPrevista`. Si su solicitud tiene una cita `PROGRAMADA`, el estado es `CON_CITA`; si no la tiene y la fecha ya pasó, `PENDIENTE_DE_CITA`; si no la tiene y la fecha aún no ha llegado, `SIN_CITA`.
+- Si no existe revisión vigente y el seguimiento está `ACTIVO`, se muestra `fechaProximaRevision` de CU07 con el estado `NO_GENERADA`.
+- Si el seguimiento está `FINALIZADO`, el estado es `FINALIZADO` y no se muestra una próxima revisión pendiente.
+- La **última realización** es `MAX(prueba.fecha_hora_realizacion)` de las pruebas de los ciclos del seguimiento con `estado = 'REALIZADA'`. No se usa la fecha programada de la cita.
+- El listado ordena primero los `ACTIVO` por la fecha de su revisión vigente (o `fechaProximaRevision` si no la hay) y después los `FINALIZADO` por `fechaFinalizacion` más reciente.
+
+Esta interpretación evita que una revisión ya generada y pendiente de cita quede oculta cuando CU07 avanza `fechaProximaRevision` a la siguiente. Antes de implementar, hay que alinear RN-06, R15 y R19 de la ficha de CU05 con esta semántica.
+
+### Alternativas consideradas
+
+Usar literalmente `fechaProximaRevision` de CU07. Se descarta porque, cuando CU07 genera un ciclo, avanza esa fecha a la siguiente revisión y la revisión que está pendiente de cita dejaría de mostrarse.
+
+Usar la fecha programada de la cita como última realización. Se descarta porque la realización efectiva la registra CU10 en `prueba.fecha_hora_realizacion`.
+
+### Justificación
+
+Es la interpretación que hace útil el estado «pendiente de cita» y la que conserva la última realización real sin recalcular datos que pertenecen a CU07 y CU10.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-146: Estructura del cliente de CU05
+
+**Fecha:** 13/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaMisSeguimientos` (+ FXML) y `TareaConsultaSeguimientos`. Sin lógica |
+| Lógica (`logica`) | `GestorConsultaSeguimientosCliente`, `ResultadoConsultaSeguimientos`, `MensajesConsultaSeguimientos` y `FormatosConsultaSeguimientos` |
+| Servicio de red (`servicio`) | `IServicioConsultaSeguimientos`, `ServicioConsultaSeguimientosSocket`, `ServicioConsultaSeguimientosEnMemoria`, `FabricaServicioConsultaSeguimientos` y `ExcepcionServicioConsultaSeguimientos` |
+
+- Es la pestaña «Mis seguimientos (CU05)» de la ventana del paciente. También se abre con `-Dradiodiagnostico.pantalla=mis-seguimientos`.
+- El DNI/NIE se toma de `-Dradiodiagnostico.paciente` o se escribe en la pantalla (DEC-099).
+- La pantalla muestra el listado y, al seleccionar un seguimiento, su detalle y las revisiones generadas. No ofrece acciones de modificación.
+- La lógica se concentra en `GestorConsultaSeguimientosCliente`, que es lo único que se prueba con JUnit; la cobertura excluye el paquete `presentacion` (DEC-060).
+- El cliente nunca accede a la base de datos: todo pasa por sockets (DEC-039).
+
+### Alternativas consideradas
+
+Añadir la pestaña a la ventana del médico. Se descarta porque CU05 es una consulta del paciente y el DNI identifica al paciente, no al médico.
+
+### Justificación
+
+Repite la estructura de CU03 y CU04 y mantiene la pantalla sin lógica, con el DNI como identificación provisional hasta CU23.
+
+### Estado
+
+✅ Aprobada
 
 ---
 
@@ -3361,3 +4081,10 @@ Una sola petición da al médico todo el detalle y la comprobación de que la so
 | 08/12/2026 | Incorporada la decisión DEC-117 (agenda de CU14 por recurso, integración blanda con CU13 y códigos de error propios de agendas), aprobada. |
 | 08/12/2026 | Incorporadas las decisiones DEC-118 a DEC-123 derivadas del análisis y diseño de CU14 (modelo de agenda y franjas, interfaz y reglas, protocolo y errores, tablas, integración con CU13 y estructura del cliente), pendientes de aprobación. |
 | 09/12/2026 | Incorporada la decisión DEC-124 derivada del diseño de CU08 (detalle de la solicitud, operaciones `OBTENER_DETALLE_SOLICITUD` y `CANCELAR_SOLICITUD`, y consulta de agendas cubierta por CU14), pendiente de aprobación. |
+| 12/12/2026 | Modificada la decisión DEC-098 y la guía de versionado (versión 2.1): tras cada *release*, el pom padre de `develop` pasa a la siguiente versión con `-SNAPSHOT`, pendiente de aprobación. |
+| 12/12/2026 | Incorporadas las decisiones DEC-125 a DEC-128 derivadas del diseño de CU16 (cálculo de los informes operativos, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
+| 12/12/2026 | Incorporadas las decisiones DEC-129 a DEC-132 derivadas del análisis y diseño de CU11 (cálculo de las estadísticas del médico, servicio y consulta de solo lectura, protocolo y estructura del cliente), pendientes de aprobación. |
+| 13/12/2026 | Incorporadas las decisiones DEC-133 a DEC-136 derivadas del diseño de CU21 (alcance y cálculo de las estadísticas globales, servicio y consulta de solo lectura, protocolo y estructura del cliente con el rol de administrador), pendientes de aprobación. |
+| 13/12/2026 | Incorporadas las decisiones DEC-137 a DEC-142 derivadas del análisis y diseño de CU04 (alcance, modelo y validación, servicio y reglas, protocolo, tablas y estructura del cliente), pendientes de aprobación. |
+| 13/12/2026 | Incorporadas las decisiones DEC-143 a DEC-146 derivadas del análisis y diseño de CU05 (servicio de consulta de solo lectura, protocolo, semántica de la próxima revisión y estructura del cliente), pendientes de aprobación. |
+| 14/12/2026 | Aprobadas todas las decisiones que estaban pendientes de aprobación (DEC-110 a DEC-116 y DEC-118 a DEC-146), antes de la *release* 0.3.0. |

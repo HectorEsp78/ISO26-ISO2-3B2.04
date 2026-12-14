@@ -1,0 +1,118 @@
+@startuml CU05_Diseno_Secuencia
+title CU05 Consultar pruebas de seguimiento · Diseño · Diagrama de secuencia (6.1; 6.2 y 6.3 comparten el mismo servicio)
+skinparam shadowing false
+hide footbox
+autonumber
+
+actor "Paciente" as PAC
+participant ":PantallaMisSeguimientos" as UI
+participant ":GestorConsultaSeguimientosCliente" as G
+participant ":ServicioConsultaSeguimientosSocket" as SK
+participant ":ManejadorPeticiones" as MP
+participant "OperacionesConsultaSeguimientos" as OP
+participant ":ConsultaSeguimientosService" as CS
+participant ":ISeguimientoService\n(CU07)" as SS
+participant ":IPacienteService\n(CU12)" as PS
+participant ":ICitaService\n(CU13)" as CI
+participant ":ConsultaSeguimientosDAO" as DAO
+participant ":ISeguimientoDAO\n(CU07)" as DAO07
+database "MySQL / H2" as BD
+
+== 6.1. Consultar el listado ==
+PAC -> UI : abre «Mis seguimientos»\ncon su DNI/NIE
+UI -> G : listar()
+G -> G : ValidadorConsultaSeguimientos.validarDni(dni)
+alt DNI vacío o no válido (FA-01)
+  G --> UI : ResultadoConsultaSeguimientos.error(mensaje, campo)
+  UI --> PAC : marca el DNI
+else DNI válido
+  G -> SK : listar(dni)
+  SK -> MP : "CONSULTAR_SEGUIMIENTOS_PACIENTE;dni"
+  MP -> OP : operación registrada
+  OP -> CS : listar(dni)
+  CS -> CS : ValidadorConsultaSeguimientos.validarDni(dni)
+  CS -> PS : comprobar(dni)
+  alt Paciente no encontrado (FA-02) o de baja (FA-03)
+    PS --> CS : PACIENTE_NO_ENCONTRADO / PACIENTE_DE_BAJA
+    CS --> OP : ConsultaSeguimientosException
+    OP --> SK : "ERROR;PACIENTE_NO_ENCONTRADO;dni"
+  else Paciente ACTIVO
+    CS -> SS : listarSeguimientosPaciente(dni)
+    SS -> DAO07 : buscarPorPaciente(dni)
+    DAO07 -> BD : SELECT de prescripcion_seguimiento
+    BD --> DAO07 : seguimientos
+    DAO07 --> SS : seguimientos
+    SS --> CS : List<PrescripcionSeguimiento>
+    CS -> CI : listarRecursos()
+    CI --> CS : recursos
+    loop por cada seguimiento
+      CS -> DAO : datosSeguimiento(idSeguimiento)
+      DAO -> BD : SELECT tipo_prueba, ciclos, solicitud, cita y prueba
+      BD --> DAO : filas
+      DAO --> CS : DatosConsultaSeguimiento
+      CS -> CS : calcularRevisionVigente(...)\ncalcularEstadoRevision(...)
+    end
+    CS -> CS : ordenar ACTIVO por revisión vigente\ny FINALIZADO por fecha de finalización
+    CS --> OP : List<SeguimientoPaciente>
+    OP --> SK : "OK;n;<seguimiento>…"
+  end
+  SK --> G : seguimientos / ExcepcionServicioConsultaSeguimientos
+  G -> G : preparar mensaje y filas
+  G --> UI : ResultadoConsultaSeguimientos.correcto(filas)
+  UI --> PAC : tabla con tipo, periodicidad,\núltima realización, próxima revisión y estado
+end
+alt Sin conexión (FA-06)
+  SK --> G : SIN_CONEXION
+  G --> UI : ResultadoConsultaSeguimientos.sinConexion(mensaje)
+  UI --> PAC : mensaje, conservando el DNI
+end
+
+== 6.2. Consultar el detalle ==
+PAC -> UI : selecciona un seguimiento
+UI -> G : obtener(idSeguimiento)
+G -> G : ValidadorConsultaSeguimientos.validarDni(dni)
+G -> SK : obtener(dni, idSeguimiento)
+SK -> MP : "OBTENER_SEGUIMIENTO_PACIENTE;dni;id"
+MP -> OP : operación registrada
+OP -> CS : obtener(dni, idSeguimiento)
+CS -> CS : ValidadorConsultaSeguimientos.validarDni(dni)
+CS -> PS : comprobar(dni)
+PS --> CS : ACTIVO
+CS -> SS : listarSeguimientosPaciente(dni)
+SS --> CS : seguimientos
+alt El seguimiento no es del paciente (FA-05)
+  CS --> OP : ConsultaSeguimientosException(SEGUIMIENTO_NO_ENCONTRADO)
+  OP --> SK : "ERROR;SEGUIMIENTO_NO_ENCONTRADO;idSeguimiento"
+else El seguimiento existe y es del paciente
+  CS -> DAO : datosSeguimiento(idSeguimiento)
+  DAO -> BD : SELECT de ciclos, solicitud, cita y prueba
+  BD --> DAO : filas
+  DAO --> CS : DatosConsultaSeguimiento
+  CS -> CI : listarRecursos()
+  CI --> CS : recursos
+  CS -> CS : calcularRevisionVigente(...)\ncalcularEstadoRevision(...)\ncomponer DetalleSeguimientoPaciente
+  CS --> OP : detalle
+  OP --> SK : "OK;<detalle>"
+end
+SK --> G : detalle / excepción
+G --> UI : ResultadoConsultaSeguimientos.correcto(detalle)
+UI --> PAC : ficha completa y revisiones generadas
+
+== 6.3. Próxima revisión y estado de cita ==
+CS -> CS : revisionVigente = ciclo de mayor numeroCiclo\ncuya solicitud no sea REALIZADA ni CANCELADA
+alt Seguimiento FINALIZADO
+  CS --> OP : estadoRevision = FINALIZADO\nsin próxima revisión pendiente
+else No hay revisiones generadas y el seguimiento está ACTIVO
+  CS --> OP : estadoRevision = NO_GENERADA\ncon fechaProximaRevision
+else revisionVigente.cita.estado = PROGRAMADA
+  CS --> OP : estadoRevision = CON_CITA\ncon fecha, hora y recurso
+else revisionVigente.fechaPrevista <= hoy y sin cita PROGRAMADA
+  CS --> OP : estadoRevision = PENDIENTE_DE_CITA
+else revisionVigente.fechaPrevista > hoy y sin cita PROGRAMADA
+  CS --> OP : estadoRevision = SIN_CITA
+end
+note over CS, DAO
+  La última realización se obtiene de MAX(prueba.fecha_hora_realizacion)
+  con prueba.estado = REALIZADA (RN-08). La consulta es solo SELECT (RN-03).
+end note
+@enduml

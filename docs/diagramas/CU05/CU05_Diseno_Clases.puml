@@ -1,0 +1,167 @@
+@startuml CU05_Diseno_Clases
+!pragma layout smetana
+title CU05 Consultar pruebas de seguimiento · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+allowmixing
+
+package "comun" {
+  class SeguimientoPaciente <<record, DTO>> {
+    prescripcion: PrescripcionSeguimiento
+    tipoPrueba: String
+    fechaUltimaRealizacion: LocalDate
+    estadoRevision: EstadoRevisionSeguimiento
+    citaProximaRevision: CitaProximaRevision
+  }
+  class DetalleSeguimientoPaciente <<record, DTO>> {
+    seguimiento: SeguimientoPaciente
+    revisiones: List<RevisionSeguimiento>
+  }
+  class RevisionSeguimiento <<record, DTO>> {
+    ciclo: CicloSeguimiento
+    estadoSolicitud: EstadoSolicitud
+    cita: Cita
+  }
+  class CitaProximaRevision <<record, DTO>> {
+    idCita: long
+    inicio: LocalDateTime
+    idRecurso: int
+    recurso: String
+  }
+  enum EstadoRevisionSeguimiento {
+    NO_GENERADA
+    SIN_CITA
+    PENDIENTE_DE_CITA
+    CON_CITA
+    FINALIZADO
+  }
+  class "PrescripcionSeguimiento (CU07)" as PS <<record, DTO>>
+  class "CicloSeguimiento (CU07)" as CS <<record, DTO>>
+  class "Solicitud (CU06)" as SO <<record, DTO>>
+  class "Cita (CU13)" as CI <<record, DTO>>
+  class ValidadorConsultaSeguimientos <<utility>> {
+    + {static} validarDni(dni): Optional<ErrorCampo>
+    + {static} validarId(idSeguimiento): Optional<ErrorCampo>
+  }
+  class "ValidadorPaciente (CU12)" as VP <<utility>>
+  class ProtocoloConsultaSeguimientos <<utility>> {
+    + {static} CONSULTAR_SEGUIMIENTOS_PACIENTE
+    + {static} OBTENER_SEGUIMIENTO_PACIENTE
+    + {static} peticionListar(dni): String
+    + {static} peticionDetalle(dni, idSeguimiento): String
+    + {static} respuestaListado(seguimientos): String
+    + {static} respuestaDetalle(detalle): String
+    + {static} seguimientosDesdeCampos(campos): List
+    + {static} detalleDesdeCampos(campos): DetalleSeguimientoPaciente
+  }
+  SeguimientoPaciente *-- PS
+  SeguimientoPaciente *-- CitaProximaRevision
+  SeguimientoPaciente --> EstadoRevisionSeguimiento
+  DetalleSeguimientoPaciente *-- SeguimientoPaciente
+  DetalleSeguimientoPaciente *-- "0..*" RevisionSeguimiento
+  RevisionSeguimiento *-- CS
+  RevisionSeguimiento --> SO
+  RevisionSeguimiento --> CI
+  ValidadorConsultaSeguimientos ..> VP : valida el DNI
+}
+
+package "servidor" {
+  class OperacionesConsultaSeguimientos <<red>> {
+    + {static} registrar(manejador, servicio)
+  }
+  interface IConsultaSeguimientosService {
+    + listar(dni): List<SeguimientoPaciente>
+    + obtener(dni, idSeguimiento): DetalleSeguimientoPaciente
+  }
+  class ConsultaSeguimientosService {
+    - seguimientos: ISeguimientoService
+    - pacientes: IPacienteService
+    - citas: ICitaService
+    - dao: IConsultaSeguimientosDAO
+    - reloj: Clock
+    - revisionVigente(revisiones, hoy): Optional<RevisionSeguimiento>
+    - estadoRevision(revision, hoy): EstadoRevisionSeguimiento
+  }
+  interface IConsultaSeguimientosDAO {
+    + datosSeguimiento(idSeguimiento): DatosConsultaSeguimiento
+    + listarRevisiones(idSeguimiento): List<RevisionSeguimiento>
+    + ultimaRealizacion(idSeguimiento): Optional<LocalDate>
+    + nombreTipoPrueba(idTipoPrueba): String
+  }
+  class ConsultaSeguimientosDAO {
+    Solo SELECT sobre ciclo_seguimiento,
+    solicitud, cita, prueba y tipo_prueba
+  }
+  class DatosConsultaSeguimiento <<record>> {
+    tipoPrueba: String
+    ultimaRealizacion: LocalDate
+    revisiones: List<RevisionSeguimiento>
+  }
+  class ConsultaSeguimientosException
+  interface "ISeguimientoService (CU07)" as ISS {
+    + listarSeguimientosPaciente(dni): List<PrescripcionSeguimiento>
+  }
+  interface "IPacienteService (CU12)" as IPS {
+    + comprobar(dni): EstadoPaciente
+  }
+  interface "ICitaService (CU13)" as ICS {
+    + listarRecursos(): List<Recurso>
+  }
+  class "FabricaConexiones" as FC
+  OperacionesConsultaSeguimientos --> IConsultaSeguimientosService
+  IConsultaSeguimientosService <|.. ConsultaSeguimientosService
+  ConsultaSeguimientosService --> ISS
+  ConsultaSeguimientosService --> IPS
+  ConsultaSeguimientosService --> ICS
+  ConsultaSeguimientosService --> IConsultaSeguimientosDAO
+  ConsultaSeguimientosService ..> ValidadorConsultaSeguimientos
+  ConsultaSeguimientosService ..> ConsultaSeguimientosException
+  IConsultaSeguimientosDAO <|.. ConsultaSeguimientosDAO
+  ConsultaSeguimientosDAO --> FC : JDBC MySQL/H2
+  ConsultaSeguimientosDAO ..> DatosConsultaSeguimiento
+}
+
+package "cliente" {
+  class PantallaMisSeguimientos <<boundary, JavaFX>>
+  class TareaConsultaSeguimientos
+  class GestorConsultaSeguimientosCliente <<control>> {
+    - servicio: IServicioConsultaSeguimientos
+    - dni: String
+    + listar(): ResultadoConsultaSeguimientos
+    + obtener(idSeguimiento): ResultadoConsultaSeguimientos
+  }
+  class ResultadoConsultaSeguimientos <<record>>
+  class MensajesConsultaSeguimientos <<utility>>
+  class FormatosConsultaSeguimientos <<utility>>
+  interface IServicioConsultaSeguimientos {
+    + listar(dni): List<SeguimientoPaciente>
+    + obtener(dni, idSeguimiento): DetalleSeguimientoPaciente
+  }
+  class ServicioConsultaSeguimientosSocket
+  class ServicioConsultaSeguimientosEnMemoria
+  class FabricaServicioConsultaSeguimientos <<utility>> {
+    + {static} crear(propiedades): IServicioConsultaSeguimientos
+    + {static} dniPaciente(propiedades): String
+  }
+  class ExcepcionServicioConsultaSeguimientos
+  class AplicacionCliente <<JavaFX>> {
+    + PANTALLA_MIS_SEGUIMIENTOS
+  }
+  PantallaMisSeguimientos --> GestorConsultaSeguimientosCliente
+  PantallaMisSeguimientos ..> TareaConsultaSeguimientos
+  GestorConsultaSeguimientosCliente --> IServicioConsultaSeguimientos
+  GestorConsultaSeguimientosCliente ..> ResultadoConsultaSeguimientos
+  GestorConsultaSeguimientosCliente ..> MensajesConsultaSeguimientos
+  GestorConsultaSeguimientosCliente ..> FormatosConsultaSeguimientos
+  IServicioConsultaSeguimientos <|.. ServicioConsultaSeguimientosSocket
+  IServicioConsultaSeguimientos <|.. ServicioConsultaSeguimientosEnMemoria
+  FabricaServicioConsultaSeguimientos ..> IServicioConsultaSeguimientos
+  AplicacionCliente --> PantallaMisSeguimientos : pestaña del paciente
+}
+
+GestorConsultaSeguimientosCliente ..> ValidadorConsultaSeguimientos
+ServicioConsultaSeguimientosSocket ..> ProtocoloConsultaSeguimientos
+OperacionesConsultaSeguimientos ..> ProtocoloConsultaSeguimientos
+ServicioConsultaSeguimientosSocket ..> OperacionesConsultaSeguimientos : TCP (DEC-039)
+@enduml

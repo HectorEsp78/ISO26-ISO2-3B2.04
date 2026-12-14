@@ -1,0 +1,40 @@
+@startsalt CU04_Mockup
+title CU04 · Mockup · Incidencias y encuestas
+{+
+  <b>Radiodiagnóstico · Incidencias y encuestas</b>
+  Cuéntanos si ha habido algún problema o valora la atención que has recibido.
+  ==
+  { DNI/NIE * | "12345678Z   " | [Ver mis pruebas] }
+  {#
+    Fecha y hora | Prueba | Encuesta
+    20/11/2026 08:00 | TAC craneal | Enviada
+    15/11/2026 10:30 | Ecografía abdominal | Pendiente
+    01/10/2026 09:00 | Radiografía de tórax | Pendiente
+  }
+  ..
+  {
+    <b>Registrar una incidencia</b>
+    Categoría * | ^Tiempo de espera^
+    [X] Se refiere a la prueba seleccionada en la tabla
+    Descripción * (hasta 500 caracteres)
+    {+
+      "Esperé más de una hora en la sala        "
+      "sin que nadie me avisara del retraso.   "
+    }
+    [Enviar incidencia]
+  } | {
+    <b>Valorar la prueba seleccionada</b>
+    Prueba: #2 · Ecografía abdominal · 15/11/2026 10:30
+    Trato recibido * | ^4^
+    Tiempo de espera * | ^2^
+    Instalaciones * | ^5^
+    Comentario (opcional)
+    {+
+      "El personal muy amable.                 "
+    }
+    [Enviar encuesta]
+  }
+  ==
+  <color:green>Hemos registrado tu incidencia. Gracias por avisarnos.</color>
+}
+@endsalt
