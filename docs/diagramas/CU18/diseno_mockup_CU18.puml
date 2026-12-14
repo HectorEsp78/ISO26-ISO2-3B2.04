@@ -1,0 +1,64 @@
+@startsalt diseno_mockup_CU18
+{
+  {+
+    {* Sistema de Radiodiagnóstico (SESCAM) - CU18: Gestionar roles y permisos }
+    {/ <b>Usuarios y roles</b> | Matriz de permisos por rol }
+    ==
+    {
+      <b>Buscar (ID/Nombre):</b> | " MED-001      " | <b>Rol:</b> | ^Todos los roles^ | <b>Estado:</b> | ^ACTIVO^ | [ Buscar ] | [ Limpiar ]
+    }
+    --
+    {
+      {#
+        <b>ID Usuario</b> | <b>Nombre completo</b> | <b>Rol</b> | <b>Estado</b> | <b>Fecha alta</b>
+        ADM-001 | Héctor Espinosa Navarro | ADMINISTRADOR  | ACTIVO   | 01/12/2026 09:00
+        MED-001 | Dra. Laura Gómez Ruiz   | MEDICO         | ACTIVO   | 02/12/2026 10:15
+        PA-001  | Carlos Pérez Díaz       | ADMINISTRATIVO | ACTIVO   | 02/12/2026 10:30
+        12345678Z | Lucía García Martín   | PACIENTE       | ACTIVO   | 03/12/2026 11:00
+      }
+    }
+    --
+    {
+      <b>Permisos efectivos (MED-001 · MEDICO):</b> | SOLICITAR_PRUEBAS · PRESCRIBIR_SEGUIMIENTOS · GESTIONAR_SOLICITUDES · REGISTRAR_PRUEBAS · GESTIONAR_INFORMES · CONSULTAR_ESTADISTICAS
+    }
+    --
+    { [ + Nuevo usuario ] | [ Modificar usuario / rol ] | [ Desactivar / Activar ] }
+    <i>No se permite desactivar ni cambiar de rol al último ADMINISTRADOR activo (RN-06).</i>
+  }
+  .
+  {+
+    {* 6.2: Alta / Modificación de usuario y rol }
+    ==
+    {
+      <b>ID Usuario *:</b>      | " MED-002              " | <i>(3–30 caracteres; inmutable tras alta)</i>
+      <b>Nombre completo *:</b> | " Dr. Javier Sanz Mora "
+      <b>Rol asignado *:</b>    | ^MEDICO^
+    }
+    --
+    { [  Guardar usuario  ] | [  Cancelar  ] }
+  }
+  .
+  {+
+    {* 6.4: Matriz de permisos por rol }
+    ==
+    {
+      <b>Rol seleccionado:</b> | ^ADMINISTRADOR^ | [ Cargar permisos ]
+    }
+    --
+    {
+      {#
+        <b>Concedido</b> | <b>Código de permiso</b> | <b>Módulo / CU</b> | <b>Descripción</b>
+        [X] | GESTIONAR_ROLES_PERMISOS | CU18 | Gestionar usuarios, roles y permisos (protegido)
+        [X] | CONFIGURAR_PARAMETROS    | CU17 | Configurar tipos de prueba, horarios y prioridades
+        [X] | INTEGRAR_SISTEMAS        | CU20 | Gestionar integraciones con sistemas externos
+        [X] | CONSULTAR_ESTADISTICAS_GLOBALES | CU21 | Generar estadísticas globales del sistema
+        []  | SOLICITAR_PRUEBAS        | CU06 | Solicitar pruebas diagnósticas (Médico)
+        []  | GESTIONAR_PACIENTES      | CU12 | Alta, modificación y baja de pacientes (Administ.)
+      }
+    }
+    --
+    <i>Actualización atómica. GESTIONAR_ROLES_PERMISOS no puede revocarse en ADMINISTRADOR (RN-08).</i>
+    { [  Guardar permisos del rol  ] | [  Restaurar  ] }
+  }
+}
+@endsalt
