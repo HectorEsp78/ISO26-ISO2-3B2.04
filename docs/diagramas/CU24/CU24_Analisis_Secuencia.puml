@@ -1,0 +1,68 @@
+@startuml CU24_Analisis_Secuencia
+title CU24 Crear copia de seguridad · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Administrador\ndel sistema" as A
+boundary "PantallaCopiasSeguridad" as P
+control "GestorCopiasSeguridad" as G
+entity "CarpetaCopias" as C
+boundary "InterfazVolcadoBD" as V
+actor "Gestor de la\nbase de datos" as BD
+
+== Ver las copias de seguridad (flujo 6.1) ==
+A -> P : abrir()
+P -> G : listarCopias()
+G -> C : copias()
+C --> G : copias con el formato del nombre (RN-07)
+G --> P : copias, de la más reciente a la más antigua
+alt no hay ninguna copia (FA-01)
+  P --> A : «Todavía no hay copias de seguridad»
+else hay copias
+  P --> A : mostrarCopias(copias)
+end
+
+== Crear una copia de seguridad (flujo 6.2) ==
+A -> P : pedirCopia()
+P --> A : mostrarEnCurso(sí)
+P -> G : crearCopia()
+G -> G : comprobarQueNoHayOtraEnCurso() (RN-04)
+alt ya hay otra copia en curso (FA-02)
+  G --> P : error: copia en curso
+  P --> A : mostrarMensaje(«Ya hay una copia en curso»)
+else no hay ninguna en curso
+  G -> G : elegirNombre(fecha y hora del servidor) (RN-03)
+  G -> C : existe(nombre)
+  C --> G : sí / no
+  note right of G : FA-07: si existe, añade _2, _3…
+  G -> C : reservarTemporal(nombre)
+  alt no se puede crear o escribir la carpeta (FA-04)
+    C --> G : error
+    G --> P : error: destino no escribible
+    P --> A : mostrarMensaje(motivo)
+  else carpeta lista
+    C --> G : fichero temporal
+    G -> V : volcar(temporal)
+    V -> BD : volcado consistente de todas las tablas (RN-01, RN-02)
+    BD --> V : estructura y datos
+    alt la herramienta no está disponible (FA-03)\no el volcado falla (FA-05) o se agota el tiempo (FA-06)
+      V --> G : error con su motivo
+      G -> C : descartar(temporal)
+      G --> P : error: copia fallida y motivo
+      P --> A : mostrarMensaje(motivo)
+    else volcado terminado
+      V --> G : fichero escrito
+      G -> G : comprobarVolcadoCompleto(temporal) (RN-05)
+      G -> C : publicar(temporal, nombre)
+      C --> G : copia (nombre, fechaHora, tamaño)
+      G --> P : copia creada
+      P --> A : mostrarCopiaCreada(copia) y actualiza la lista
+    end
+  end
+end
+P --> A : mostrarEnCurso(no)
+note over P, G
+  FA-08: sin conexión, se informa y el botón vuelve a estar activo.
+  FA-09: sin sesión válida (CU23), se rechaza como el resto de operaciones.
+end note
+@enduml

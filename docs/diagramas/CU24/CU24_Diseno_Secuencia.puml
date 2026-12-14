@@ -1,0 +1,58 @@
+@startuml CU24_Diseno_Secuencia
+title CU24 Crear copia de seguridad · Diseño · Secuencia de crear una copia
+skinparam shadowing false
+hide footbox
+
+actor "Administrador" as A
+participant "PantallaCopiasSeguridad\n+ TareaCopiasSeguridad" as P
+participant "GestorCopiasSeguridad\nCliente" as GC
+participant "ServicioCopiasSeguridad\nSocket" as SS
+participant "ManejadorPeticiones\n(sobre SESION)" as M
+participant "OperacionesCopias\nSeguridad" as O
+participant "CopiaSeguridad\nService" as S
+participant "AlmacenCopias" as AL
+participant "VolcadorMysqldump" as V
+participant "EjecutorProcesos" as E
+participant "mysqldump" as D
+
+A -> P : pulsa «Crear copia de seguridad»
+P -> P : desactiva el botón, «Copia en curso…»
+P -> GC : crearCopia() (en segundo plano)
+GC -> SS : crearCopia()
+SS -> M : SESION;token;CREAR_COPIA_SEGURIDAD\n(espera hasta 11 min)
+M -> M : verificar(token) (CU23)
+M -> O : CREAR_COPIA_SEGURIDAD []
+O -> S : crearCopia()
+alt enCurso.tryLock() falla (RN-04)
+  S --> O : CopiaSeguridadException(COPIA_EN_CURSO)
+else lock conseguido
+  S -> AL : prepararCarpeta()
+  S -> AL : nombreLibre(LocalDateTime.now(reloj))
+  AL --> S : copia_radiodiagnostico_20261214_235800.sql\n(o _2, _3… si existe, RN-03)
+  S -> AL : temporal(nombre)
+  AL --> S : <nombre>.parcial
+  S -> V : volcar(parcial)
+  V -> V : escribirCredenciales() → fichero [client] 0600 (RN-08)
+  V -> E : ejecutar(orden, 10 min)
+  E -> D : ~--defaults-extra-file ~--single-transaction\n~--no-tablespaces ~--result-file=parcial radiodiagnostico
+  D --> E : código de salida y errores
+  E --> V : ResultadoProceso
+  V -> V : borra las credenciales
+  alt no se pudo lanzar / agotado / código ≠ 0 / sin «~-- Dump completed»
+    V --> S : CopiaSeguridadException(COPIA_FALLIDA, motivo)
+    S -> AL : descartar(parcial) (RN-05)
+  else volcado completo
+    S -> AL : publicar(parcial, nombre) (ATOMIC_MOVE)
+    AL --> S : CopiaSeguridad(nombre, fechaHora, tamaño)
+  end
+  S -> S : enCurso.unlock()
+end
+S --> O : copia o excepción
+O --> M : OK;nombre;fechaHora;tamano\no ERROR;COPIA_EN_CURSO / ERROR;COPIA_FALLIDA;motivo
+M --> SS : respuesta
+SS --> GC : CopiaSeguridad o ExcepcionServicioCopiasSeguridad
+GC --> P : ResultadoCopiasSeguridad (mensaje de MensajesCopiasSeguridad)
+P -> GC : copias()
+GC --> P : lista actualizada
+P --> A : confirma la copia o muestra el motivo;\nvuelve a activar el botón
+@enduml
