@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaCopiasSeguridad (CU24): crear copias de seguridad de la base de datos y verlas -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaCopiasSeguridad"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Copias de seguridad" styleClass="titulo"/>
+            <Label text="Copia completa de la base de datos en la carpeta de copias del servidor. Las imágenes no se incluyen. Para restaurar una copia, consulte el procedimiento del diseño de CU24."
+                   styleClass="nota" wrapText="true"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding><Insets top="14" right="20" bottom="14" left="20"/></padding>
+            <HBox spacing="8">
+                <Button fx:id="botonCrear" text="Crear copia de seguridad" onAction="#crear"
+                        styleClass="boton-principal"/>
+                <Button fx:id="botonActualizar" text="Actualizar" onAction="#cargar"/>
+            </HBox>
+            <TableView fx:id="tablaCopias" prefHeight="300" minHeight="140" VBox.vgrow="ALWAYS"/>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>
