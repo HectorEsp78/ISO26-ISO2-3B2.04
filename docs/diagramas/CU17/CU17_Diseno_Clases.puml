@@ -1,0 +1,129 @@
+@startuml CU17_Diseno_Clases
+title CU17 Configurar parámetros del sistema · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+set separator none
+left to right direction
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  class TipoPrueba <<DTO record, ya existente>> {
+    +id : int
+    +nombre : String
+    +duracionMinutos : int
+    +preparacion : String
+    +requiereContraste : boolean
+    +requiereConsentimiento : boolean
+    +activo : boolean
+  }
+  class TramoHorario <<DTO record>> {
+    +apertura : LocalTime
+    +cierre : LocalTime
+  }
+  class TramoSemanal <<DTO record>> {
+    +dia : int
+    +apertura : LocalTime
+    +cierre : LocalTime
+    +tramo() : TramoHorario
+  }
+  class ValidadorTipoPrueba {
+    +validarId(id) : Optional<ErrorCampo>
+    +validarNombre(nombre) : Optional<ErrorCampo>
+    +validarDuracion(minutos) : Optional<ErrorCampo>
+    +validarPreparacion(texto) : Optional<ErrorCampo>
+    +validarDatos(nombre, duracion, preparacion) : Optional<ErrorCampo>
+  }
+  class ValidadorHorario {
+    +validarDia(dia) : Optional<ErrorCampo>
+    +validarTramos(tramos) : Optional<ErrorCampo>
+    +validarHorarioDia(dia, tramos) : Optional<ErrorCampo>
+  }
+  class ProtocoloConfiguracion {
+    +peticionListarTipos() : String
+    +peticionCrearTipo(...) : String
+    +peticionModificarTipo(...) : String
+    +peticionCambiarEstadoTipo(id, activo) : String
+    +peticionObtenerHorario() : String
+    +peticionGuardarHorarioDia(dia, tramos) : String
+    +respuestaTipos(lista) : String
+    +respuestaTipo(tipo) : String
+    +respuestaHorario(horario) : String
+    +tiposDesdeCampos(campos) : List<TipoPrueba>
+    +tipoDesdeCampos(campos) : TipoPrueba
+    +horarioDesdeCampos(campos) : List<TramoSemanal>
+  }
+  TramoSemanal ..> TramoHorario
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  interface IConfiguracionService <<interface>> {
+    +listarTiposPrueba() : List<TipoPrueba>
+    +crearTipoPrueba(nombre, duracion, preparacion, contraste, consentimiento) : TipoPrueba
+    +modificarTipoPrueba(id, nombre, duracion, preparacion, contraste, consentimiento) : TipoPrueba
+    +cambiarEstadoTipoPrueba(id, activo) : TipoPrueba
+    +obtenerHorario() : List<TramoSemanal>
+    +guardarHorarioDia(dia, tramos) : List<TramoSemanal>
+  }
+  class ConfiguracionService {
+    -dao : ConfiguracionDAO
+  }
+  class ConfiguracionDAO {
+    +listarTipos() : List<TipoPrueba>
+    +buscarTipo(id) : Optional<TipoPrueba>
+    +existeNombre(nombre, exceptoId) : boolean
+    +insertarTipo(...) : TipoPrueba
+    +actualizarTipo(...) : boolean
+    +actualizarEstado(id, activo) : boolean
+    +listarHorario() : List<TramoSemanal>
+    +reemplazarDia(dia, tramos)
+  }
+  class ConfiguracionException {
+    +codigo() : CodigoError
+    +detalle() : String
+  }
+  class OperacionesConfiguracion <<red>> {
+    +{static} registrar(manejador, servicio)
+  }
+  class CatalogoPruebasDAO <<CU06, sin cambios>> {
+    +listarActivos() : List<TipoPrueba>
+  }
+  ConfiguracionService ..|> IConfiguracionService
+  ConfiguracionService --> ConfiguracionDAO
+  ConfiguracionService ..> ConfiguracionException
+  ConfiguracionService ..> ValidadorTipoPrueba
+  ConfiguracionService ..> ValidadorHorario
+  OperacionesConfiguracion --> IConfiguracionService
+  ConfiguracionDAO ..> CatalogoPruebasDAO : comparten la tabla\ntipo_prueba
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class PantallaConfiguracion <<boundary>> {
+    +cargarTipos()
+    +guardarTipo()
+    +cambiarEstado()
+    +cargarHorario()
+    +guardarHorarioDia()
+  }
+  class GestorConfiguracionCliente <<control>> {
+    +tiposPrueba() : ResultadoConfiguracion
+    +crearTipo(...) : ResultadoConfiguracion
+    +modificarTipo(...) : ResultadoConfiguracion
+    +cambiarEstado(tipo, activo) : ResultadoConfiguracion
+    +horario() : ResultadoConfiguracion
+    +guardarHorarioDia(dia, texto) : ResultadoConfiguracion
+  }
+  interface ServicioConfiguracion <<interface>>
+  class ServicioConfiguracionSocket
+  class ServicioConfiguracionEnMemoria
+  class FabricaServicioConfiguracion {
+    +{static} crear(propiedades) : ServicioConfiguracion
+  }
+  PantallaConfiguracion --> GestorConfiguracionCliente
+  GestorConfiguracionCliente --> ServicioConfiguracion
+  GestorConfiguracionCliente ..> ValidadorTipoPrueba
+  GestorConfiguracionCliente ..> ValidadorHorario
+  ServicioConfiguracionSocket ..|> ServicioConfiguracion
+  ServicioConfiguracionEnMemoria ..|> ServicioConfiguracion
+  FabricaServicioConfiguracion ..> ServicioConfiguracion
+}
+@enduml
