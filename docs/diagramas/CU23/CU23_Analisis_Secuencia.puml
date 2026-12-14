@@ -1,0 +1,71 @@
+@startuml CU23_Analisis_Secuencia
+title CU23 Autenticarse · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Usuario" as USU
+boundary "IU_Acceso" as IU
+control "GestorAcceso" as G
+entity "Usuario (CU18)" as U
+entity "Credencial" as CR
+entity "Sesion" as S
+
+USU -> IU : abre la aplicación
+IU --> USU : formulario de acceso
+USU -> IU : identificador y contraseña, «Entrar»
+IU -> G : iniciarSesion(identificador, contrasena)
+G -> G : validar que no faltan y que el identificador es válido
+
+alt FA-01 falta el identificador o la contraseña
+  G --> IU : error con el campo
+  IU --> USU : marca el campo
+else datos correctos
+  G -> U : buscar por identificador
+  alt FA-02 no existe el usuario
+    G --> IU : credenciales incorrectas
+    IU --> USU : «Identificador o contraseña incorrectos»
+  else existe
+    G -> CR : ¿bloqueada?
+    alt FA-03 cuenta bloqueada por intentos fallidos
+      G --> IU : cuenta bloqueada (hasta cuándo)
+      IU --> USU : informa del bloqueo
+    else no bloqueada
+      G -> CR : comprobar contraseña (hash y sal)
+      alt FA-02 contraseña incorrecta
+        G -> CR : sumar un intento fallido [bloquear si se alcanza el máximo]
+        G --> IU : credenciales incorrectas
+        IU --> USU : «Identificador o contraseña incorrectos»
+      else contraseña correcta
+        alt FA-04 el usuario está desactivado (CU18)
+          G --> IU : cuenta desactivada
+          IU --> USU : informa de que la cuenta no está activa
+        else activo
+          G -> CR : poner a cero los intentos fallidos
+          G -> S : crear sesión (token, idUsuario, rol)
+          G --> IU : sesión
+          IU --> USU : abre el menú del rol
+        end
+      end
+    end
+  end
+end
+
+== Después de entrar ==
+USU -> IU : usa cualquier función
+IU -> G : petición con el token de la sesión
+G -> S : validar token
+alt FA-05 sin sesión, token desconocido o sesión cerrada
+  G --> IU : sesión no válida
+  IU --> USU : vuelve al formulario de acceso
+end
+
+== Cerrar sesión (supuesto) ==
+USU -> IU : «Cerrar sesión»
+IU -> G : cerrarSesion()
+G -> S : cerrar
+IU --> USU : formulario de acceso
+
+alt FA-06 sin conexión con el servidor
+  IU --> USU : informa del error sin borrar el identificador
+end
+@enduml
