@@ -1,10 +1,10 @@
--- =====================================================================
+-- ==============================================================
 -- Datos de ejemplo para desarrollo y pruebas manuales (DEC-031)
 --   mysql -u radiodiagnostico -p radiodiagnostico < servidor/src/main/resources/sql/02_datos.sql
 --
 -- Se puede ejecutar varias veces: los registros que ya existen se ignoran.
 -- Son los mismos pacientes que el modo sin servidor del cliente.
--- =====================================================================
+-- ==============================================================
 
 -- ---------------------------------------------------------------------
 -- CU12 Gestionar pacientes
@@ -77,3 +77,21 @@ VALUES
     (2, 'Admisión del hospital', 'ADMISION', 'mllp://admision.hospital.example:2575', TRUE, 'SIN_PROBAR', NULL),
     (3, 'PACS de radiología', 'RIS_PACS', 'dicom://pacs.hospital.example:104', TRUE, 'SIN_PROBAR', NULL),
     (4, 'PACS antiguo', 'RIS_PACS', 'dicom://pacs-antiguo.invalid:104', FALSE, 'SIN_PROBAR', NULL);
+
+-- ---------------------------------------------------------------------
+-- CU23 Autenticarse: usuarios de ejemplo (DEC-161). Solo para desarrollo: todos tienen la contraseña
+-- Radio2026! y baja1 está desactivado. Los hashes son PBKDF2-HMAC-SHA256 con 600 000 iteraciones.
+-- ---------------------------------------------------------------------
+INSERT IGNORE INTO usuario (id, rol, activo)
+VALUES
+    ('admin1', 'ADMINISTRADOR', TRUE),
+    ('recepcion1', 'ADMINISTRATIVO', TRUE),
+    ('medico1', 'MEDICO', TRUE),
+    ('baja1', 'ADMINISTRATIVO', FALSE);
+
+INSERT IGNORE INTO credencial (id_usuario, hash, sal)
+VALUES
+    ('admin1', 'JNz5Ncd3b7HDzECOVWqocO1ijJdizOPAPEF8pXK3LpY=', 'c2FsLWFkbWluMS1DVTIzIQ=='),
+    ('recepcion1', 'iHNwA0+5larRA/A1fbWpr/LDVDXhPyE+uwmEi7PZiNs=', 'c2FsLXJlY2VwMS1DVTIzIQ=='),
+    ('medico1', 'nvjiTAMSc5gPF2PwrQtIo8XDKpv1PP5BIpAMqMOQRKQ=', 'c2FsLW1lZGljbzEtQ1UyMw=='),
+    ('baja1', 'sY2mWe0M99CBJT3b9OXXYBxG/TDymKOarEXS1coefOM=', 'c2FsLWJhamExLUNVMjMhIQ==');

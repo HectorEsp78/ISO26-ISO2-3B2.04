@@ -1,4 +1,4 @@
--- =====================================================================
+-- ==============================================================
 -- Esquema de la base de datos (DEC-031)
 --   mysql -u radiodiagnostico -p radiodiagnostico < servidor/src/main/resources/sql/01_esquema.sql
 --
@@ -6,7 +6,7 @@
 -- Cada caso de uso añade aquí sus tablas, en una sección propia.
 -- Las pruebas del servidor ejecutan este mismo script sobre H2 (DEC-093),
 -- así que solo se usa SQL compatible con H2 en modo MySQL.
--- =====================================================================
+-- ==============================================================
 
 -- ---------------------------------------------------------------------
 -- CU12 Gestionar pacientes (DEC-055)
@@ -436,4 +436,31 @@ CREATE TABLE IF NOT EXISTS sistema_externo (
     CONSTRAINT uk_sistema_externo_nombre UNIQUE (nombre),
     CONSTRAINT ck_sistema_externo_tipo CHECK (tipo IN ('HCE', 'ADMISION', 'RIS_PACS')),
     CONSTRAINT ck_sistema_externo_estado CHECK (estado_conexion IN ('SIN_PROBAR', 'CORRECTA', 'FALLIDA'))
+);
+
+-- ---------------------------------------------------------------------
+-- CU23 Autenticarse (DEC-160, DEC-161 y DEC-163)
+-- usuario: CU18 la ampliará (nombre, alta, cambio de rol...). Aquí solo lo que hace falta para entrar:
+-- identificador, rol y si está activo. El identificador es el idMedico, el DNI del paciente o el
+-- idUsuario provisional (DEC-072, DEC-099 y DEC-111).
+-- credencial: hash PBKDF2-HMAC-SHA256 y sal en Base64 (nunca la contraseña), con los fallos seguidos y
+-- hasta cuándo está bloqueada la cuenta (5 fallos = 15 minutos).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS usuario (
+    id     VARCHAR(20) NOT NULL,
+    rol    VARCHAR(20) NOT NULL,
+    activo BOOLEAN     NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_usuario PRIMARY KEY (id),
+    CONSTRAINT ck_usuario_rol CHECK (rol IN ('PACIENTE', 'MEDICO', 'ADMINISTRATIVO', 'ADMINISTRADOR'))
+);
+
+CREATE TABLE IF NOT EXISTS credencial (
+    id_usuario        VARCHAR(20) NOT NULL,
+    hash              VARCHAR(64) NOT NULL,
+    sal               VARCHAR(32) NOT NULL,
+    intentos_fallidos INT         NOT NULL DEFAULT 0,
+    bloqueado_hasta   TIMESTAMP   NULL,
+    CONSTRAINT pk_credencial PRIMARY KEY (id_usuario),
+    CONSTRAINT fk_credencial_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id),
+    CONSTRAINT ck_credencial_intentos CHECK (intentos_fallidos >= 0)
 );
