@@ -2787,7 +2787,7 @@ Cubre lo que pide RF22 con lo mínimo: guardar, recuperar y retirar. Un ciclo de
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2815,7 +2815,7 @@ Permite probar el aislamiento entre usuarios ahora y sustituir solo la fuente de
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2853,7 +2853,7 @@ Es lo más pequeño que da valor real: las dos operaciones largas de recepción 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2883,7 +2883,7 @@ Separa lo que es de CU22 (guardar con seguridad) de lo que es de CU12 y CU13 (la
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2919,7 +2919,7 @@ Protocolo pequeño, que no cambia al añadir tipos, con el mismo formato que el 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2957,7 +2957,7 @@ Una tabla simple y estable, con lo que hace falta para listar y caducar sin leer
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -2993,7 +2993,7 @@ Mantiene la coherencia con los demás casos de uso y no toca código ajeno: CU22
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3076,7 +3076,7 @@ Reutiliza el recurso de CU13, encaja con la pantalla (agenda con lista de franja
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3122,7 +3122,7 @@ Mantiene la separación entre interfaz, servicio y acceso a datos que ya usan CU
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3167,7 +3167,7 @@ Sigue el patrón de `ProtocoloCitas` y `ProtocoloOperaciones`, y reutiliza lo qu
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3202,7 +3202,7 @@ Dos tablas sencillas permiten consultar la agenda por recurso y fecha, comprobar
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3247,7 +3247,7 @@ Es la forma de que la agenda condicione de verdad la asignación de citas sin to
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3283,7 +3283,7 @@ Mantiene la misma separación presentación / lógica / servicio que el resto de
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3326,7 +3326,7 @@ Una sola petición da al médico todo el detalle y la comprobación de que la so
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3373,7 +3373,7 @@ Cada indicador tiene una única regla que se puede comprobar con datos conocidos
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3408,7 +3408,7 @@ Las reglas quedan en una clase que se prueba sin base de datos, y los datos pers
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3445,7 +3445,7 @@ Mantiene la forma del resto de protocolos y evita tocar `CodigoError`, que compa
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3477,7 +3477,7 @@ Repite una estructura que el equipo conoce y deja toda la lógica fuera de JavaF
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3518,7 +3518,7 @@ Cada indicador tiene una única regla que se puede comprobar con datos conocidos
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3556,7 +3556,7 @@ Es la misma estructura que CU03 (DEC-100) y CU16 (DEC-126): las reglas se prueba
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3588,7 +3588,7 @@ Sigue el mismo patrón que CU16 (DEC-127), que el equipo ya conoce.
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3620,7 +3620,7 @@ Repite la estructura de CU16 (DEC-128) y deja toda la lógica fuera de JavaFX, d
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3647,7 +3647,7 @@ Es el menor cambio que cumple RF21 y deja una sola definición de cada indicador
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3673,7 +3673,7 @@ Principios: responsabilidad única (cálculo, lectura y servicio separados), abi
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3700,7 +3700,7 @@ Cada caso de uso tiene sus operaciones (DEC-057), y reutilizar las respuestas ev
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3732,7 +3732,7 @@ La estructura repite las de CU11 (DEC-132) y CU16 (DEC-128). Las dos implementac
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3763,7 +3763,7 @@ El enunciado solo dice que el paciente puede registrar incidencias del servicio 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3799,7 +3799,7 @@ Las reglas de longitud y de rango son sencillas, se pueden probar con valores l�
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3827,7 +3827,7 @@ Es el mismo patrón que CU03, que ya está aprobado y probado. El `Clock` permit
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3860,7 +3860,7 @@ Mantiene el protocolo mínimo y con la misma forma que el de CU03 (DEC-101).
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3887,7 +3887,7 @@ Es el mismo criterio que se usó para evitar duplicados en CU02 y CU22, y funcio
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3920,7 +3920,7 @@ Repite la estructura de CU03 (DEC-059, DEC-101) y mantiene la lógica en el gest
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3947,7 +3947,7 @@ Sigue el mismo patrón de consulta de solo lectura que CU03 y CU11, reutiliza el
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -3980,7 +3980,7 @@ Mantiene el protocolo de CU05 aislado y con la misma forma que los protocolos de
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4012,7 +4012,7 @@ Es la interpretación que hace útil el estado «pendiente de cita» y la que co
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4046,7 +4046,7 @@ Repite la estructura de CU03 y CU04 y mantiene la pantalla sin lógica, con el D
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4087,3 +4087,4 @@ Repite la estructura de CU03 y CU04 y mantiene la pantalla sin lógica, con el D
 | 13/12/2026 | Incorporadas las decisiones DEC-133 a DEC-136 derivadas del diseño de CU21 (alcance y cálculo de las estadísticas globales, servicio y consulta de solo lectura, protocolo y estructura del cliente con el rol de administrador), pendientes de aprobación. |
 | 13/12/2026 | Incorporadas las decisiones DEC-137 a DEC-142 derivadas del análisis y diseño de CU04 (alcance, modelo y validación, servicio y reglas, protocolo, tablas y estructura del cliente), pendientes de aprobación. |
 | 13/12/2026 | Incorporadas las decisiones DEC-143 a DEC-146 derivadas del análisis y diseño de CU05 (servicio de consulta de solo lectura, protocolo, semántica de la próxima revisión y estructura del cliente), pendientes de aprobación. |
+| 14/12/2026 | Aprobadas todas las decisiones que estaban pendientes de aprobación (DEC-110 a DEC-116 y DEC-118 a DEC-146), antes de la *release* 0.3.0. |
