@@ -4,6 +4,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorAgendasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorConfiguracionCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasGlobalesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorConsultaSeguimientosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
@@ -28,6 +29,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioHistorial;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioListasEspera;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioNotificaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOperaciones;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioConfiguracion;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOpinion;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformesOperativos;
@@ -90,7 +92,7 @@ public class AplicacionCliente extends Application {
      * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
      * {@code missolicitudes} (CU08), {@code pruebas} (CU10), {@code informes} (CU09),
      * {@code informesoperativos} (CU16), {@code estadisticas} (CU11, en la ventana del médico) o
-     * {@code estadisticasglobales} (CU21, en la ventana del administrador).
+     * {@code estadisticasglobales} (CU21) o {@code configuracion} (CU17), las dos en la ventana del administrador.
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
@@ -118,6 +120,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_MIS_SEGUIMIENTOS = "mis-seguimientos";
     public static final String PANTALLA_ESTADISTICAS = "estadisticas";
     public static final String PANTALLA_ESTADISTICAS_GLOBALES = "estadisticasglobales";
+    public static final String PANTALLA_CONFIGURACION = "configuracion";
 
     @Override
     public void start(Stage ventana) throws IOException {
@@ -194,6 +197,10 @@ public class AplicacionCliente extends Application {
             abrirMenuAdministrador(ventana);
             return;
         }
+        if (PANTALLA_CONFIGURACION.equals(pantalla)) {
+            abrirMenuAdministrador(ventana, PANTALLA_CONFIGURACION);
+            return;
+        }
         abrirMenuPorRol(ventana);
     }
 
@@ -250,14 +257,29 @@ public class AplicacionCliente extends Application {
                 "Radiodiagnóstico · Personal Administrativo" + descripcion(servicioPacientes));
     }
 
-    /** CU21: ventana del administrador del sistema (provisional hasta CU18), con las estadísticas globales. */
     private void abrirMenuAdministrador(Stage ventana) {
+        abrirMenuAdministrador(ventana, PANTALLA_ESTADISTICAS_GLOBALES);
+    }
+
+    /**
+     * Ventana del administrador del sistema (provisional hasta CU18), con las estadísticas globales (CU21) y la
+     * configuración del sistema (CU17, DEC-152).
+     *
+     * @param inicial pantalla que se abre primero
+     */
+    private void abrirMenuAdministrador(Stage ventana, String inicial) {
         TabPane pestanas = new TabPane();
         pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
         Tab tabEstadisticasGlobales = crearPestana("Estadísticas globales (CU21)", this::cargarEstadisticasGlobales);
-        pestanas.getTabs().add(tabEstadisticasGlobales);
-        cargarContenidoSiVacio(tabEstadisticasGlobales, this::cargarEstadisticasGlobales);
+        Tab tabConfiguracion = crearPestana("Configuración (CU17)", this::cargarConfiguracion);
+        pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion);
+        if (PANTALLA_CONFIGURACION.equals(inicial)) {
+            pestanas.getSelectionModel().select(tabConfiguracion);
+            cargarContenidoSiVacio(tabConfiguracion, this::cargarConfiguracion);
+        } else {
+            cargarContenidoSiVacio(tabEstadisticasGlobales, this::cargarEstadisticasGlobales);
+        }
 
         mostrarVentanaPestanas(ventana, pestanas, "Radiodiagnóstico · Administrador del sistema");
     }
@@ -461,6 +483,13 @@ public class AplicacionCliente extends Application {
                 FabricaServicioEstadisticas.crear(System::getProperty),
                 FabricaServicioEstadisticas.idMedico(System::getProperty));
         return cargarFxml("PantallaEstadisticas.fxml", () -> new PantallaEstadisticas(gestor));
+    }
+
+    /** CU17: el administrador configura los tipos de prueba y el horario del centro (DEC-152). */
+    private Parent cargarConfiguracion() {
+        GestorConfiguracionCliente gestor = new GestorConfiguracionCliente(
+                FabricaServicioConfiguracion.crear(System::getProperty));
+        return cargarFxml("PantallaConfiguracion.fxml", () -> new PantallaConfiguracion(gestor));
     }
 
     /** CU21: el administrador consulta las estadísticas de todas las solicitudes (DEC-136). */
