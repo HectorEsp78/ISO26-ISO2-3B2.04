@@ -5,6 +5,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorConfiguracionCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorIntegracionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasGlobalesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorConsultaSeguimientosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
@@ -30,6 +31,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioListasEspera;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioNotificaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOperaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioConfiguracion;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioIntegracion;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOpinion;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformesOperativos;
@@ -92,7 +94,8 @@ public class AplicacionCliente extends Application {
      * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
      * {@code missolicitudes} (CU08), {@code pruebas} (CU10), {@code informes} (CU09),
      * {@code informesoperativos} (CU16), {@code estadisticas} (CU11, en la ventana del médico) o
-     * {@code estadisticasglobales} (CU21) o {@code configuracion} (CU17), las dos en la ventana del administrador.
+     * {@code estadisticasglobales} (CU21), {@code configuracion} (CU17) o {@code integraciones} (CU20), las tres en la
+     * ventana del administrador.
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
@@ -121,6 +124,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_ESTADISTICAS = "estadisticas";
     public static final String PANTALLA_ESTADISTICAS_GLOBALES = "estadisticasglobales";
     public static final String PANTALLA_CONFIGURACION = "configuracion";
+    public static final String PANTALLA_INTEGRACIONES = "integraciones";
 
     @Override
     public void start(Stage ventana) throws IOException {
@@ -197,8 +201,8 @@ public class AplicacionCliente extends Application {
             abrirMenuAdministrador(ventana);
             return;
         }
-        if (PANTALLA_CONFIGURACION.equals(pantalla)) {
-            abrirMenuAdministrador(ventana, PANTALLA_CONFIGURACION);
+        if (PANTALLA_CONFIGURACION.equals(pantalla) || PANTALLA_INTEGRACIONES.equals(pantalla)) {
+            abrirMenuAdministrador(ventana, pantalla);
             return;
         }
         abrirMenuPorRol(ventana);
@@ -262,8 +266,8 @@ public class AplicacionCliente extends Application {
     }
 
     /**
-     * Ventana del administrador del sistema (provisional hasta CU18), con las estadísticas globales (CU21) y la
-     * configuración del sistema (CU17, DEC-152).
+     * Ventana del administrador del sistema (provisional hasta CU18), con las estadísticas globales (CU21), la
+     * configuración del sistema (CU17, DEC-152) y los sistemas externos (CU20, DEC-158).
      *
      * @param inicial pantalla que se abre primero
      */
@@ -273,10 +277,14 @@ public class AplicacionCliente extends Application {
 
         Tab tabEstadisticasGlobales = crearPestana("Estadísticas globales (CU21)", this::cargarEstadisticasGlobales);
         Tab tabConfiguracion = crearPestana("Configuración (CU17)", this::cargarConfiguracion);
-        pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion);
+        Tab tabIntegraciones = crearPestana("Sistemas externos (CU20)", this::cargarIntegraciones);
+        pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion, tabIntegraciones);
         if (PANTALLA_CONFIGURACION.equals(inicial)) {
             pestanas.getSelectionModel().select(tabConfiguracion);
             cargarContenidoSiVacio(tabConfiguracion, this::cargarConfiguracion);
+        } else if (PANTALLA_INTEGRACIONES.equals(inicial)) {
+            pestanas.getSelectionModel().select(tabIntegraciones);
+            cargarContenidoSiVacio(tabIntegraciones, this::cargarIntegraciones);
         } else {
             cargarContenidoSiVacio(tabEstadisticasGlobales, this::cargarEstadisticasGlobales);
         }
@@ -490,6 +498,13 @@ public class AplicacionCliente extends Application {
         GestorConfiguracionCliente gestor = new GestorConfiguracionCliente(
                 FabricaServicioConfiguracion.crear(System::getProperty));
         return cargarFxml("PantallaConfiguracion.fxml", () -> new PantallaConfiguracion(gestor));
+    }
+
+    /** CU20: el administrador da de alta los sistemas hospitalarios externos y prueba su conexión (DEC-158). */
+    private Parent cargarIntegraciones() {
+        GestorIntegracionesCliente gestor = new GestorIntegracionesCliente(
+                FabricaServicioIntegracion.crear(System::getProperty));
+        return cargarFxml("PantallaIntegraciones.fxml", () -> new PantallaIntegraciones(gestor));
     }
 
     /** CU21: el administrador consulta las estadísticas de todas las solicitudes (DEC-136). */
