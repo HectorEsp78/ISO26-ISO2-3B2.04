@@ -1,0 +1,142 @@
+@startuml CU20_Diseno_Clases
+!pragma layout smetana
+title CU20 Integrar sistemas hospitalarios · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "comun" {
+  enum TipoSistemaExterno {
+    HCE
+    ADMISION
+    RIS_PACS
+    + descripcion(): String
+    + estandar(): String
+    + admiteEsquema(esquema): boolean
+  }
+  enum EstadoConexion {
+    SIN_PROBAR
+    CORRECTA
+    FALLIDA
+  }
+  class SistemaExterno <<record>> {
+    + id: int
+    + nombre: String
+    + tipo: TipoSistemaExterno
+    + direccion: String
+    + activo: boolean
+    + estadoConexion: EstadoConexion
+    + ultimaPrueba: LocalDateTime
+    + conActivo(boolean): SistemaExterno
+    + conPrueba(estado, cuando): SistemaExterno
+  }
+  class PruebaConexion <<record>> {
+    + sistema: SistemaExterno
+    + mensaje: String
+    + correcta(): boolean
+  }
+  class ValidadorSistemaExterno <<utility>> {
+    + validarId(Integer): Optional<ErrorCampo>
+    + validarNombre(String): Optional<ErrorCampo>
+    + validarTipo(TipoSistemaExterno): Optional<ErrorCampo>
+    + validarDireccion(String, TipoSistemaExterno): Optional<ErrorCampo>
+    + validarDatos(nombre, tipo, direccion): Optional<ErrorCampo>
+  }
+  class ProtocoloIntegracion <<utility>> {
+    + LISTAR_SISTEMAS_EXTERNOS
+    + CREAR_SISTEMA_EXTERNO
+    + MODIFICAR_SISTEMA_EXTERNO
+    + CAMBIAR_ESTADO_SISTEMA_EXTERNO
+    + PROBAR_CONEXION_SISTEMA_EXTERNO
+    + peticion...(): String
+    + respuesta...(): String
+    + sistemaDesdeCampos(List): SistemaExterno
+    + pruebaDesdeCampos(List): PruebaConexion
+  }
+  SistemaExterno --> TipoSistemaExterno
+  SistemaExterno --> EstadoConexion
+  PruebaConexion --> SistemaExterno
+}
+
+package "servidor" {
+  interface IIntegracionService {
+    + listarSistemas(): List<SistemaExterno>
+    + crearSistema(nombre, tipo, direccion): SistemaExterno
+    + modificarSistema(id, nombre, tipo, direccion): SistemaExterno
+    + cambiarEstado(id, activo): SistemaExterno
+    + probarConexion(id): PruebaConexion
+  }
+  class IntegracionService {
+    - dao: IntegracionDAO
+    - adaptadores: RegistroAdaptadores
+    - reloj: Clock
+    - preguntar(sistema): RespuestaAdaptador
+  }
+  class IntegracionDAO {
+    + listar() / buscar(id)
+    + existeNombre(nombre, exceptoId)
+    + insertar(...) / actualizar(..., reiniciarPrueba)
+    + actualizarActivo(id, activo)
+    + guardarPrueba(id, estado, cuando)
+  }
+  interface IAdaptadorSistemaExterno <<adaptador>> {
+    + tipo(): TipoSistemaExterno
+    + comprobarConexion(direccion): RespuestaAdaptador
+  }
+  class AdaptadorSimulado {
+    + DOMINIO_QUE_FALLA = ".invalid"
+  }
+  class RegistroAdaptadores {
+    + conSimulados(): RegistroAdaptadores
+    + adaptador(tipo): Optional<IAdaptadorSistemaExterno>
+  }
+  class RespuestaAdaptador <<record>> {
+    + correcta: boolean
+    + detalle: String
+  }
+  class IntegracionException {
+    + codigo(): CodigoError
+    + detalle(): String
+  }
+  class OperacionesIntegracion <<utility>> {
+    + registrar(manejador, servicio)
+  }
+  IIntegracionService <|.. IntegracionService
+  IntegracionService --> IntegracionDAO
+  IntegracionService --> RegistroAdaptadores
+  RegistroAdaptadores o--> "0..3" IAdaptadorSistemaExterno
+  IAdaptadorSistemaExterno <|.. AdaptadorSimulado
+  IAdaptadorSistemaExterno ..> RespuestaAdaptador
+  IntegracionService ..> IntegracionException
+  OperacionesIntegracion --> IIntegracionService
+}
+
+package "cliente" {
+  interface ServicioIntegracion {
+    + sistemas() / crear(...) / modificar(...)
+    + cambiarEstado(id, activo)
+    + probarConexion(id): PruebaConexion
+  }
+  class ServicioIntegracionSocket
+  class ServicioIntegracionEnMemoria
+  class FabricaServicioIntegracion <<utility>>
+  class GestorIntegracionesCliente {
+    + sistemas(): ResultadoIntegracion
+    + crear(nombre, tipo, direccion): ResultadoIntegracion
+    + modificar(sistema, ...): ResultadoIntegracion
+    + cambiarEstado(sistema, activo): ResultadoIntegracion
+    + probarConexion(sistema): ResultadoIntegracion
+  }
+  class PantallaIntegraciones <<FXML>>
+  ServicioIntegracion <|.. ServicioIntegracionSocket
+  ServicioIntegracion <|.. ServicioIntegracionEnMemoria
+  FabricaServicioIntegracion ..> ServicioIntegracion
+  GestorIntegracionesCliente --> ServicioIntegracion
+  PantallaIntegraciones --> GestorIntegracionesCliente
+}
+
+ServicioIntegracionSocket ..> ProtocoloIntegracion : sockets TCP
+OperacionesIntegracion ..> ProtocoloIntegracion
+IntegracionService ..> ValidadorSistemaExterno
+GestorIntegracionesCliente ..> ValidadorSistemaExterno
+@enduml
