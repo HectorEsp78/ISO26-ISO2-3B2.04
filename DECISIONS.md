@@ -4463,6 +4463,142 @@ Por falta de tiempo y para mejorar la eficiencia del equipo en la recta final de
 
 ---
 
+## DEC-160: Alcance y reglas de CU23 «Autenticarse»
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+CU23 identifica a quien usa la aplicación con un **identificador** y una **contraseña**, y le abre una sesión con el rol que tiene en CU18. No crea ni cambia usuarios ni roles: son de CU18.
+
+- El identificador es el que ya se usa de forma provisional: el `idMedico` (DEC-072), el DNI del paciente (DEC-099) y el `idUsuario` del personal administrativo (DEC-111). Tiene de 1 a 20 caracteres y la contraseña, de 1 a 128 [supuesto].
+- Si el identificador no existe o la contraseña no coincide, se responde lo mismo, `CREDENCIALES_INCORRECTAS`, para no revelar qué usuarios existen.
+- Tras **5 fallos seguidos** la cuenta se bloquea **15 minutos** [valores propuestos; son constantes del servicio]. Un acceso correcto pone a cero los fallos. Mientras la cuenta está bloqueada ni siquiera se comprueba la contraseña (`CUENTA_BLOQUEADA`).
+- Si la contraseña es correcta pero el usuario está desactivado en CU18, se responde `CUENTA_DESACTIVADA`; así no se revela el estado de una cuenta a quien no conoce la contraseña.
+- Sin sesión válida el servidor no atiende ninguna operación, salvo `PING`, `INICIAR_SESION` y `CERRAR_SESION` (`SESION_NO_VALIDA`).
+- Queda fuera: caducidad de la sesión por inactividad, recuperar o cambiar contraseñas y cifrar la conexión (la contraseña viaja en claro porque el protocolo de sockets es texto, DEC-039).
+
+### Alternativas consideradas
+
+Bloquear la cuenta sin límite de tiempo hasta que la desbloquee un administrador. Se descarta porque obligaría a una operación de desbloqueo que RF23 no pide.
+
+Responder «usuario no existe» y «contraseña incorrecta» por separado. Se descarta porque facilita adivinar identificadores.
+
+### Justificación
+
+Cubre RF23 con lo mínimo: entrar, rechazar y que sin sesión no se llegue a ningún dato clínico. Reutiliza los identificadores que ya llevan todas las peticiones.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-161: Almacenamiento seguro de las credenciales
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Las contraseñas nunca se guardan ni se devuelven en claro.
+
+- Se guardan con **PBKDF2-HMAC-SHA256** (`javax.crypto`, sin librerías nuevas), **600 000 iteraciones** (valor recomendado por OWASP; es un parámetro del constructor para que las pruebas usen uno pequeño), sal de 16 bytes generada con `SecureRandom` por contraseña y hash de 256 bits, ambos en Base64.
+- La comparación del hash es de tiempo constante (`MessageDigest.isEqual`). Si el identificador no existe se calcula igualmente un hash con una sal ficticia, para que el tiempo de respuesta no lo delate.
+- Tabla nueva **`credencial`** (`id_usuario` clave primaria y ajena a `usuario`, `hash`, `sal`, `intentos_fallidos`, `bloqueado_hasta`), propia de CU23. CU23 solo lee `usuario` (CU18) y no añade columnas a su tabla.
+- `CuentaAcceso`, el registro que lee el DAO, lleva el hash y se queda en el servidor: al cliente solo llega la `Sesion`.
+- `02_datos.sql` incluye las contraseñas de ejemplo ya con hash y sal, para el entorno de desarrollo.
+
+### Alternativas consideradas
+
+Añadir `hash`, `sal` e intentos a la tabla `usuario`. Se descarta porque es de CU18 y habría que cambiar su modelo y sus pruebas.
+
+SHA-256 con sal, sin iteraciones. Se descarta porque se puede probar demasiado deprisa por fuerza bruta.
+
+BCrypt o Argon2. Se descartan porque exigen una dependencia nueva y PBKDF2 viene con Java.
+
+### Justificación
+
+Cumple el criterio del PUD (hash con sal, librerías estándar) sin tocar el código de otros casos de uso. Separar `credencial` de `usuario` deja a CU18 gestionar quién es el usuario y a CU23 cómo demuestra que lo es.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-162: Sesión y protocolo de acceso
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El cliente abre una conexión por petición (DEC-039), así que el servidor no puede asociar la sesión a la conexión. Por eso:
+
+- `INICIAR_SESION;identificador;contrasena` responde `OK;token;idUsuario;rol`. El token son 128 bits aleatorios (`SecureRandom`) en Base64 URL. `CERRAR_SESION;token` responde `OK` y es idempotente.
+- Las sesiones están en memoria del servidor (`ConcurrentHashMap` en `SesionService`). Si el servidor se reinicia, se pierden y los clientes vuelven al acceso (`SESION_NO_VALIDA`).
+- Toda otra petición se envía dentro de un sobre: `SESION;token;OPERACION;a;b`. `ManejadorPeticiones` lo valida con `VerificacionSesion` y entrega a la operación los campos de siempre. **Ninguna operación de otro caso de uso cambia su formato ni sus pruebas.**
+- En el cliente, `SesionCliente.envolver(peticion)` añade el sobre si hay sesión y devuelve la petición igual si no la hay. Cada `Servicio*Socket` lo llama en su método `enviar` (una línea en 16 clases).
+- `ManejadorPeticiones.exigirSesion(verificacion, publicas)` es opcional: sin llamarla se comporta como ahora. Se llama en el arranque real del servidor.
+- Tras entrar, `AplicacionCliente` rellena `radiodiagnostico.medico`, `.paciente` o `.usuario` con el `idUsuario` de la sesión, según el rol. Las fábricas de los servicios no cambian: es el cambio de fuente que anunciaban DEC-072, DEC-099 y DEC-111.
+- Con `-Dradiodiagnostico.modo=memoria` se puede seguir arrancando con `-Dradiodiagnostico.rol=...` para probar sin servidor (DEC-136); con sockets el acceso es obligatorio.
+- CU18 usará `VerificacionSesion` para conocer el rol en su control de permisos: CU23 identifica y CU18 autoriza.
+
+### Alternativas consideradas
+
+Añadir el token como primer campo de cada operación. Se descarta porque cambia el formato y las pruebas de los 20 casos de uso ya integrados.
+
+Controlar el acceso solo en el cliente (pantalla de acceso antes del menú). Se descarta porque el servidor seguiría atendiendo a quien envíe las peticiones sin pasar por la pantalla, y no se cumpliría que no se llegue a ningún dato clínico sin autenticarse.
+
+Un cliente de red común para los 16 servicios. Se descarta por ser una refactorización mayor que una línea por clase.
+
+### Justificación
+
+Es la forma de que el servidor exija la sesión sin cambiar las operaciones existentes (abierto/cerrado) y con el menor número de líneas tocadas en código ajeno.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-163: Estructura del servidor y del cliente de CU23
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Se sigue la estructura de CU12 y CU13 (DEC-059, DEC-091 y DEC-092):
+
+| Módulo | Clases |
+|---|---|
+| `comun` | `DatosAcceso`, `Sesion`, `ValidadorAcceso`, `ProtocoloAcceso` y el bloque `// --- CU23 ---` de `CodigoError` (`CREDENCIALES_INCORRECTAS`, `CUENTA_BLOQUEADA`, `CUENTA_DESACTIVADA`, `SESION_NO_VALIDA`) |
+| `servidor` · `autenticacion` | `IAutenticacionService` y `AutenticacionService` (iniciar sesión), `ISesionService`, `VerificacionSesion` y `SesionService` (crear, cerrar y verificar), `HasheadorContrasenas`, `AutenticacionException`, `ICredencialDAO`, `CredencialDAO` y `CuentaAcceso` |
+| `servidor` · `red` | `OperacionesAcceso` (registra las dos operaciones); `ManejadorPeticiones` gana `exigirSesion` |
+| `cliente` · `presentacion` | `PantallaAcceso` (+ FXML), sin lógica; `AplicacionCliente` arranca en ella |
+| `cliente` · `logica` | `GestorAccesoCliente` y `MensajesAcceso`; reutiliza `Resultado` |
+| `cliente` · `servicio` | `ServicioAcceso`, `ServicioAccesoSocket`, `ServicioAccesoEnMemoria`, `FabricaServicioAcceso`, `ExcepcionServicioAcceso` y `SesionCliente` |
+
+- `AutenticacionService` recibe en el constructor `ICredencialDAO`, `ISesionService`, `HasheadorContrasenas` y `Clock` (patrón de `CitaService`). `ManejadorPeticiones` recibe `VerificacionSesion`, una interfaz funcional como `ComprobacionPaciente` (DEC-064). Las pruebas usan DAO y servicios falsos hechos a mano.
+- Hasta que CU18 esté integrado, el DAO se prueba contra una tabla `usuario` mínima en H2; el nombre y tipo de las columnas de `usuario` se acuerdan con CU18 antes de implementar.
+- Con SOLID: responsabilidad única (hasheador, sesión, DAO, negocio y red separados), abierto/cerrado (el sobre de sesión no cambia las operaciones), Liskov (servicio por sockets y en memoria intercambiables), segregación (`VerificacionSesion` de un método para quien solo valida) e inversión de dependencias (los servicios dependen de interfaces).
+- La cobertura de ramas ≥ 75 % se mide sin `presentacion` (DEC-060).
+
+### Alternativas consideradas
+
+Una sola interfaz `IAutenticacionService` con iniciar, cerrar y validar. Se descarta porque obligaría a `ManejadorPeticiones` y a CU18 a depender de operaciones que no usan.
+
+Crear una entidad `Usuario` propia en `comun`. Se descarta porque ya la define CU18.
+
+### Justificación
+
+Repite la estructura de los casos de uso aprobados, reutiliza todo lo que CU12 y CU13 ya ofrecen y limita lo nuevo a lo que RF23 necesita.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -4504,3 +4640,4 @@ Por falta de tiempo y para mejorar la eficiencia del equipo en la recta final de
 | 14/12/2026 | Incorporadas las decisiones DEC-147 a DEC-152 derivadas del análisis y diseño de CU17 (alcance, modelo y validación, servicio y reglas, protocolo, tabla del horario y estructura del cliente), pendientes de aprobación. |
 | 14/12/2026 | Incorporadas las decisiones DEC-153 a DEC-158 derivadas del análisis y diseño de CU20 (alcance y modelo de los sistemas externos, servicio y reglas, adaptadores y sistema externo simulado, protocolo, tabla y estructura del cliente), pendientes de aprobación. |
 | 14/12/2026 | Incorporada la decisión DEC-159 (unificación de las dos últimas *releases*, `v0.4.0` y `v1.0.0`, en la entrega final `v1.0.0` por falta de tiempo y eficiencia) y actualizados el Plan de Gestión de la Configuración y la guía de versionado (versión 2.2). |
+| 14/12/2026 | Incorporadas las decisiones DEC-160 a DEC-163 derivadas del análisis y diseño de CU23 (alcance y reglas de acceso, almacenamiento de las credenciales, sesión y protocolo, y estructura del servidor y del cliente), pendientes de aprobación. |
