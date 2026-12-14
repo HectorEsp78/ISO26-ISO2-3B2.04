@@ -1,0 +1,124 @@
+@startuml CU23_Diseno_Clases
+!pragma layout smetana
+title CU23 Autenticarse · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+allowmixing
+
+package "cliente" {
+  class PantallaAcceso <<presentacion>>
+  class GestorAccesoCliente <<logica>> {
+    + iniciarSesion(identificador, contrasena): Resultado
+    + cerrarSesion(): Resultado
+  }
+  class MensajesAcceso <<logica>>
+  interface ServicioAcceso <<servicio>> {
+    + iniciarSesion(DatosAcceso): Sesion
+    + cerrarSesion(token)
+  }
+  class ServicioAccesoSocket <<servicio>>
+  class ServicioAccesoEnMemoria <<servicio>>
+  class FabricaServicioAcceso <<servicio>>
+  class ExcepcionServicioAcceso <<servicio>>
+  class SesionCliente <<servicio>> {
+    + iniciar(Sesion)
+    + actual(): Optional<Sesion>
+    + envolver(peticion): String
+    + cerrar()
+  }
+}
+
+package "comun" {
+  class DatosAcceso <<record>> {
+    identificador
+    contrasena
+  }
+  class Sesion <<record>> {
+    token
+    idUsuario
+    rol
+  }
+  class ValidadorAcceso {
+    + validar(DatosAcceso): List<ErrorCampo>
+  }
+  class ProtocoloAcceso {
+    INICIAR_SESION
+    CERRAR_SESION
+    SESION
+  }
+  enum CodigoError {
+    CREDENCIALES_INCORRECTAS
+    CUENTA_BLOQUEADA
+    CUENTA_DESACTIVADA
+    SESION_NO_VALIDA
+  }
+}
+
+package "servidor" {
+  class ManejadorPeticiones <<red, CU12>> {
+    + exigirSesion(VerificacionSesion)
+  }
+  class OperacionesAcceso <<red>>
+  interface IAutenticacionService <<negocio>> {
+    + iniciarSesion(DatosAcceso): Sesion
+  }
+  class AutenticacionService <<negocio>>
+  interface ISesionService <<negocio>> {
+    + crear(idUsuario, rol): Sesion
+    + cerrar(token)
+  }
+  interface VerificacionSesion <<negocio>> {
+    + verificar(token): Sesion
+  }
+  class SesionService <<negocio>>
+  class HasheadorContrasenas <<negocio>> {
+    + nuevaSal(): byte[]
+    + hash(contrasena, sal): byte[]
+    + coincide(contrasena, sal, hash): boolean
+  }
+  class AutenticacionException <<negocio>>
+  interface ICredencialDAO <<DAO>> {
+    + buscar(identificador): Optional<CuentaAcceso>
+    + registrarFallo(idUsuario, intentos, bloqueadoHasta)
+    + reiniciarIntentos(idUsuario)
+  }
+  class CredencialDAO <<DAO>>
+  class CuentaAcceso <<record>> {
+    idUsuario
+    rol
+    activo
+    hash
+    sal
+    intentosFallidos
+    bloqueadoHasta
+  }
+}
+
+PantallaAcceso ..> GestorAccesoCliente
+GestorAccesoCliente --> ServicioAcceso
+GestorAccesoCliente --> SesionCliente
+GestorAccesoCliente ..> ValidadorAcceso
+GestorAccesoCliente ..> MensajesAcceso
+ServicioAccesoSocket ..|> ServicioAcceso
+ServicioAccesoEnMemoria ..|> ServicioAcceso
+FabricaServicioAcceso ..> ServicioAcceso : crea
+ServicioAccesoSocket ..> ProtocoloAcceso
+ServicioAccesoSocket ..> ExcepcionServicioAcceso
+
+OperacionesAcceso --> IAutenticacionService
+OperacionesAcceso --> ISesionService
+OperacionesAcceso ..> ProtocoloAcceso
+OperacionesAcceso ..> ManejadorPeticiones : registra
+ManejadorPeticiones --> VerificacionSesion
+AutenticacionService ..|> IAutenticacionService
+AutenticacionService --> ICredencialDAO
+AutenticacionService --> ISesionService
+AutenticacionService --> HasheadorContrasenas
+AutenticacionService ..> ValidadorAcceso
+AutenticacionService ..> AutenticacionException
+SesionService ..|> ISesionService
+SesionService ..|> VerificacionSesion
+CredencialDAO ..|> ICredencialDAO
+ICredencialDAO ..> CuentaAcceso
+@enduml
