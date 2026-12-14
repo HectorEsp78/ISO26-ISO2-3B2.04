@@ -151,4 +151,12 @@ public enum CodigoError {
     TIPO_PRUEBA_DUPLICADO,
     /** Dos tramos del mismo día del horario del centro se solapan (RN-07, DEC-148). */
     HORARIO_SOLAPADO,
+
+    // --- CU20 ---
+    /** No existe ningún sistema externo con ese identificador (FA-05, DEC-154). */
+    SISTEMA_EXTERNO_NO_ENCONTRADO,
+    /** Ya hay un sistema externo con ese nombre, sin distinguir mayúsculas (RN-02, DEC-154). */
+    SISTEMA_EXTERNO_DUPLICADO,
+    /** El sistema externo está desactivado y no se puede probar su conexión (RN-05, DEC-154). */
+    SISTEMA_EXTERNO_INACTIVO,
 }
