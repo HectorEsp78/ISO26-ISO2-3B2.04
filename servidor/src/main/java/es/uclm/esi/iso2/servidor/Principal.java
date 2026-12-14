@@ -17,8 +17,9 @@ public final class Principal {
                 configuracion.valor(Configuracion.BD_USUARIO),
                 configuracion.valor(Configuracion.BD_CONTRASENA));
 
+        // CU23: el servidor exige sesión salvo en PING, INICIAR_SESION y CERRAR_SESION (DEC-162)
         Servidor servidor = Servidor.crear(configuracion.puerto(), conexiones,
-                java.nio.file.Path.of(configuracion.valor(Configuracion.IMAGENES)));
+                java.nio.file.Path.of(configuracion.valor(Configuracion.IMAGENES)), true);
         servidor.arrancar();
         System.out.println("Servidor de radiodiagnóstico escuchando en el puerto " + servidor.puerto()
                 + " (base de datos " + configuracion.valor(Configuracion.BD_URL) + ")");
