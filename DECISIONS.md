@@ -4240,6 +4240,200 @@ Repite la estructura de CU04 (DEC-142) y CU21 (DEC-136) y mantiene la lógica en
 
 ---
 
+## DEC-153: Alcance de CU20 «Integrar sistemas hospitalarios» y modelo de los sistemas externos
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+RF20 dice que el administrador podrá «integrar otros sistemas hospitalarios», y la especificación de requisitos nombra tres: la historia clínica electrónica (HCE), la admisión y el RIS/PACS, que «se simulan mediante interfaces». CU20 implementa el **punto de integración genérico** que pide el plan (It22):
+
+- El administrador **da de alta, modifica, activa y desactiva** los sistemas externos con los que se integra el sistema.
+- El administrador **prueba la conexión** con cada uno, a través del adaptador de su tipo (DEC-155). El sistema guarda el resultado y la fecha de la última prueba.
+
+El módulo `comun` añade:
+
+- `TipoSistemaExterno`: `HCE` (HL7 FHIR; esquemas `https` y `http`), `ADMISION` (HL7 v2 ADT; `mllp`, `https` y `http`) y `RIS_PACS` (DICOM; `dicom`, `https` y `http`).
+- `EstadoConexion`: `SIN_PROBAR`, `CORRECTA` y `FALLIDA`.
+- `SistemaExterno` (id, nombre, tipo, dirección, activo, estado de la conexión y fecha de la última prueba) y `PruebaConexion` (el sistema y el mensaje del sistema externo).
+- `ValidadorSistemaExterno`, con estas reglas: nombre obligatorio de 1 a 100 caracteres; tipo obligatorio; dirección obligatoria, de hasta 255 caracteres, sin espacios, con la forma `esquema://servidor[:puerto][/ruta]` y con un esquema que admita el tipo.
+
+Quedan fuera, y se anotan como cuestión abierta: el intercambio real de datos (enviar los informes de CU09 a la HCE, importar pacientes de admisión en CU12, guardar las imágenes de CU10 en un PACS con DICOM) y el servicio real de notificaciones que espera CU02 (DEC-104). Cada uno sería un adaptador nuevo sobre esta base.
+
+### Alternativas consideradas
+
+- Implementar ya el envío de informes a la HCE y la importación de pacientes. Se descarta porque obliga a modificar CU09 y CU12, que son de otros integrantes (DEC-052), y el plan dice que solo se implementa el punto de integración genérico.
+- Un campo de texto libre para el tipo. Se descarta porque cada tipo tiene un estándar y unos esquemas de dirección propios, y su adaptador.
+
+### Justificación
+
+El plan (It22) da R y A altos por la incertidumbre de los sistemas externos, D para un adaptador desacoplado e I baja porque solo se implementa el punto genérico, con pruebas contra un sistema simulado. Las reglas viven en `comun` para que cliente y servidor apliquen las mismas (patrón de CU04 y CU17).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-154: Servicio y reglas de CU20
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Un servicio, `IIntegracionService`, con cinco operaciones: listar los sistemas (activos o no), crear, modificar, cambiar el estado y probar la conexión. Reglas:
+
+- **Orden de validación:** primero los campos, después las reglas que dependen de la base de datos (que el sistema exista, que el nombre no esté repetido, que esté activo para probarlo).
+- **RN-02. Nombre único** sin distinguir mayúsculas. Error `SISTEMA_EXTERNO_DUPLICADO`.
+- **RN-03. Los sistemas no se borran**, se desactivan. Un sistema desactivado no se usa ni se puede probar.
+- **RN-04.** Si al modificar cambian el tipo o la dirección, el sistema vuelve a `SIN_PROBAR`: la prueba anterior era de otro destino.
+- **RN-05.** Solo se prueba un sistema activo (`SISTEMA_EXTERNO_INACTIVO`). La prueba guarda el resultado y la fecha y hora, truncada a minutos.
+- **RN-06.** Que el sistema externo no responda no es un error de la operación: la prueba queda `FALLIDA` con el motivo. Si no hay adaptador para el tipo, o el adaptador lanza una excepción o no devuelve nada, también queda `FALLIDA`. Un sistema externo nunca deja al servidor sin responder.
+
+Códigos de error nuevos: `SISTEMA_EXTERNO_NO_ENCONTRADO`, `SISTEMA_EXTERNO_DUPLICADO` y `SISTEMA_EXTERNO_INACTIVO`. Para los campos se usan `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo (`idSistema`, `nombre`, `tipo`, `direccion`, `activo`).
+
+### Alternativas consideradas
+
+- Responder con un error cuando el sistema externo no responde. Se descarta porque la prueba se ha hecho bien y su resultado (fallida) es justo lo que quiere saber el administrador, y además se guarda.
+- Permitir probar sistemas desactivados. Se descarta porque desactivar significa que el sistema no se usa.
+
+### Justificación
+
+Es el mismo esquema de CU17 (DEC-149): validar antes de tocar la base de datos, nombre único y desactivar en lugar de borrar.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-155: Adaptadores de los sistemas externos y sistema externo simulado
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Se aplica el patrón **Adaptador**:
+
+- `IAdaptadorSistemaExterno` (servidor, paquete `integracion`): `tipo()` y `comprobarConexion(direccion)`, que devuelve una `RespuestaAdaptador` (correcta o no, y el detalle).
+- `RegistroAdaptadores`: guarda un adaptador por tipo. `IntegracionService` solo conoce la interfaz y el registro.
+- `AdaptadorSimulado`: el sistema externo simulado. No abre ninguna conexión de red. Responde bien a cualquier dirección salvo a los servidores del dominio reservado `.invalid` (RFC 6761), que nunca existen y sirven para probar a propósito una conexión que falla.
+
+`Servidor.crear` registra un `AdaptadorSimulado` para cada tipo. Integrar un sistema real es escribir otra clase que implemente `IAdaptadorSistemaExterno` y registrarla en lugar del simulado, sin tocar el servicio, el protocolo ni el cliente (principio abierto/cerrado).
+
+### Alternativas consideradas
+
+- Conectar de verdad por TCP con la dirección. Se descarta porque no hay ningún sistema externo real disponible, las pruebas dependerían de la red y el plan pide un sistema simulado.
+- Que el simulador falle al azar. Se descarta porque las pruebas no serían repetibles.
+
+### Justificación
+
+Es lo que pide el plan (It22, D: «interfaz de integración desacoplada (adaptador) para no atar el sistema a un proveedor concreto») y lo mismo que se hizo con el servicio de notificaciones de CU02 (DEC-104).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-156: Operaciones del protocolo de sockets para CU20
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Cinco operaciones, con el formato de DEC-057. Un sistema viaja como `id;nombre;tipo;direccion;activo;estadoConexion;ultimaPrueba` (siete campos; la fecha como `yyyy-MM-ddTHH:mm`, vacía si nunca se ha probado).
+
+| Operación | Petición | Respuesta |
+|---|---|---|
+| Listar | `LISTAR_SISTEMAS_EXTERNOS` | `OK;n;(sistema)*n`, ordenados por nombre |
+| Crear | `CREAR_SISTEMA_EXTERNO;nombre;tipo;direccion` | `OK;sistema` (activo y sin probar) |
+| Modificar | `MODIFICAR_SISTEMA_EXTERNO;id;nombre;tipo;direccion` | `OK;sistema` |
+| Cambiar estado | `CAMBIAR_ESTADO_SISTEMA_EXTERNO;id;activo` | `OK;sistema` |
+| Probar conexión | `PROBAR_CONEXION_SISTEMA_EXTERNO;id` | `OK;sistema;mensaje` |
+
+Los errores siguen DEC-057: `ERROR;<código>` o `ERROR;<código>;<campo>`. Un número de argumentos incorrecto responde `PETICION_NO_VALIDA`. El tipo viaja con su nombre (`HCE`, `ADMISION`, `RIS_PACS`); uno desconocido es `CAMPO_NO_VALIDO;tipo`.
+
+### Alternativas consideradas
+
+Devolver solo el resultado de la prueba, sin el sistema. Se descarta porque el cliente tendría que pedir otra vez la lista para ver la fecha de la última prueba.
+
+### Justificación
+
+Mantiene el protocolo mínimo y con la misma forma que CU04 (DEC-140) y CU17 (DEC-150). Las clases están en `ProtocoloIntegracion` (comun).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-157: Tabla de CU20
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Una tabla nueva, `sistema_externo`, en `01_esquema.sql`:
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | `INT AUTO_INCREMENT` | Clave primaria |
+| `nombre` | `VARCHAR(100) NOT NULL` | `UNIQUE` |
+| `tipo` | `VARCHAR(20) NOT NULL` | `CHECK` en `HCE`, `ADMISION`, `RIS_PACS` |
+| `direccion` | `VARCHAR(255) NOT NULL` | |
+| `activo` | `BOOLEAN NOT NULL DEFAULT TRUE` | |
+| `estado_conexion` | `VARCHAR(20) NOT NULL DEFAULT 'SIN_PROBAR'` | `CHECK` en `SIN_PROBAR`, `CORRECTA`, `FALLIDA` |
+| `ultima_prueba` | `DATETIME NULL` | Nula si nunca se ha probado |
+
+`02_datos.sql` añade cuatro sistemas de ejemplo con direcciones `.example` (RFC 2606): historia clínica, admisión, PACS y un «PACS antiguo» desactivado en un servidor `.invalid`, para ver una prueba fallida.
+
+### Alternativas consideradas
+
+Guardar un historial de todas las pruebas de conexión. Se descarta por ahora: el administrador solo necesita saber el último resultado, y el historial completo encaja mejor en la auditoría de CU19.
+
+### Justificación
+
+Es el criterio de DEC-141 y DEC-151: las restricciones de la base de datos son la última defensa y funcionan igual en MySQL y en H2 (modo MySQL).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-158: Estructura del cliente de CU20
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaIntegraciones` (+ FXML) y `TareaIntegracion`. Sin lógica |
+| Lógica (`logica`) | `GestorIntegracionesCliente`, `ResultadoIntegracion`, `MensajesIntegracion` y `FormatosIntegracion` |
+| Servicio de red (`servicio`) | `ServicioIntegracion` (interfaz), `ServicioIntegracionSocket`, `ServicioIntegracionEnMemoria`, `FabricaServicioIntegracion` y `ExcepcionServicioIntegracion` |
+
+- Una pantalla con la tabla de sistemas (nombre, tipo con su estándar, dirección, estado, conexión y última prueba), los botones «Nuevo sistema», «Actualizar», «Activar»/«Desactivar» y «Probar conexión», y un formulario de alta y modificación (nombre, tipo en una lista y dirección).
+- Es la pestaña «Sistemas externos (CU20)» de la ventana del administrador, junto a CU21 y CU17; también se abre con `-Dradiodiagnostico.pantalla=integraciones`. Mientras no exista CU18, el administrador entra con el rol provisional de DEC-136.
+- Una prueba fallida se muestra en la barra de mensajes en rojo, pero no es un error de la operación.
+
+### Alternativas consideradas
+
+Ponerlo como una pestaña más dentro de la pantalla de configuración de CU17. Se descarta porque es otro caso de uso, con su propio responsable y sus pruebas.
+
+### Justificación
+
+Repite la estructura de CU17 (DEC-152) y CU21 (DEC-136) y mantiene la lógica en el gestor, que es lo único que cuenta para la cobertura (DEC-060).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -4279,3 +4473,4 @@ Repite la estructura de CU04 (DEC-142) y CU21 (DEC-136) y mantiene la lógica en
 | 13/12/2026 | Incorporadas las decisiones DEC-143 a DEC-146 derivadas del análisis y diseño de CU05 (servicio de consulta de solo lectura, protocolo, semántica de la próxima revisión y estructura del cliente), pendientes de aprobación. |
 | 14/12/2026 | Aprobadas todas las decisiones que estaban pendientes de aprobación (DEC-110 a DEC-116 y DEC-118 a DEC-146), antes de la *release* 0.3.0. |
 | 14/12/2026 | Incorporadas las decisiones DEC-147 a DEC-152 derivadas del análisis y diseño de CU17 (alcance, modelo y validación, servicio y reglas, protocolo, tabla del horario y estructura del cliente), pendientes de aprobación. |
+| 14/12/2026 | Incorporadas las decisiones DEC-153 a DEC-158 derivadas del análisis y diseño de CU20 (alcance y modelo de los sistemas externos, servicio y reglas, adaptadores y sistema externo simulado, protocolo, tabla y estructura del cliente), pendientes de aprobación. |

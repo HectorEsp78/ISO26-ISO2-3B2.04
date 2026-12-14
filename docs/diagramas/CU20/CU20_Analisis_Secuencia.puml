@@ -1,0 +1,72 @@
+@startuml CU20_Analisis_Secuencia
+title CU20 Integrar sistemas hospitalarios · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+
+actor "Administrador" as ADM
+boundary "IU_SistemasExternos" as IU
+control "GestorIntegraciones" as G
+entity "SistemaExterno" as S
+boundary "AdaptadorSistemaExterno" as AD
+actor "Sistema hospitalario\nexterno (simulado)" as EXT
+
+ADM -> IU : abre «Sistemas externos»
+IU -> G : listarSistemas()
+G -> S : todos, activos o no
+G --> IU : sistemas
+IU --> ADM : tabla (6.1)
+
+alt 6.2 Dar de alta / 6.3 Modificar
+  ADM -> IU : nombre, tipo y dirección\n«Dar de alta» o «Guardar cambios»
+  IU -> G : darDeAlta(...) / modificar(sistema, ...)
+  G -> G : validar nombre, tipo y dirección (RN-01)
+  alt FA-01 / FA-02 falta un dato o no es válido
+    G --> IU : error con el campo
+    IU --> ADM : marca el campo y explica el formato
+  else datos correctos
+    G -> S : ¿otro con ese nombre? (RN-02)
+    alt FA-03 nombre repetido
+      G --> IU : SISTEMA_EXTERNO_DUPLICADO
+      IU --> ADM : marca el nombre
+    else
+      G -> S : guardar (alta: activo y sin probar;\nsi cambia tipo o dirección: sin probar, RN-04)
+      G --> IU : sistema guardado
+      IU --> ADM : confirma y lo deja seleccionado
+    end
+  end
+else 6.4 Activar o desactivar
+  ADM -> IU : selecciona y pulsa «Desactivar» / «Activar»
+  IU -> G : cambiarEstado(sistema, activo)
+  G -> S : cambiar activo (RN-03, nunca se borra)
+  G --> IU : sistema
+  IU --> ADM : confirma
+else 6.5 Probar la conexión
+  ADM -> IU : selecciona un sistema activo\ny pulsa «Probar conexión»
+  IU -> G : probarConexion(sistema)
+  G -> S : existe y está activo (RN-05)
+  alt FA-06 desactivado
+    G --> IU : SISTEMA_EXTERNO_INACTIVO
+    IU --> ADM : pide activarlo antes
+  else activo
+    G -> AD : comprobarConexion(direccion) (RN-07)
+    AD -> EXT : ¿respondes?
+    alt responde
+      EXT --> AD : respuesta
+      AD --> G : correcta + detalle
+    else FA-07 no responde o falla
+      AD --> G : fallida + motivo (RN-06)
+    end
+    G -> S : guardar resultado y fecha
+    G --> IU : sistema + mensaje
+    IU --> ADM : «Conexión correcta» (verde)\no «La conexión ha fallado» (rojo)
+  end
+end
+
+alt FA-05 el sistema ya no existe
+  G --> IU : SISTEMA_EXTERNO_NO_ENCONTRADO
+  IU --> ADM : pide actualizar la lista
+end
+alt FA-08 sin conexión con el servidor
+  IU --> ADM : avisa sin borrar lo escrito
+end
+@enduml
