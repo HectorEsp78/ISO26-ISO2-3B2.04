@@ -1,0 +1,79 @@
+@startuml CU24_Analisis_Clases
+title CU24 Crear copia de seguridad · Análisis · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+allowmixing
+
+actor "Administrador\ndel sistema" as A
+actor "Gestor de la base\nde datos (MySQL)" as BD
+
+class PantallaCopiasSeguridad <<boundary>> {
+  abrir()
+  pedirCopia()
+  mostrarCopias(copias)
+  mostrarCopiaCreada(copia)
+  mostrarEnCurso(enCurso)
+  mostrarMensaje(mensaje)
+}
+
+class InterfazVolcadoBD <<boundary>> {
+  volcar(destino)
+}
+
+class GestorCopiasSeguridad <<control>> {
+  listarCopias()
+  crearCopia()
+  comprobarQueNoHayOtraEnCurso()
+  elegirNombre(fechaHora)
+  comprobarVolcadoCompleto(fichero)
+}
+
+class CopiaSeguridad <<entity>> {
+  nombre
+  fechaHora
+  tamano
+}
+
+class CarpetaCopias <<entity>> {
+  ruta
+  copias()
+  existe(nombre)
+  reservarTemporal(nombre)
+  publicar(temporal, nombre)
+  descartar(temporal)
+}
+
+A -- PantallaCopiasSeguridad
+PantallaCopiasSeguridad --> GestorCopiasSeguridad
+GestorCopiasSeguridad --> CarpetaCopias : lee y guarda
+GestorCopiasSeguridad --> InterfazVolcadoBD : pide el volcado
+InterfazVolcadoBD -- BD
+CarpetaCopias "1" o-- "0..*" CopiaSeguridad
+GestorCopiasSeguridad ..> CopiaSeguridad : crea
+
+note bottom of GestorCopiasSeguridad
+  RN-04: una sola copia en curso a la vez.
+  RN-05: la copia solo se publica con su nombre
+  si el volcado ha terminado bien y está completo.
+  RN-10: un volcado de más de 10 minutos se detiene.
+end note
+
+note bottom of CopiaSeguridad
+  No es una tabla: se obtiene del fichero.
+  RN-03: copia_radiodiagnostico_AAAAMMDD_HHMMSS.sql,
+  con _2, _3… si el nombre ya existe.
+end note
+
+note bottom of InterfazVolcadoBD
+  RN-01: estructura y datos de todas las tablas.
+  RN-02: consistente, sin parar el servidor.
+  RN-08: sin exponer la contraseña.
+end note
+
+note bottom of CarpetaCopias
+  RN-06: las copias no se borran ni se modifican.
+  RN-07: la lista ignora los temporales y los
+  ficheros que no siguen el formato del nombre.
+end note
+@enduml

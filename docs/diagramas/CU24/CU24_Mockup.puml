@@ -1,0 +1,39 @@
+@startsalt CU24_Mockup
+title CU24 Crear copia de seguridad · Mockup de la pestaña «Copias de seguridad (CU24)»
+{
+  {+
+  <b>Copias de seguridad
+  ==
+  { [Crear copia de seguridad] | [Actualizar] | <i>Copia de la base de datos en la carpeta de copias del servidor</i> }
+  ==
+  {#
+   Copia                                      | Fecha y hora         | Tamaño
+   copia_radiodiagnostico_20261214_235800.sql | 14/12/2026 23:58:00  | 1,2 MB
+   copia_radiodiagnostico_20261214_120000_2.sql | 14/12/2026 12:00:00 | 1,1 MB
+   copia_radiodiagnostico_20261214_120000.sql | 14/12/2026 12:00:00  | 1,1 MB
+   copia_radiodiagnostico_20261210_093015.sql | 10/12/2026 09:30:15  | 980,4 KB
+  }
+  <color:green>Copia creada: copia_radiodiagnostico_20261214_235800.sql (1,2 MB)
+  }
+  .
+  {+
+  <b>Copias de seguridad
+  ==
+  { [Crear copia de seguridad] | [Actualizar] | <i>Copia en curso…</i> }
+  ==
+  {#
+   Copia | Fecha y hora | Tamaño
+  }
+  Todavía no hay copias de seguridad.
+  }
+  .
+  {+
+  <b>Copias de seguridad
+  ==
+  { [Crear copia de seguridad] | [Actualizar] }
+  ==
+  <color:red>No se ha podido crear la copia: la herramienta mysqldump no está disponible en el servidor.
+  <color:red>Revise radiodiagnostico.copias.mysqldump.
+  }
+}
+@endsalt
