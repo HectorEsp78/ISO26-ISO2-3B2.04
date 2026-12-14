@@ -9,7 +9,7 @@
 
     <!-- Código compartido por cliente y servidor: dominio, validaciones y protocolo (DEC-058) -->
     <artifactId>comun</artifactId>
-    <version>0.12.0</version>
+    <version>0.18.0</version>
 
     <dependencies>
         <dependency>
