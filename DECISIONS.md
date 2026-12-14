@@ -4599,6 +4599,177 @@ Repite la estructura de los casos de uso aprobados, reutiliza todo lo que CU12 y
 
 ---
 
+## DEC-164: Alcance de CU24 «Crear copia de seguridad»
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+RF24 pide que el administrador pueda crear una copia de seguridad de la base de datos en cualquier momento. CU24 cubre dos operaciones:
+
+- **Crear una copia.** El servidor vuelca la base de datos completa (estructura y datos de todas las tablas) a un fichero SQL de su carpeta de copias, sin pararse.
+- **Ver las copias.** Lista de los ficheros de la carpeta de copias, de la más reciente a la más antigua, con nombre, fecha y hora y tamaño.
+
+La copia se queda en la máquina del servidor: el cliente no la descarga. Las copias no se borran ni se modifican desde la aplicación.
+
+Quedan fuera y se anotan como cuestiones abiertas: restaurar desde la aplicación, borrar o rotar copias antiguas, programar copias automáticas, copiar los ficheros de las imágenes de CU09 (DEC-071), registrar la copia en la auditoría de CU19 y añadir sus permisos al catálogo de CU18.
+
+La restauración se hace a mano con el procedimiento de `docs/diseno/CU24/CU24_Diseno.md`, que es el que sigue la prueba de restauración del Plan de calidad (restauración completa en menos de 30 minutos, con acta en la wiki).
+
+### Alternativas consideradas
+
+- Restaurar desde la aplicación. Se descarta: RF24 no lo pide, y sustituir la base de datos que está usando el propio servidor obliga a parar el resto de operaciones y a resolver qué pasa con las sesiones abiertas (DEC-162).
+- Descargar la copia en el cliente. Se descarta: la copia contiene datos clínicos de todos los pacientes y sacarla de la máquina del servidor aumenta el riesgo sin que RF24 lo pida. Además, habría que transferir ficheros grandes por un protocolo de líneas de texto (DEC-039).
+- Copiar también la carpeta de las imágenes. Se descarta por ahora: RF24 habla de la base de datos, y empaquetar ficheros binarios es otro problema con otra estimación.
+
+### Justificación
+
+Es lo que pide RF24, más la lista, sin la que el administrador no puede comprobar qué copias existen. Encaja en las 20 h de It24 y no cambia el código de ningún otro caso de uso (DEC-052).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-165: Volcado de la base de datos con mysqldump
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El volcado lo hace la herramienta del propio gestor, `mysqldump`, que el servidor ejecuta como proceso externo:
+
+```
+mysqldump --defaults-extra-file=<fichero temporal de credenciales> --single-transaction --no-tablespaces
+          --hex-blob --default-character-set=utf8mb4 --result-file=<fichero temporal> radiodiagnostico
+```
+
+- `--single-transaction`: todas las tablas son InnoDB, así que el volcado lee una instantánea consistente dentro de una transacción, sin bloquear las tablas ni parar el servidor (RN-02).
+- `--no-tablespaces`: desde MySQL 8.0.21, volcar los *tablespaces* exige el privilegio global `PROCESS`, y el usuario `radiodiagnostico` solo tiene privilegios sobre su base de datos (`00_usuario.sql`).
+- Sin `--databases`: el fichero no lleva `CREATE DATABASE` ni `USE`, así que se puede restaurar en cualquier base de datos vacía.
+- Credenciales: el servidor escribe el usuario, la contraseña, el *host* y el puerto en un fichero temporal `[client]` con permisos de solo el propietario, se lo pasa con `--defaults-extra-file` y lo borra al terminar. La contraseña nunca va en la línea de órdenes (visible con `ps`), ni en los mensajes, ni en el registro (RN-08).
+- *Host*, puerto y nombre de la base de datos se obtienen de `radiodiagnostico.bd.url` (`DatosConexionMysql`). La orden o la ruta de `mysqldump` se configura con `radiodiagnostico.copias.mysqldump` (por defecto, `mysqldump`).
+- El volcado es correcto solo si el proceso termina con código 0, el fichero no está vacío y su última línea empieza por `-- Dump completed` (la escribe `mysqldump` al terminar). Si no, es `VOLCADO_FALLIDO`.
+- Si no se puede lanzar el proceso, es `HERRAMIENTA_NO_DISPONIBLE`. Si no termina en 10 minutos, se mata y es `TIEMPO_AGOTADO` (RN-10).
+- El volcado está detrás de `IVolcadorBaseDatos`, y la ejecución del proceso detrás de `IEjecutorProcesos`. Así, el servicio y la orden se prueban sin MySQL (DEC-093).
+
+Se ha comprobado con MySQL 8.4 y la base de datos de desarrollo: la orden termina con código 0 en 0,3 s y no pide `PROCESS`. Con una contraseña incorrecta termina con código 2 y deja **un fichero vacío** con el nombre pedido, por eso se escribe primero en un temporal (DEC-166).
+
+### Alternativas consideradas
+
+- Volcado propio en Java por JDBC (leer cada tabla y escribir los `INSERT`). Se descarta: hay que reproducir los tipos, las claves y el orden de las tablas, y es más difícil que la copia sea consistente. El PUD ya preveía apoyarse en la herramienta del gestor.
+- Pasar la contraseña con `-p<contraseña>` o con la variable `MYSQL_PWD`. Se descarta: la primera se ve con `ps` y `mysqldump` avisa de que es inseguro; la segunda está desaconsejada en la documentación de MySQL.
+- Bloquear las tablas (`--lock-all-tables`). Se descarta porque pararía las demás operaciones mientras dura la copia.
+
+### Justificación
+
+Es la herramienta oficial del gestor, la copia es consistente sin parar el servidor y el resultado se restaura con el cliente `mysql` de siempre. El coste es una dependencia externa en la máquina del servidor, que se configura y cuyo fallo se informa con su propio motivo.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-166: Almacén de las copias: carpeta, nombre y publicación
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+- **Carpeta.** `radiodiagnostico.copias` (por defecto, `copias`, relativa al directorio de trabajo del servidor, como `imagenes` en DEC-071). Se crea al hacer la primera copia. Si no se puede crear o no se puede escribir en ella, el motivo es `DESTINO_NO_ESCRIBIBLE`.
+- **Nombre.** `copia_radiodiagnostico_AAAAMMDD_HHMMSS.sql`, con la fecha y la hora del reloj del servidor (`Clock`, como el resto de servicios). Si ya existe, se prueba con `_2`, `_3`… antes de `.sql`. Una copia nunca sustituye a otra.
+- **Publicación.** `mysqldump` escribe en `<nombre>.parcial`, en la misma carpeta. Solo si el volcado es correcto (DEC-165) se renombra a `<nombre>` con `Files.move(..., ATOMIC_MOVE)`, sin `REPLACE_EXISTING`. Si falla, el `.parcial` se borra. Así, el fichero solo aparece con su nombre definitivo cuando está completo.
+- **Una a la vez.** `CopiaSeguridadService` tiene un `ReentrantLock`: una petición que llega con otra copia en curso no espera, se rechaza con `COPIA_EN_CURSO` (`tryLock`).
+- **Lista.** Solo los ficheros cuyo nombre cumple `copia_radiodiagnostico_\d{8}_\d{6}(_\d+)?\.sql`, ordenados por fecha y hora del nombre y luego por sufijo, de más reciente a más antigua. Los `.parcial` que dejara un servidor caído a mitad de una copia y cualquier otro fichero se ignoran. Si la carpeta no existe, la lista está vacía.
+- **Al cliente solo le llega el nombre**, nunca la ruta del servidor (RN-08).
+
+### Alternativas consideradas
+
+- Guardar las copias en una tabla de la base de datos con su ruta. Se descarta: la copia vive fuera de la base de datos y, al restaurar una copia antigua, la tabla diría que existen copias que no estaban cuando se hizo. Leer la carpeta siempre dice la verdad.
+- Esperar a que termine la copia en curso en lugar de rechazar. Se descarta: el cliente se quedaría bloqueado sin saber por qué, y dos copias seguidas del mismo instante no aportan nada.
+
+### Justificación
+
+El nombre con fecha y hora ordena las copias y hace que una nunca pise a otra. La publicación atómica evita confundir una copia a medias con una buena, que es lo que pasaría con un fallo de `mysqldump`.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-167: Operaciones del protocolo de sockets para CU24
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Formato de DEC-057. Las dos operaciones viajan dentro del sobre de la sesión `SESION;token;…` (DEC-162):
+
+| Operación | Petición | Respuesta correcta |
+|---|---|---|
+| Crear una copia | `CREAR_COPIA_SEGURIDAD` | `OK;nombre;fechaHora;tamano` |
+| Ver las copias | `LISTAR_COPIAS_SEGURIDAD` | `OK;n;nombre1;fechaHora1;tamano1;…` |
+
+- `fechaHora` es `uuuu-MM-dd'T'HH:mm:ss` y `tamano`, el número de bytes. `n` es el número de copias (0 si no hay ninguna).
+- Si llega algún argumento, la respuesta es `PETICION_NO_VALIDA`.
+- Códigos de error nuevos, en el bloque `// --- CU24 ---` de `CodigoError`: `COPIA_EN_CURSO` y `COPIA_FALLIDA`. `COPIA_FALLIDA` lleva el motivo en el tercer campo (`Protocolo.respuestaErrorConDetalle`), que es uno de `MotivoFalloCopia`: `HERRAMIENTA_NO_DISPONIBLE`, `DESTINO_NO_ESCRIBIBLE`, `VOLCADO_FALLIDO` o `TIEMPO_AGOTADO`. El detalle técnico (la salida de error de `mysqldump`) solo va al registro del servidor.
+- Tiempo de espera en el cliente: `CREAR_COPIA_SEGURIDAD` espera la respuesta hasta 11 minutos (un minuto más que el límite del volcado, RN-10). La conexión y `LISTAR_COPIAS_SEGURIDAD` siguen con los 5 segundos de los demás servicios.
+
+### Alternativas consideradas
+
+- Crear la copia en segundo plano y que el cliente pregunte por su estado. Se descarta: con los datos del proyecto la copia tarda menos de un segundo, y añadiría una operación, un estado en el servidor y un sondeo en el cliente.
+- Un código de error por motivo. Se descarta porque los cuatro son la misma situación para el cliente (la copia no se ha hecho) y solo cambia el mensaje.
+
+### Justificación
+
+Mismo formato que el resto de casos de uso. El motivo en el detalle permite un mensaje concreto sin multiplicar los códigos de error.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-168: Estructura del servidor y del cliente de CU24
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Mismo patrón en capas que CU20 (DEC-158) y CU16:
+
+| Capa | Módulo y paquete | Clases |
+|---|---|---|
+| Presentación | cliente · `presentacion` | `PantallaCopiasSeguridad`, `TareaCopiasSeguridad` |
+| Lógica del cliente | cliente · `logica` | `GestorCopiasSeguridadCliente`, `ResultadoCopiasSeguridad`, `MensajesCopiasSeguridad`, `FormatosCopiasSeguridad` |
+| Servicio de red | cliente · `servicio` | `ServicioCopiasSeguridad`, `ServicioCopiasSeguridadSocket`, `ServicioCopiasSeguridadEnMemoria`, `FabricaServicioCopiasSeguridad`, `ExcepcionServicioCopiasSeguridad` |
+| Contrato compartido | comun · `dominio` y `protocolo` | `CopiaSeguridad`, `MotivoFalloCopia`, `ProtocoloCopiasSeguridad` |
+| Red del servidor | servidor · `red` | `OperacionesCopiasSeguridad` |
+| Negocio | servidor · `copiasseguridad` | `ICopiaSeguridadService`, `CopiaSeguridadService`, `CopiaSeguridadException`, `AlmacenCopias` |
+| Volcado | servidor · `copiasseguridad` | `IVolcadorBaseDatos`, `VolcadorMysqldump`, `DatosConexionMysql`, `IEjecutorProcesos`, `EjecutorProcesos`, `ResultadoProceso` |
+
+- `Configuracion` añade `COPIAS` y `MYSQLDUMP` con sus valores por defecto. `Principal` crea el `VolcadorMysqldump` con la URL, el usuario y la contraseña de la base de datos y se lo pasa a una sobrecarga nueva de `Servidor.crear`. Las sobrecargas que ya existen usan un volcador «no configurado» que responde `HERRAMIENTA_NO_DISPONIBLE`, así que las pruebas de los demás casos de uso no cambian.
+- `AplicacionCliente` añade la pestaña «Copias de seguridad (CU24)» a la ventana del administrador y la pantalla `copiasseguridad` (DEC-136). La pantalla usa una tarea en segundo plano, como el resto, para no congelarse mientras dura la copia.
+- `ServicioCopiasSeguridadSocket` envuelve la petición con `SesionCliente.envolver` (DEC-162).
+- No hay tablas nuevas. No se cambia el código de ningún otro caso de uso.
+
+### Alternativas consideradas
+
+Poner la ejecución de `mysqldump` directamente en el servicio. Se descarta porque no se podría probar sin MySQL ni la herramienta instalada, y H2 no tiene `mysqldump` (DEC-093).
+
+### Justificación
+
+Mantiene la estructura que ya conoce el equipo y aísla lo único que depende del sistema operativo (lanzar un proceso) detrás de dos interfaces pequeñas que se sustituyen en las pruebas.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -4641,3 +4812,4 @@ Repite la estructura de los casos de uso aprobados, reutiliza todo lo que CU12 y
 | 14/12/2026 | Incorporadas las decisiones DEC-153 a DEC-158 derivadas del análisis y diseño de CU20 (alcance y modelo de los sistemas externos, servicio y reglas, adaptadores y sistema externo simulado, protocolo, tabla y estructura del cliente), pendientes de aprobación. |
 | 14/12/2026 | Incorporada la decisión DEC-159 (unificación de las dos últimas *releases*, `v0.4.0` y `v1.0.0`, en la entrega final `v1.0.0` por falta de tiempo y eficiencia) y actualizados el Plan de Gestión de la Configuración y la guía de versionado (versión 2.2). |
 | 14/12/2026 | Incorporadas las decisiones DEC-160 a DEC-163 derivadas del análisis y diseño de CU23 (alcance y reglas de acceso, almacenamiento de las credenciales, sesión y protocolo, y estructura del servidor y del cliente), pendientes de aprobación. |
+| 14/12/2026 | Incorporadas las decisiones DEC-164 a DEC-168 derivadas del análisis y diseño de CU24 (alcance, volcado con mysqldump, almacén de las copias, protocolo y estructura del servidor y del cliente), pendientes de aprobación. |
