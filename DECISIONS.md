@@ -4434,6 +4434,35 @@ Repite la estructura de CU17 (DEC-152) y CU21 (DEC-136) y mantiene la lógica en
 
 ---
 
+## DEC-159: Unificación de las dos últimas releases en la entrega final (v1.0.0)
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Se unifican las dos últimas *releases* inicialmente previstas en el Plan de Gestión de la Configuración (`v0.4.0`: CU17 y CU18; y `v1.0.0`: CU19, CU20, CU23 y CU24) en una única *release* final **`v1.0.0` (entrega final)** que agrupa los seis casos de uso restantes: **CU17, CU18, CU19, CU20, CU23 y CU24**.
+
+Con este cambio, el plan de liberaciones del proyecto queda estructurado en cuatro *releases*: `v0.1.0`, `v0.2.0`, `v0.3.0` (ya publicadas) y `v1.0.0` (entrega final).
+
+### Alternativas consideradas
+
+Mantener la *release* intermedia `v0.4.0` exclusivamente para CU17 y CU18 y publicar a continuación la `v1.0.0` para CU19, CU20, CU23 y CU24. Se descarta porque introduciría una liberación adicional de alcance muy reducido a pocos días de la entrega final.
+
+### Justificación
+
+Por falta de tiempo y para mejorar la eficiencia del equipo en la recta final del proyecto, prescindir de la liberación intermedia `v0.4.0` evita duplicar la sobrecarga operativa del proceso de *release* (rama `release/*`, pruebas conjuntas de integración, revisión de PR hacia `main` y `develop`, etiquetado y actualización de versiones) y permite concentrar los esfuerzos en completar y validar los seis casos de uso restantes de cara a la entrega final `v1.0.0`.
+
+### Consecuencias
+
+- Se elimina la versión `0.4.0` de la sección *Gestión de versiones* del Plan de Gestión de la Configuración (`docs/planificacion/Plan_de_Gestion_de_la_Configuracion.pdf`) y de la tabla de *releases* previstas en `docs/guias/Guia_rapida_versionado.md` (versión 2.2), incorporando CU17 y CU18 a la `Versión 1.0.0 (entrega final)`.
+- Una vez integrados en `develop` los seis casos de uso pendientes (CU17, CU18, CU19, CU20, CU23 y CU24), se creará directamente la rama `release/1.0.0` y se publicará la etiqueta `v1.0.0` con el pom padre y los tres módulos en `1.0.0` (según DEC-098).
+
+### Estado
+
+✅ Aprobada
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -4474,3 +4503,4 @@ Repite la estructura de CU17 (DEC-152) y CU21 (DEC-136) y mantiene la lógica en
 | 14/12/2026 | Aprobadas todas las decisiones que estaban pendientes de aprobación (DEC-110 a DEC-116 y DEC-118 a DEC-146), antes de la *release* 0.3.0. |
 | 14/12/2026 | Incorporadas las decisiones DEC-147 a DEC-152 derivadas del análisis y diseño de CU17 (alcance, modelo y validación, servicio y reglas, protocolo, tabla del horario y estructura del cliente), pendientes de aprobación. |
 | 14/12/2026 | Incorporadas las decisiones DEC-153 a DEC-158 derivadas del análisis y diseño de CU20 (alcance y modelo de los sistemas externos, servicio y reglas, adaptadores y sistema externo simulado, protocolo, tabla y estructura del cliente), pendientes de aprobación. |
+| 14/12/2026 | Incorporada la decisión DEC-159 (unificación de las dos últimas *releases*, `v0.4.0` y `v1.0.0`, en la entrega final `v1.0.0` por falta de tiempo y eficiencia) y actualizados el Plan de Gestión de la Configuración y la guía de versionado (versión 2.2). |
