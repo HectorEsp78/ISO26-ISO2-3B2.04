@@ -1,7 +1,7 @@
 # CU24 Crear copia de seguridad · Diseño
 
 **RF24 · Iteración 24 · Issues #267 (padre), #268 (servidor), #269 (cliente) · Responsable: Héctor Espinosa Navarro**
-Versión 0.2 · 15/12/2026 (implementación del servidor)
+Versión 0.3 · 15/12/2026 (implementación del servidor y del cliente)
 
 Este documento enlaza el diseño de CU24 con la especificación (`docs/casos-de-uso/CU24/`), los diagramas (`docs/diagramas/CU24/`) y las decisiones DEC-164 a DEC-168, pendientes de aprobación.
 
@@ -79,8 +79,10 @@ Mensajes del cliente (`MensajesCopiasSeguridad`):
 | `VOLCADO_FALLIDO` | «No se ha podido crear la copia: el volcado de la base de datos ha fallado. Consulte el registro del servidor.» |
 | `TIEMPO_AGOTADO` | «No se ha podido crear la copia: el volcado ha superado el tiempo máximo de 10 minutos.» |
 | `SIN_CONEXION` | El mensaje común de falta de conexión |
+| `SESION_NO_VALIDA` | El de CU23: «La sesión no es válida o ha terminado. Vuelve a iniciar sesión.» (`MensajesAcceso`) |
+| Lista con *n* copias | «*n* copias de seguridad.» («1 copia de seguridad.») |
 
-Tamaño: menos de 1024 bytes se muestra en B; si no, en KB, MB o GB, con un decimal y coma (`980,4 KB`). Fecha: `dd/MM/yyyy HH:mm:ss`.
+Tamaño: menos de 1024 bytes se muestra en B; si no, en KB, MB, GB o TB, con un decimal y coma (`980,4 KB`), en la mayor unidad en la que el valor redondeado es menor que 1024 (1 048 575 bytes son `1,0 MB`, no `1024,0 KB`). Fecha: `dd/MM/yyyy HH:mm:ss`.
 
 ## 4. Reutilización y cambios en código existente
 
@@ -208,6 +210,12 @@ Técnicas: **CE** clases de equivalencia, **VL** valores límite, **CJ** conjetu
 | CP-CU24-56 | `VolcadorMysqldump` | CJ | Código 0 pero sin fichero de destino | `COPIA_FALLIDA`, `VOLCADO_FALLIDO` |
 | CP-CU24-57 | `CopiaSeguridadService` | CE | La carpeta es un fichero | `DESTINO_NO_ESCRIBIBLE` sin llamar al volcador |
 | CP-CU24-58 | `AlmacenCopias` | CE | Publicar una copia donde hay permisos POSIX | Permisos `rw-------` |
+| CP-CU24-59 | `ServicioCopiasSeguridadSocket` | CE | Respuesta `ERROR;COPIA_EN_CURSO` | `ExcepcionServicioCopiasSeguridad` con `COPIA_EN_CURSO` y sin motivo |
+| CP-CU24-60 | `ServicioCopiasSeguridadSocket` | CJ | Servidor que acepta y no responde, con 300 ms de espera | `SIN_CONEXION`; los tiempos por defecto son 5 s (listar) y 11 min (crear) |
+| CP-CU24-61 | `ServicioCopiasSeguridadEnMemoria` | CE | Datos de ejemplo | Dos copias, la más reciente primero |
+| CP-CU24-62 | `FabricaServicioCopiasSeguridad` | CE | Modo memoria; socket con host y puerto; modo desconocido; puerto `abc` y `70000` | Servicio en memoria; por sockets con ese host y puerto; `IllegalArgumentException` |
+| CP-CU24-63 | `GestorCopiasSeguridadCliente` | CE | `SESION_NO_VALIDA`; `PETICION_NO_VALIDA` | El mensaje de CU23; el mensaje común |
+| CP-CU24-64 | `FormatosCopiasSeguridad` | VL | 1 003 930, 1 048 575 y 2 PB | `980,4 KB`, `1,0 MB` y `2048,0 TB` |
 
 La pantalla se prueba a mano, en modo memoria y contra el servidor (DEC-060). La prueba con MySQL y `mysqldump` reales es la de restauración del apartado 5.
 

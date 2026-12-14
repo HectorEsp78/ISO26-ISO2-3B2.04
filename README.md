@@ -121,7 +121,7 @@ Por defecto (`menu`) se abre la ventana con las pestañas correspondientes al ro
 - `paciente`: **Mis Citas (CU01)**, **Mi historial de pruebas (CU03)**, **Mis notificaciones (CU02)**, **Incidencias y encuestas (CU04)** y **Mis seguimientos (CU05)**.
 - `administrador` (provisional hasta CU18): **Estadísticas globales (CU21)**.
 
-También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `incidencias`, `mis-seguimientos`, `solicitudes`, `seguimientos`, `missolicitudes`, `pruebas`, `informes`, `informesoperativos`, `estadisticas` o `estadisticasglobales`).
+También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `incidencias`, `mis-seguimientos`, `solicitudes`, `seguimientos`, `missolicitudes`, `pruebas`, `informes`, `informesoperativos`, `estadisticas`, `estadisticasglobales`, `configuracion`, `integraciones` o `copiasseguridad`). Las cuatro últimas se abren en la ventana del administrador; `copiasseguridad` es la de CU24, que crea copias de seguridad de la base de datos con `mysqldump` en el servidor.
 
 Para ejecutar el cliente **sin servidor** usando datos de ejemplo en memoria (`-Dradiodiagnostico.modo=memoria`):
 
