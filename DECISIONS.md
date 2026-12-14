@@ -4155,11 +4155,11 @@ Es el mismo criterio de CU14 (franjas sin solape comprobadas dentro de una trans
 
 ### Decisión
 
-Seis operaciones, con el formato de DEC-057. Un tipo de prueba viaja como `id;nombre;duracionMinutos;preparacion;requiereContraste;requiereConsentimiento;activo` (siete campos) y un tramo como `dia;apertura;cierre`.
+Seis operaciones, con el formato de DEC-057. Un tipo de prueba viaja como `id;nombre;duracionMinutos;preparacion;requiereContraste;requiereConsentimiento;activo` (siete campos) y un tramo como `dia;apertura;cierre`. La lista de tipos se llama `LISTAR_TODOS_TIPOS_PRUEBA` porque `LISTAR_TIPOS_PRUEBA` ya es de CU13 (DEC-065) y devuelve solo tres campos.
 
 | Operación | Petición | Respuesta |
 |---|---|---|
-| Listar tipos | `LISTAR_TIPOS_PRUEBA` | `OK;n;(tipo)*n`, ordenados por nombre |
+| Listar tipos | `LISTAR_TODOS_TIPOS_PRUEBA` | `OK;n;(tipo)*n`, ordenados por nombre |
 | Crear tipo | `CREAR_TIPO_PRUEBA;nombre;duracion;preparacion;contraste;consentimiento` | `OK;tipo` (activo) |
 | Modificar tipo | `MODIFICAR_TIPO_PRUEBA;id;nombre;duracion;preparacion;contraste;consentimiento` | `OK;tipo` |
 | Cambiar estado | `CAMBIAR_ESTADO_TIPO_PRUEBA;id;activo` | `OK;tipo` |

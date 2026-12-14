@@ -401,3 +401,20 @@ CREATE TABLE IF NOT EXISTS encuesta_satisfaccion (
     CONSTRAINT ck_encuesta_instalaciones CHECK (instalaciones BETWEEN 1 AND 5),
     INDEX idx_encuesta_paciente (dni_paciente)
 );
+
+-- ---------------------------------------------------------------------
+-- CU17 Configurar parámetros del sistema (DEC-151)
+-- Horario general del centro: uno o más tramos de apertura por día de la semana (1 = lunes ... 7 = domingo).
+-- Un día sin filas es un día cerrado. Los tipos de prueba usan la tabla tipo_prueba, sin cambios.
+-- Los tramos de un día no se solapan: lo comprueba el servicio dentro de una transacción.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS horario_centro (
+    id         BIGINT   NOT NULL AUTO_INCREMENT,
+    dia_semana INT      NOT NULL,
+    apertura   TIME     NOT NULL,
+    cierre     TIME     NOT NULL,
+    CONSTRAINT pk_horario_centro PRIMARY KEY (id),
+    CONSTRAINT uk_horario_centro UNIQUE (dia_semana, apertura),
+    CONSTRAINT ck_horario_centro_dia CHECK (dia_semana BETWEEN 1 AND 7),
+    CONSTRAINT ck_horario_centro_tramo CHECK (apertura < cierre)
+);
