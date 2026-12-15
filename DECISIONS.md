@@ -4076,7 +4076,7 @@ El plan (It19) pide unos cinco parámetros a unas dos horas cada uno y dice que 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4115,7 +4115,7 @@ Los límites de 100 y 500 caracteres son los de las columnas de `tipo_prueba`. L
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4145,7 +4145,7 @@ Es el mismo criterio de CU14 (franjas sin solape comprobadas dentro de una trans
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4180,7 +4180,7 @@ Mantiene el protocolo mínimo y con la misma forma que el de CU04 (DEC-140). `OB
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4204,7 +4204,7 @@ Es el criterio de DEC-141: las restricciones de la base de datos son la última 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4236,7 +4236,7 @@ Repite la estructura de CU04 (DEC-142) y CU21 (DEC-136) y mantiene la lógica en
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4271,7 +4271,7 @@ El plan (It22) da R y A altos por la incertidumbre de los sistemas externos, D p
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4303,7 +4303,7 @@ Es el mismo esquema de CU17 (DEC-149): validar antes de tocar la base de datos, 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4332,7 +4332,7 @@ Es lo que pide el plan (It22, D: «interfaz de integración desacoplada (adaptad
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4364,7 +4364,7 @@ Mantiene el protocolo mínimo y con la misma forma que CU04 (DEC-140) y CU17 (DE
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4398,7 +4398,7 @@ Es el criterio de DEC-141 y DEC-151: las restricciones de la base de datos son l
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4430,7 +4430,7 @@ Repite la estructura de CU17 (DEC-152) y CU21 (DEC-136) y mantiene la lógica en
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4490,7 +4490,7 @@ Cubre RF23 con lo mínimo: entrar, rechazar y que sin sesión no se llegue a nin
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4522,7 +4522,7 @@ Cumple el criterio del PUD (hash con sal, librerías estándar) sin tocar el có
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4557,7 +4557,7 @@ Es la forma de que el servidor exija la sesión sin cambiar las operaciones exis
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4595,7 +4595,7 @@ Repite la estructura de los casos de uso aprobados, reutiliza todo lo que CU12 y
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4628,7 +4628,7 @@ Es lo que pide RF24, más la lista, sin la que el administrador no puede comprob
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4668,7 +4668,7 @@ Es la herramienta oficial del gestor, la copia es consistente sin parar el servi
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4696,7 +4696,7 @@ El nombre con fecha y hora ordena las copias y hace que una nunca pise a otra. L
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4729,7 +4729,7 @@ Mismo formato que el resto de casos de uso. El motivo en el detalle permite un m
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4766,7 +4766,7 @@ Mantiene la estructura que ya conoce el equipo y aísla lo único que depende de
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4809,7 +4809,7 @@ Centraliza la captura en un único punto, desacopla la auditoría de la lógica 
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4859,7 +4859,7 @@ Un modelo plano, con índices por los filtros reales, resuelve la consulta pagin
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4891,7 +4891,7 @@ Repite la estructura de CU03, CU05 y CU21: un servicio de consulta de solo lectu
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4923,7 +4923,7 @@ Mantiene la forma del resto de protocolos y aísla CU19, sin cambiar los contrat
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -4960,7 +4960,7 @@ sesión CU23 (DEC-072 queda como histórico).
 
 ### Estado
 
-⏳ Pendiente de aprobación
+✅ Aprobada
 
 ---
 
@@ -5009,3 +5009,4 @@ sesión CU23 (DEC-072 queda como histórico).
 | 14/12/2026 | Incorporadas las decisiones DEC-164 a DEC-168 derivadas del análisis y diseño de CU24 (alcance, volcado con mysqldump, almacén de las copias, protocolo y estructura del servidor y del cliente), pendientes de aprobación. |
 | 15/12/2026 | Actualizada DEC-166 durante la implementación del servidor de CU24: la copia se publica con `Files.move` sin `ATOMIC_MOVE` (que en Linux sustituiría un fichero existente), queda con permisos `rw-------`, y la copia en curso se controla con un `AtomicBoolean` en lugar de un `ReentrantLock`. |
 | 15/12/2026 | Incorporadas las decisiones DEC-169 a DEC-173 derivadas del diseño de CU19 (captura automática y centralizada, modelo y tabla de auditoría, servicio de solo lectura y autorización, protocolo de sockets y estructura del cliente), pendientes de aprobación. |
+| 15/12/2026 | Aprobadas todas las decisiones que estaban pendientes de aprobación (DEC-147 a DEC-158 y DEC-160 a DEC-173), antes de la *release* 1.0.0. |

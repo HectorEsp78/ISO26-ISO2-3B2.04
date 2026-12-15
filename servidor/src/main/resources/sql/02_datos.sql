@@ -89,10 +89,7 @@ VALUES
     ('medico1', 'Médico de ejemplo', 'MEDICO', TRUE),
     ('baja1', 'Usuario dado de baja', 'ADMINISTRATIVO', FALSE),
     ('admin1', 'Administrador del sistema', 'ADMINISTRADOR', TRUE),
-    ('12345678Z', 'Lucía García Martín', 'PACIENTE', TRUE),
-    ('recepcion1', 'Personal de recepción', 'ADMINISTRATIVO', TRUE),
-    ('medico1', 'Médico de ejemplo', 'MEDICO', TRUE),
-    ('baja1', 'Usuario dado de baja', 'ADMINISTRATIVO', FALSE);
+    ('12345678Z', 'Lucía García Martín', 'PACIENTE', TRUE);
 
 INSERT IGNORE INTO credencial (id_usuario, hash, sal)
 VALUES
