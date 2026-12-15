@@ -28,7 +28,6 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -150,7 +149,6 @@ class MapaPermisosOperacionesPruebasCU18Test {
         }
     }
 
-    @Disabled("DEF-CU18-03: operaciones de CU10 sin permiso asignado")
     @Test
     @DisplayName("CP-CU18-82: toda operación del protocolo tiene un permiso asignado o está en la lista de excepciones (RN-10)")
     void ningunaOperacionQuedaAbierta() {

@@ -23,7 +23,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -126,7 +125,6 @@ class ControlAccesoPruebasCU18Test {
         assertEquals("ERROR;ACCESO_DENEGADO;GESTIONAR_PACIENTES", pedir(medico, "ALTA_PACIENTE;a;b;c"));
     }
 
-    @Disabled("DEF-CU18-03: operaciones de CU10 sin permiso asignado")
     @Test
     @DisplayName("CP-CU18-48: un paciente no puede usar las operaciones de CU10 que no tienen permiso asignado (RN-10)")
     void pacienteNoUsaOperacionesDeCU10() throws IOException {

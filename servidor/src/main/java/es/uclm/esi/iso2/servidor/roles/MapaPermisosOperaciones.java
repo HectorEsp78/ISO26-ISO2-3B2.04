@@ -91,6 +91,9 @@ public final class MapaPermisosOperaciones {
         m.put(ProtocoloPruebas.REGISTRAR_PRUEBA, "REGISTRAR_PRUEBAS");
         m.put(ProtocoloPruebas.OBTENER_PRUEBA, "REGISTRAR_PRUEBAS");
         m.put(ProtocoloPruebas.BUSCAR_PRUEBAS, "REGISTRAR_PRUEBAS");
+        m.put(ProtocoloPruebas.LISTAR_SOLICITUDES_PENDIENTES, "REGISTRAR_PRUEBAS");
+        m.put(ProtocoloPruebas.CANCELAR_PRUEBA, "REGISTRAR_PRUEBAS");
+        m.put(ProtocoloPruebas.ANADIR_INCIDENCIA, "REGISTRAR_PRUEBAS");
         // CU11
         m.put(ProtocoloEstadisticas.ESTADISTICAS_SOLICITUDES, "CONSULTAR_ESTADISTICAS");
         m.put(ProtocoloEstadisticas.ESTADISTICAS_ESPERAS, "CONSULTAR_ESTADISTICAS");
