@@ -44,23 +44,24 @@ public class GestorRolesPermisosCliente {
         }
     }
 
-    public ResultadoRolesPermisos<UsuarioSistema> registrarUsuario(String idUsuario, Rol rol) {
-        AltaUsuarioRequestDTO req = new AltaUsuarioRequestDTO(idUsuario, rol);
+    public ResultadoRolesPermisos<UsuarioSistema> registrarUsuario(String idUsuario, String nombreCompleto, Rol rol) {
+        AltaUsuarioRequestDTO req = new AltaUsuarioRequestDTO(idUsuario, nombreCompleto, rol);
         Optional<ErrorCampo> err = validador.validarAlta(req);
         if (err.isPresent()) {
             return ResultadoRolesPermisos.error(
                     MensajesRolesPermisos.mensaje(err.get().codigo(), err.get().campo()), err.get().campo());
         }
         try {
-            UsuarioSistema creado = servicio.registrarUsuario(new AltaUsuarioRequestDTO(idUsuario.strip(), rol));
+            UsuarioSistema creado = servicio.registrarUsuario(
+                    new AltaUsuarioRequestDTO(idUsuario.strip(), nombreCompleto.strip(), rol));
             return ResultadoRolesPermisos.ok(creado, MensajesRolesPermisos.usuarioRegistrado(creado));
         } catch (ExcepcionServicioRolesPermisos e) {
             return fallo(e);
         }
     }
 
-    public ResultadoRolesPermisos<UsuarioSistema> modificarUsuario(String idUsuario, Rol rol) {
-        ModificarUsuarioRequestDTO req = new ModificarUsuarioRequestDTO(idUsuario, rol);
+    public ResultadoRolesPermisos<UsuarioSistema> modificarUsuario(String idUsuario, String nombreCompleto, Rol rol) {
+        ModificarUsuarioRequestDTO req = new ModificarUsuarioRequestDTO(idUsuario, nombreCompleto, rol);
         Optional<ErrorCampo> err = validador.validarModificacion(req);
         if (err.isPresent()) {
             return ResultadoRolesPermisos.error(
@@ -68,7 +69,7 @@ public class GestorRolesPermisosCliente {
         }
         try {
             UsuarioSistema modificado = servicio.modificarUsuario(
-                    new ModificarUsuarioRequestDTO(idUsuario.strip(), rol));
+                    new ModificarUsuarioRequestDTO(idUsuario.strip(), nombreCompleto.strip(), rol));
             return ResultadoRolesPermisos.ok(modificado, MensajesRolesPermisos.usuarioModificado(modificado));
         } catch (ExcepcionServicioRolesPermisos e) {
             return fallo(e);

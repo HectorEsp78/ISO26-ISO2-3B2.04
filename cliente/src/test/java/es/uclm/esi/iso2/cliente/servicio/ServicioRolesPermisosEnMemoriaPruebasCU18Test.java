@@ -2,6 +2,7 @@ package es.uclm.esi.iso2.cliente.servicio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,6 +15,7 @@ import es.uclm.esi.iso2.comun.dominio.Rol;
 import es.uclm.esi.iso2.comun.dominio.UsuarioSistema;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -56,10 +58,12 @@ class ServicioRolesPermisosEnMemoriaPruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-29: los usuarios de ejemplo son los de 02_datos.sql")
     void usuariosDeEjemplo() {
-        assertEquals(List.of(new UsuarioSistema("admin1", Rol.ADMINISTRADOR, true),
-                new UsuarioSistema("baja1", Rol.ADMINISTRATIVO, false),
-                new UsuarioSistema("medico1", Rol.MEDICO, true),
-                new UsuarioSistema("recepcion1", Rol.ADMINISTRATIVO, true)), servicio.buscarUsuarios(null));
+        assertEquals(List.of(
+                new UsuarioSistema("admin1", "Administrador del sistema", Rol.ADMINISTRADOR, true, LocalDateTime.of(2026, 12, 1, 9, 0)),
+                new UsuarioSistema("baja1", "Usuario dado de baja", Rol.ADMINISTRATIVO, false, LocalDateTime.of(2026, 12, 1, 9, 0)),
+                new UsuarioSistema("medico1", "Médico de ejemplo", Rol.MEDICO, true, LocalDateTime.of(2026, 12, 1, 9, 0)),
+                new UsuarioSistema("recepcion1", "Personal de recepción", Rol.ADMINISTRATIVO, true, LocalDateTime.of(2026, 12, 1, 9, 0))),
+                servicio.buscarUsuarios(null));
     }
 
     @Test
@@ -94,7 +98,7 @@ class ServicioRolesPermisosEnMemoriaPruebasCU18Test {
     @DisplayName("CP-CU18-61: reglas RN-06, RN-08, usuario o permiso inexistente y duplicado exacto, como el servidor")
     void reglasDeNegocio() {
         esperaError(CodigoError.ULTIMO_ADMINISTRADOR,
-                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin1", Rol.MEDICO)));
+                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin1", "Nombre de prueba", Rol.MEDICO)));
         esperaError(CodigoError.ULTIMO_ADMINISTRADOR, () -> servicio.cambiarEstadoUsuario("admin1", false));
         esperaError(CodigoError.PERMISO_PROTEGIDO, () -> servicio.actualizarPermisosRol(
                 new ActualizarPermisosRolRequestDTO(Rol.ADMINISTRADOR, List.of("CONFIGURAR_PARAMETROS"))));
@@ -102,9 +106,9 @@ class ServicioRolesPermisosEnMemoriaPruebasCU18Test {
                 new ActualizarPermisosRolRequestDTO(Rol.MEDICO, List.of("INVENTADO"))));
         esperaError(CodigoError.USUARIO_NO_ENCONTRADO, () -> servicio.cambiarEstadoUsuario("fantasma", true));
         esperaError(CodigoError.USUARIO_NO_ENCONTRADO,
-                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("fantasma", Rol.MEDICO)));
+                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("fantasma", "Nombre de prueba", Rol.MEDICO)));
         esperaError(CodigoError.USUARIO_DUPLICADO,
-                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("medico1", Rol.PACIENTE)));
+                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("medico1", "Nombre de prueba", Rol.PACIENTE)));
         assertEquals(Rol.ADMINISTRADOR, servicio.buscarUsuarios(new FiltroUsuariosDTO("admin", null, null)).get(0).rol());
     }
 
@@ -112,16 +116,30 @@ class ServicioRolesPermisosEnMemoriaPruebasCU18Test {
     @DisplayName("CP-CU18-88: un alta con el mismo identificador en otras mayúsculas es duplicado, como en el servidor (RN-04)")
     void duplicadoSinDistinguirMayusculas() {
         esperaError(CodigoError.USUARIO_DUPLICADO,
-                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("MEDICO1", Rol.PACIENTE)));
+                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("MEDICO1", "Nombre de prueba", Rol.PACIENTE)));
+    }
+
+    @Test
+    @DisplayName("CP-CU18-104: el alta guarda nombre y fecha de alta; modificar cambia el nombre y conserva la fecha; se busca por nombre")
+    void nombreYFechaDeAlta() {
+        UsuarioSistema creado = servicio.registrarUsuario(new AltaUsuarioRequestDTO("med2", "  Lucía Pérez  ", Rol.MEDICO));
+
+        assertEquals("Lucía Pérez", creado.nombreCompleto());
+        assertNotNull(creado.fechaAlta());
+        UsuarioSistema modificado = servicio.modificarUsuario(new ModificarUsuarioRequestDTO("MED2", "Lucía Pérez Gil", Rol.MEDICO));
+        assertEquals("Lucía Pérez Gil", modificado.nombreCompleto());
+        assertEquals(creado.fechaAlta(), modificado.fechaAlta());
+        assertEquals(List.of("med2"), servicio.buscarUsuarios(new FiltroUsuariosDTO("pérez gil", null, null)).stream()
+                .map(UsuarioSistema::idUsuario).toList());
     }
 
     @Test
     @DisplayName("CP-CU18-94: con dos administradores se puede desactivar o cambiar de rol a uno; sus cambios se ven en la búsqueda")
     void operacionesConDosAdministradores() {
-        servicio.registrarUsuario(new AltaUsuarioRequestDTO("admin2", Rol.ADMINISTRADOR));
+        servicio.registrarUsuario(new AltaUsuarioRequestDTO("admin2", "Nombre de prueba", Rol.ADMINISTRADOR));
 
         assertFalse(servicio.cambiarEstadoUsuario("admin1", false).activo());
-        assertEquals(Rol.PACIENTE, servicio.modificarUsuario(new ModificarUsuarioRequestDTO("baja1", Rol.PACIENTE)).rol());
+        assertEquals(Rol.PACIENTE, servicio.modificarUsuario(new ModificarUsuarioRequestDTO("baja1", "Nombre de prueba", Rol.PACIENTE)).rol());
         assertEquals(List.of("admin1", "baja1"),
                 servicio.buscarUsuarios(new FiltroUsuariosDTO(null, null, false)).stream()
                         .map(UsuarioSistema::idUsuario).toList());

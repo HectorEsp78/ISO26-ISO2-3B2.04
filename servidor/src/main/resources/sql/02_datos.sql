@@ -82,12 +82,12 @@ VALUES
 -- CU23 Autenticarse: usuarios de ejemplo (DEC-161). Solo para desarrollo: todos tienen la contraseña
 -- Radio2026! y baja1 está desactivado. Los hashes son PBKDF2-HMAC-SHA256 con 600 000 iteraciones.
 -- ---------------------------------------------------------------------
-INSERT IGNORE INTO usuario (id, rol, activo)
+INSERT IGNORE INTO usuario (id, nombre_completo, rol, activo)
 VALUES
-    ('admin1', 'ADMINISTRADOR', TRUE),
-    ('recepcion1', 'ADMINISTRATIVO', TRUE),
-    ('medico1', 'MEDICO', TRUE),
-    ('baja1', 'ADMINISTRATIVO', FALSE);
+    ('admin1', 'Administrador del sistema', 'ADMINISTRADOR', TRUE),
+    ('recepcion1', 'Personal de recepción', 'ADMINISTRATIVO', TRUE),
+    ('medico1', 'Médico de ejemplo', 'MEDICO', TRUE),
+    ('baja1', 'Usuario dado de baja', 'ADMINISTRATIVO', FALSE);
 
 INSERT IGNORE INTO credencial (id_usuario, hash, sal)
 VALUES

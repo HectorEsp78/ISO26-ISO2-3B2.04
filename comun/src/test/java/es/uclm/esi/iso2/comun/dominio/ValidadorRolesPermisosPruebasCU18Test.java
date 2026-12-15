@@ -9,7 +9,6 @@ import es.uclm.esi.iso2.comun.protocolo.ProtocoloRolesPermisos;
 import java.util.Arrays;
 import java.util.Optional;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,32 +39,32 @@ class ValidadorRolesPermisosPruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-01: identificador y rol nominales → sin error (CEV-1, CEV-3)")
     void altaNominal() {
-        assertSinError(new AltaUsuarioRequestDTO("MED-001", Rol.MEDICO));
-        assertSinError(new AltaUsuarioRequestDTO("12345678Z", Rol.MEDICO));
+        assertSinError(new AltaUsuarioRequestDTO("MED-001", "Nombre de prueba", Rol.MEDICO));
+        assertSinError(new AltaUsuarioRequestDTO("12345678Z", "Nombre de prueba", Rol.MEDICO));
     }
 
     @Test
     @DisplayName("CP-CU18-02: identificador de 3 caracteres → sin error (AVL-V1)")
     void identificadorMinimo() {
-        assertSinError(new AltaUsuarioRequestDTO("abc", Rol.PACIENTE));
+        assertSinError(new AltaUsuarioRequestDTO("abc", "Nombre de prueba", Rol.PACIENTE));
     }
 
     @Test
     @DisplayName("CP-CU18-03: identificador de 20 caracteres → sin error (AVL-V2)")
     void identificadorDeVeinte() {
-        assertSinError(new AltaUsuarioRequestDTO(caracteres(20), Rol.ADMINISTRATIVO));
+        assertSinError(new AltaUsuarioRequestDTO(caracteres(20), "Nombre de prueba", Rol.ADMINISTRATIVO));
     }
 
     @Test
     @DisplayName("CP-CU18-04: identificador con espacios alrededor y con punto, guion y guion bajo → sin error (CEV-2)")
     void identificadorConEspaciosYSimbolos() {
-        assertSinError(new AltaUsuarioRequestDTO("  ADM.01_x-1  ", Rol.ADMINISTRADOR));
+        assertSinError(new AltaUsuarioRequestDTO("  ADM.01_x-1  ", "Nombre de prueba", Rol.ADMINISTRADOR));
     }
 
     @Test
     @DisplayName("CP-CU18-05: identificador de 21 caracteres → CAMPO_NO_VALIDO, el máximo es 20 como en la tabla usuario (AVL-I3, RN-03)")
     void identificadorDeVeintiuno() {
-        assertError(validador.validarAlta(new AltaUsuarioRequestDTO(caracteres(21), Rol.MEDICO)),
+        assertError(validador.validarAlta(new AltaUsuarioRequestDTO(caracteres(21), "Nombre de prueba", Rol.MEDICO)),
                 ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_NO_VALIDO);
     }
 
@@ -73,7 +72,7 @@ class ValidadorRolesPermisosPruebasCU18Test {
     @DisplayName("CP-CU18-33: identificador nulo, vacío o en blanco → CAMPO_OBLIGATORIO en idUsuario (CEI-1)")
     void identificadorObligatorio() {
         for (String id : new String[] {null, "", "   "}) {
-            assertError(validador.validarAlta(new AltaUsuarioRequestDTO(id, Rol.MEDICO)),
+            assertError(validador.validarAlta(new AltaUsuarioRequestDTO(id, "Nombre de prueba", Rol.MEDICO)),
                     ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_OBLIGATORIO);
         }
     }
@@ -81,14 +80,14 @@ class ValidadorRolesPermisosPruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-34: identificador de 2 caracteres → CAMPO_NO_VALIDO (AVL-I1)")
     void identificadorDemasiadoCorto() {
-        assertError(validador.validarAlta(new AltaUsuarioRequestDTO("ab", Rol.MEDICO)),
+        assertError(validador.validarAlta(new AltaUsuarioRequestDTO("ab", "Nombre de prueba", Rol.MEDICO)),
                 ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_NO_VALIDO);
     }
 
     @Test
     @DisplayName("CP-CU18-35: identificador de 31 caracteres → CAMPO_NO_VALIDO (AVL-I2)")
     void identificadorDemasiadoLargo() {
-        assertError(validador.validarAlta(new AltaUsuarioRequestDTO(caracteres(31), Rol.MEDICO)),
+        assertError(validador.validarAlta(new AltaUsuarioRequestDTO(caracteres(31), "Nombre de prueba", Rol.MEDICO)),
                 ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_NO_VALIDO);
     }
 
@@ -96,7 +95,7 @@ class ValidadorRolesPermisosPruebasCU18Test {
     @DisplayName("CP-CU18-36: identificador con espacio interior o con carácter no permitido → CAMPO_NO_VALIDO (CEI-2)")
     void identificadorConCaracteresNoPermitidos() {
         for (String id : new String[] {"ab c", "ab@c", "ñandú", "a/b"}) {
-            assertError(validador.validarAlta(new AltaUsuarioRequestDTO(id, Rol.MEDICO)),
+            assertError(validador.validarAlta(new AltaUsuarioRequestDTO(id, "Nombre de prueba", Rol.MEDICO)),
                     ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_NO_VALIDO);
         }
     }
@@ -104,9 +103,9 @@ class ValidadorRolesPermisosPruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-37: rol nulo (alta y modificación) → CAMPO_OBLIGATORIO en rol (CEI-3)")
     void rolObligatorio() {
-        assertError(validador.validarAlta(new AltaUsuarioRequestDTO("MED-001", null)),
+        assertError(validador.validarAlta(new AltaUsuarioRequestDTO("MED-001", "Nombre de prueba", null)),
                 ProtocoloRolesPermisos.CAMPO_ROL, CodigoError.CAMPO_OBLIGATORIO);
-        assertError(validador.validarModificacion(new ModificarUsuarioRequestDTO("MED-001", null)),
+        assertError(validador.validarModificacion(new ModificarUsuarioRequestDTO("MED-001", "Nombre de prueba", null)),
                 ProtocoloRolesPermisos.CAMPO_ROL, CodigoError.CAMPO_OBLIGATORIO);
     }
 
@@ -117,20 +116,45 @@ class ValidadorRolesPermisosPruebasCU18Test {
                 ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_OBLIGATORIO);
         assertError(validador.validarModificacion(null),
                 ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_OBLIGATORIO);
-        assertError(validador.validarModificacion(new ModificarUsuarioRequestDTO("ab", Rol.MEDICO)),
+        assertError(validador.validarModificacion(new ModificarUsuarioRequestDTO("ab", "Nombre de prueba", Rol.MEDICO)),
                 ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_NO_VALIDO);
         assertEquals(Optional.empty(),
-                validador.validarModificacion(new ModificarUsuarioRequestDTO("MED-001", Rol.PACIENTE)));
+                validador.validarModificacion(new ModificarUsuarioRequestDTO("MED-001", "Nombre de prueba", Rol.PACIENTE)));
     }
 
     @Test
-    @DisplayName("CP-CU18-65: con identificador y rol inválidos, se informa primero del identificador")
-    void ordenDeErrores() {
-        assertError(validador.validarAlta(new AltaUsuarioRequestDTO("ab", null)),
-                ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_NO_VALIDO);
+    @DisplayName("CP-CU18-98: nombre completo nulo, vacío o en blanco → CAMPO_OBLIGATORIO en nombreCompleto (RN-03)")
+    void nombreObligatorio() {
+        for (String nombre : new String[] {null, "", "   "}) {
+            assertError(validador.validarAlta(new AltaUsuarioRequestDTO("MED-001", nombre, Rol.MEDICO)),
+                    ProtocoloRolesPermisos.CAMPO_NOMBRE, CodigoError.CAMPO_OBLIGATORIO);
+            assertError(validador.validarModificacion(new ModificarUsuarioRequestDTO("MED-001", nombre, Rol.MEDICO)),
+                    ProtocoloRolesPermisos.CAMPO_NOMBRE, CodigoError.CAMPO_OBLIGATORIO);
+        }
     }
 
-    @Disabled("DEF-CU18-01: faltan nombre completo y fecha de alta")
+    @Test
+    @DisplayName("CP-CU18-99: nombre completo de 1 y de 121 caracteres → CAMPO_NO_VALIDO; de 2 y de 120 → sin error (RN-03)")
+    void longitudDelNombre() {
+        for (String nombre : new String[] {caracteres(1), caracteres(121)}) {
+            assertError(validador.validarAlta(new AltaUsuarioRequestDTO("MED-001", nombre, Rol.MEDICO)),
+                    ProtocoloRolesPermisos.CAMPO_NOMBRE, CodigoError.CAMPO_NO_VALIDO);
+        }
+        assertSinError(new AltaUsuarioRequestDTO("MED-001", caracteres(2), Rol.MEDICO));
+        assertSinError(new AltaUsuarioRequestDTO("MED-001", "  " + caracteres(120) + "  ", Rol.MEDICO));
+        assertEquals(Optional.empty(), validador.validarModificacion(
+                new ModificarUsuarioRequestDTO("MED-001", caracteres(120), Rol.PACIENTE)));
+    }
+
+    @Test
+    @DisplayName("CP-CU18-65: con varios campos inválidos, se informa primero del identificador y luego del nombre")
+    void ordenDeErrores() {
+        assertError(validador.validarAlta(new AltaUsuarioRequestDTO("ab", "", null)),
+                ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_NO_VALIDO);
+        assertError(validador.validarAlta(new AltaUsuarioRequestDTO("MED-001", "", null)),
+                ProtocoloRolesPermisos.CAMPO_NOMBRE, CodigoError.CAMPO_OBLIGATORIO);
+    }
+
     @Test
     @DisplayName("CP-CU18-63: el usuario guarda nombre completo y fecha de alta (RN-03, CA-01 y CA-03)")
     void usuarioConNombreYFechaDeAlta() {

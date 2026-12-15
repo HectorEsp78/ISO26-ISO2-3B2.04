@@ -11,6 +11,7 @@ import es.uclm.esi.iso2.comun.dominio.UsuarioSistema;
 import es.uclm.esi.iso2.comun.dominio.ValidadorRolesPermisos;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -38,10 +39,14 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
 
     public static ServicioRolesPermisosEnMemoria conDatosDeEjemplo() {
         ServicioRolesPermisosEnMemoria servicio = new ServicioRolesPermisosEnMemoria();
-        servicio.usuarios.put("admin1", new UsuarioSistema("admin1", Rol.ADMINISTRADOR, true));
-        servicio.usuarios.put("recepcion1", new UsuarioSistema("recepcion1", Rol.ADMINISTRATIVO, true));
-        servicio.usuarios.put("medico1", new UsuarioSistema("medico1", Rol.MEDICO, true));
-        servicio.usuarios.put("baja1", new UsuarioSistema("baja1", Rol.ADMINISTRATIVO, false));
+        LocalDateTime alta = LocalDateTime.of(2026, 12, 1, 9, 0);
+        servicio.usuarios.put("admin1",
+                new UsuarioSistema("admin1", "Administrador del sistema", Rol.ADMINISTRADOR, true, alta));
+        servicio.usuarios.put("recepcion1",
+                new UsuarioSistema("recepcion1", "Personal de recepción", Rol.ADMINISTRATIVO, true, alta));
+        servicio.usuarios.put("medico1", new UsuarioSistema("medico1", "Médico de ejemplo", Rol.MEDICO, true, alta));
+        servicio.usuarios.put("baja1",
+                new UsuarioSistema("baja1", "Usuario dado de baja", Rol.ADMINISTRATIVO, false, alta));
 
         for (PermisoSistema p : catalogoEjemplo()) {
             servicio.catalogo.put(p.codigo(), p);
@@ -67,7 +72,8 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
         String texto = f.texto() == null ? "" : f.texto().strip().toLowerCase(Locale.ROOT);
         List<UsuarioSistema> resultado = new ArrayList<>();
         for (UsuarioSistema u : usuarios.values()) {
-            if (!texto.isEmpty() && !u.idUsuario().toLowerCase(Locale.ROOT).contains(texto)) {
+            if (!texto.isEmpty() && !u.idUsuario().toLowerCase(Locale.ROOT).contains(texto)
+                    && !u.nombreCompleto().toLowerCase(Locale.ROOT).contains(texto)) {
                 continue;
             }
             if (f.rol() != null && u.rol() != f.rol()) {
@@ -88,7 +94,8 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
         if (buscar(id) != null) {
             throw new ExcepcionServicioRolesPermisos(CodigoError.USUARIO_DUPLICADO, id);
         }
-        UsuarioSistema creado = new UsuarioSistema(id, req.rol(), true);
+        UsuarioSistema creado = new UsuarioSistema(id, req.nombreCompleto().strip(), req.rol(), true,
+                LocalDateTime.now().withNano(0));
         usuarios.put(id, creado);
         return creado;
     }
@@ -101,7 +108,8 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
                 && contarAdministradoresActivos() <= 1) {
             throw new ExcepcionServicioRolesPermisos(CodigoError.ULTIMO_ADMINISTRADOR, id);
         }
-        UsuarioSistema actualizado = new UsuarioSistema(actual.idUsuario(), req.rol(), actual.activo());
+        UsuarioSistema actualizado = new UsuarioSistema(actual.idUsuario(), req.nombreCompleto().strip(), req.rol(),
+                actual.activo(), actual.fechaAlta());
         usuarios.put(actual.idUsuario(), actualizado);
         return actualizado;
     }
@@ -114,7 +122,8 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
                 && contarAdministradoresActivos() <= 1) {
             throw new ExcepcionServicioRolesPermisos(CodigoError.ULTIMO_ADMINISTRADOR, id);
         }
-        UsuarioSistema actualizado = new UsuarioSistema(actual.idUsuario(), actual.rol(), activo);
+        UsuarioSistema actualizado = new UsuarioSistema(actual.idUsuario(), actual.nombreCompleto(), actual.rol(),
+                activo, actual.fechaAlta());
         usuarios.put(actual.idUsuario(), actualizado);
         return actualizado;
     }

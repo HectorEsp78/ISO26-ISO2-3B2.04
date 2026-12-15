@@ -11,6 +11,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -23,14 +24,16 @@ import java.util.Optional;
  */
 public class RolesPermisosDAO implements IRolesPermisosDAO {
 
-    private static final String BUSCAR_POR_ID = "SELECT id, rol, activo FROM usuario WHERE LOWER(id) = LOWER(?)";
+    private static final String BUSCAR_POR_ID = "SELECT id, nombre_completo, rol, activo, fecha_alta FROM usuario "
+            + "WHERE LOWER(id) = LOWER(?)";
 
     private static final String CONTAR_ADMINS_ACTIVOS = "SELECT COUNT(*) FROM usuario "
             + "WHERE rol = 'ADMINISTRADOR' AND activo = TRUE";
 
-    private static final String INSERTAR_USUARIO = "INSERT INTO usuario (id, rol, activo) VALUES (?, ?, ?)";
+    private static final String INSERTAR_USUARIO = "INSERT INTO usuario (id, nombre_completo, rol, activo, fecha_alta) "
+            + "VALUES (?, ?, ?, ?, ?)";
 
-    private static final String ACTUALIZAR_ROL = "UPDATE usuario SET rol = ? WHERE LOWER(id) = LOWER(?)";
+    private static final String ACTUALIZAR_USUARIO = "UPDATE usuario SET nombre_completo = ?, rol = ? WHERE LOWER(id) = LOWER(?)";
 
     private static final String ACTUALIZAR_ESTADO = "UPDATE usuario SET activo = ? WHERE LOWER(id) = LOWER(?)";
 
@@ -56,12 +59,15 @@ public class RolesPermisosDAO implements IRolesPermisosDAO {
     @Override
     public List<UsuarioSistema> buscarUsuarios(FiltroUsuariosDTO filtro) {
         FiltroUsuariosDTO f = filtro == null ? FiltroUsuariosDTO.SIN_FILTROS : filtro;
-        StringBuilder sql = new StringBuilder("SELECT id, rol, activo FROM usuario WHERE 1 = 1");
+        StringBuilder sql = new StringBuilder(
+                "SELECT id, nombre_completo, rol, activo, fecha_alta FROM usuario WHERE 1 = 1");
         List<Object> params = new ArrayList<>();
 
         if (f.texto() != null && !f.texto().isBlank()) {
-            sql.append(" AND LOWER(id) LIKE ?");
-            params.add("%" + f.texto().strip().toLowerCase(Locale.ROOT) + "%");
+            sql.append(" AND (LOWER(id) LIKE ? OR LOWER(nombre_completo) LIKE ?)");
+            String patron = "%" + f.texto().strip().toLowerCase(Locale.ROOT) + "%";
+            params.add(patron);
+            params.add(patron);
         }
         if (f.rol() != null) {
             sql.append(" AND rol = ?");
@@ -116,8 +122,10 @@ public class RolesPermisosDAO implements IRolesPermisosDAO {
     public UsuarioSistema crearUsuario(UsuarioSistema usuario) {
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(INSERTAR_USUARIO)) {
             ps.setString(1, usuario.idUsuario());
-            ps.setString(2, usuario.rol().name());
-            ps.setBoolean(3, usuario.activo());
+            ps.setString(2, usuario.nombreCompleto());
+            ps.setString(3, usuario.rol().name());
+            ps.setBoolean(4, usuario.activo());
+            ps.setTimestamp(5, Timestamp.valueOf(usuario.fechaAlta()));
             ps.executeUpdate();
             return usuario;
         } catch (SQLException e) {
@@ -126,13 +134,14 @@ public class RolesPermisosDAO implements IRolesPermisosDAO {
     }
 
     @Override
-    public boolean actualizarRolUsuario(String idUsuario, Rol nuevoRol) {
-        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(ACTUALIZAR_ROL)) {
-            ps.setString(1, nuevoRol.name());
-            ps.setString(2, idUsuario);
+    public boolean actualizarUsuario(String idUsuario, String nombreCompleto, Rol nuevoRol) {
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(ACTUALIZAR_USUARIO)) {
+            ps.setString(1, nombreCompleto);
+            ps.setString(2, nuevoRol.name());
+            ps.setString(3, idUsuario);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new ErrorPersistencia("Error al actualizar el rol del usuario", e);
+            throw new ErrorPersistencia("Error al actualizar el usuario", e);
         }
     }
 
@@ -228,6 +237,8 @@ public class RolesPermisosDAO implements IRolesPermisosDAO {
     }
 
     private static UsuarioSistema leerUsuario(ResultSet rs) throws SQLException {
-        return new UsuarioSistema(rs.getString(1), Rol.valueOf(rs.getString(2)), rs.getBoolean(3));
+        Timestamp alta = rs.getTimestamp(5);
+        return new UsuarioSistema(rs.getString(1), rs.getString(2), Rol.valueOf(rs.getString(3)), rs.getBoolean(4),
+                alta == null ? null : alta.toLocalDateTime());
     }
 }

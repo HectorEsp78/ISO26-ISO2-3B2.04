@@ -112,7 +112,7 @@ class ControlAccesoPruebasCU18Test {
 
         assertEquals("ERROR;ACCESO_DENEGADO;GESTIONAR_ROLES_PERMISOS", pedir(recepcion, "BUSCAR_USUARIOS;;;"));
         assertEquals("ERROR;ACCESO_DENEGADO;GESTIONAR_ROLES_PERMISOS",
-                pedir(medico, "REGISTRAR_USUARIO;nuevo1;ADMINISTRADOR"));
+                pedir(medico, "REGISTRAR_USUARIO;nuevo1;Nuevo Usuario;ADMINISTRADOR"));
         assertEquals("ERROR;ACCESO_DENEGADO;GESTIONAR_ROLES_PERMISOS",
                 pedir(medico, "ACTUALIZAR_PERMISOS_ROL;MEDICO;1;GESTIONAR_ROLES_PERMISOS"));
     }
@@ -142,7 +142,7 @@ class ControlAccesoPruebasCU18Test {
         String medico = entrar("medico1");
         assertPermitida(pedir(medico, "BUSCAR_SOLICITUDES;a;b;c;d"));
 
-        assertEquals("OK;medico1;MEDICO;false", pedir(admin, "CAMBIAR_ESTADO_USUARIO;medico1;false"));
+        assertTrue(pedir(admin, "CAMBIAR_ESTADO_USUARIO;medico1;false").startsWith("OK;medico1;Médico de ejemplo;MEDICO;false;"));
 
         assertEquals("ERROR;ACCESO_DENEGADO;SOLICITAR_PRUEBAS", pedir(medico, "BUSCAR_SOLICITUDES;a;b;c;d"));
         assertEquals("ERROR;CUENTA_DESACTIVADA", pedir("INICIAR_SESION;medico1;" + CLAVE));
@@ -180,7 +180,8 @@ class ControlAccesoPruebasCU18Test {
         String recepcion = entrar("recepcion1");
         assertPermitida(pedir(recepcion, "BUSCAR_PACIENTE;12345678Z"));
 
-        assertEquals("OK;recepcion1;MEDICO;true", pedir(admin, "MODIFICAR_USUARIO;recepcion1;MEDICO"));
+        assertTrue(pedir(admin, "MODIFICAR_USUARIO;recepcion1;Personal de recepción;MEDICO")
+                .startsWith("OK;recepcion1;Personal de recepción;MEDICO;true;"));
 
         assertEquals("ERROR;ACCESO_DENEGADO;GESTIONAR_PACIENTES", pedir(recepcion, "BUSCAR_PACIENTE;12345678Z"));
     }
@@ -190,10 +191,10 @@ class ControlAccesoPruebasCU18Test {
     void ultimoAdministradorConServidorReal() throws IOException {
         String admin = entrar("admin1");
 
-        assertEquals("OK;admin2;ADMINISTRADOR;false", pedir(admin, "CAMBIAR_ESTADO_USUARIO;admin2;false"));
+        assertTrue(pedir(admin, "CAMBIAR_ESTADO_USUARIO;admin2;false").startsWith("OK;admin2;;ADMINISTRADOR;false;"));
         assertEquals("ERROR;ULTIMO_ADMINISTRADOR;activo", pedir(admin, "CAMBIAR_ESTADO_USUARIO;admin1;false"));
-        assertEquals("OK;admin2;ADMINISTRADOR;true", pedir(admin, "CAMBIAR_ESTADO_USUARIO;admin2;true"));
-        assertEquals("OK;admin1;ADMINISTRADOR;false", pedir(admin, "CAMBIAR_ESTADO_USUARIO;admin1;false"));
+        assertTrue(pedir(admin, "CAMBIAR_ESTADO_USUARIO;admin2;true").startsWith("OK;admin2;;ADMINISTRADOR;true;"));
+        assertTrue(pedir(admin, "CAMBIAR_ESTADO_USUARIO;admin1;false").startsWith("OK;admin1;Administrador del sistema;ADMINISTRADOR;false;"));
         assertEquals("ERROR;ACCESO_DENEGADO;GESTIONAR_ROLES_PERMISOS", pedir(admin, "BUSCAR_USUARIOS;;;"));
     }
 
@@ -202,9 +203,9 @@ class ControlAccesoPruebasCU18Test {
     void altaDesdeCU18() throws IOException {
         String admin = entrar("admin1");
 
-        assertEquals("OK;nuevo1;MEDICO;true", pedir(admin, "REGISTRAR_USUARIO;nuevo1;MEDICO"));
-        assertEquals("ERROR;USUARIO_DUPLICADO;idUsuario", pedir(admin, "REGISTRAR_USUARIO;NUEVO1;PACIENTE"));
-        assertEquals("OK;1;nuevo1;MEDICO;true", pedir(admin, "BUSCAR_USUARIOS;nuevo;;"));
+        assertTrue(pedir(admin, "REGISTRAR_USUARIO;nuevo1;Nuevo Usuario;MEDICO").startsWith("OK;nuevo1;Nuevo Usuario;MEDICO;true;"));
+        assertEquals("ERROR;USUARIO_DUPLICADO;idUsuario", pedir(admin, "REGISTRAR_USUARIO;NUEVO1;Otro Nombre;PACIENTE"));
+        assertTrue(pedir(admin, "BUSCAR_USUARIOS;nuevo;;").startsWith("OK;1;nuevo1;Nuevo Usuario;MEDICO;true;"));
         assertEquals("ERROR;CREDENCIALES_INCORRECTAS", pedir("INICIAR_SESION;nuevo1;" + CLAVE));
     }
 

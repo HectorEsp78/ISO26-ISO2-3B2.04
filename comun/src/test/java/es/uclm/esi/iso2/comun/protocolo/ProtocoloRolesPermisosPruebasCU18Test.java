@@ -6,11 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import es.uclm.esi.iso2.comun.dominio.ActualizarPermisosRolRequestDTO;
 import es.uclm.esi.iso2.comun.dominio.AltaUsuarioRequestDTO;
 import es.uclm.esi.iso2.comun.dominio.FiltroUsuariosDTO;
+import es.uclm.esi.iso2.comun.dominio.ModificarUsuarioRequestDTO;
 import es.uclm.esi.iso2.comun.dominio.PermisoSistema;
 import es.uclm.esi.iso2.comun.dominio.PermisosRolDTO;
 import es.uclm.esi.iso2.comun.dominio.Rol;
 import es.uclm.esi.iso2.comun.dominio.UsuarioSistema;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -25,8 +27,10 @@ class ProtocoloRolesPermisosPruebasCU18Test {
         assertEquals("BUSCAR_USUARIOS;adm;MEDICO;true", ProtocoloRolesPermisos.peticionBuscarUsuarios(
                 new FiltroUsuariosDTO("adm", Rol.MEDICO, true)));
         assertEquals("BUSCAR_USUARIOS;;;", ProtocoloRolesPermisos.peticionBuscarUsuarios(null));
-        assertEquals("REGISTRAR_USUARIO;MED-001;MEDICO", ProtocoloRolesPermisos.peticionRegistrarUsuario(
-                new AltaUsuarioRequestDTO("MED-001", Rol.MEDICO)));
+        assertEquals("REGISTRAR_USUARIO;MED-001;Nombre de prueba;MEDICO", ProtocoloRolesPermisos.peticionRegistrarUsuario(
+                new AltaUsuarioRequestDTO("MED-001", "Nombre de prueba", Rol.MEDICO)));
+        assertEquals("MODIFICAR_USUARIO;MED-001;Nombre de prueba;PACIENTE", ProtocoloRolesPermisos.peticionModificarUsuario(
+                new ModificarUsuarioRequestDTO("MED-001", "Nombre de prueba", Rol.PACIENTE)));
         assertEquals("CAMBIAR_ESTADO_USUARIO;MED-001;false",
                 ProtocoloRolesPermisos.peticionCambiarEstado("MED-001", false));
         assertEquals("OBTENER_PERMISOS_ROL;PACIENTE", ProtocoloRolesPermisos.peticionObtenerPermisosRol(Rol.PACIENTE));
@@ -39,8 +43,8 @@ class ProtocoloRolesPermisosPruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-67: usuarios, catálogo y permisos de un rol viajan y se leen sin pérdida")
     void respuestasDeIdaYVuelta() {
-        List<UsuarioSistema> usuarios = List.of(new UsuarioSistema("admin1", Rol.ADMINISTRADOR, true),
-                new UsuarioSistema("baja1", Rol.ADMINISTRATIVO, false));
+        List<UsuarioSistema> usuarios = List.of(new UsuarioSistema("admin1", "Nombre de prueba", Rol.ADMINISTRADOR, true, LocalDateTime.of(2026, 12, 15, 10, 0)),
+                new UsuarioSistema("baja1", "Nombre de prueba", Rol.ADMINISTRATIVO, false, LocalDateTime.of(2026, 12, 15, 10, 0)));
         List<String> campos = Protocolo.descomponer(ProtocoloRolesPermisos.respuestaUsuarios(usuarios));
         assertEquals(usuarios, ProtocoloRolesPermisos.usuariosDesdeCampos(campos.subList(1, campos.size())));
 
@@ -72,11 +76,15 @@ class ProtocoloRolesPermisosPruebasCU18Test {
         assertThrows(IllegalArgumentException.class, () -> ProtocoloRolesPermisos.usuariosDesdeCampos(List.of()));
         assertThrows(IllegalArgumentException.class, () -> ProtocoloRolesPermisos.usuariosDesdeCampos(List.of("x")));
         assertThrows(IllegalArgumentException.class,
-                () -> ProtocoloRolesPermisos.usuariosDesdeCampos(List.of("2", "a", "MEDICO", "true")));
+                () -> ProtocoloRolesPermisos.usuariosDesdeCampos(List.of("2", "a", "Nombre", "MEDICO", "true", "2026-12-15T10:00")));
         assertThrows(IllegalArgumentException.class,
-                () -> ProtocoloRolesPermisos.usuariosDesdeCampos(List.of("1", "a", "JEFE", "true")));
+                () -> ProtocoloRolesPermisos.usuariosDesdeCampos(List.of("1", "a", "Nombre", "JEFE", "true", "2026-12-15T10:00")));
         assertThrows(IllegalArgumentException.class,
-                () -> ProtocoloRolesPermisos.usuariosDesdeCampos(List.of("1", "a", "MEDICO", "quizá")));
+                () -> ProtocoloRolesPermisos.usuariosDesdeCampos(
+                        List.of("1", "a", "Nombre", "MEDICO", "quizá", "2026-12-15T10:00")));
+        assertThrows(IllegalArgumentException.class,
+                () -> ProtocoloRolesPermisos.usuariosDesdeCampos(
+                        List.of("1", "a", "Nombre", "MEDICO", "true", "ayer")));
         assertThrows(IllegalArgumentException.class, () -> ProtocoloRolesPermisos.usuarioUnicoDesdeCampos(List.of("a")));
         assertThrows(IllegalArgumentException.class, () -> ProtocoloRolesPermisos.permisosRolDesdeCampos(List.of("MEDICO")));
         assertThrows(IllegalArgumentException.class,

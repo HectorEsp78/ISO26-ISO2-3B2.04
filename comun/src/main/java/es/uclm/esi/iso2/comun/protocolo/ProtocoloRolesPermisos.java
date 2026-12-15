@@ -9,6 +9,7 @@ import es.uclm.esi.iso2.comun.dominio.PermisosRolDTO;
 import es.uclm.esi.iso2.comun.dominio.Rol;
 import es.uclm.esi.iso2.comun.dominio.UsuarioSistema;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,10 +27,11 @@ public final class ProtocoloRolesPermisos {
     public static final String ACTUALIZAR_PERMISOS_ROL = "ACTUALIZAR_PERMISOS_ROL";
     public static final String COMPROBAR_PERMISO = "COMPROBAR_PERMISO";
 
-    public static final int CAMPOS_USUARIO = 3;
+    public static final int CAMPOS_USUARIO = 5;
     public static final int CAMPOS_PERMISO = 3;
 
     public static final String CAMPO_ID_USUARIO = "idUsuario";
+    public static final String CAMPO_NOMBRE = "nombreCompleto";
     public static final String CAMPO_ROL = "rol";
     public static final String CAMPO_ACTIVO = "activo";
     public static final String CAMPO_PERMISO = "codigoPermiso";
@@ -52,6 +54,7 @@ public final class ProtocoloRolesPermisos {
         return Protocolo.componer(
                 REGISTRAR_USUARIO,
                 texto(req.idUsuario()),
+                texto(req.nombreCompleto()),
                 req.rol() == null ? "" : req.rol().name());
     }
 
@@ -59,6 +62,7 @@ public final class ProtocoloRolesPermisos {
         return Protocolo.componer(
                 MODIFICAR_USUARIO,
                 texto(req.idUsuario()),
+                texto(req.nombreCompleto()),
                 req.rol() == null ? "" : req.rol().name());
     }
 
@@ -179,7 +183,8 @@ public final class ProtocoloRolesPermisos {
     // ---- Conversión interna ----
 
     public static List<String> camposUsuario(UsuarioSistema u) {
-        return List.of(u.idUsuario(), u.rol().name(), String.valueOf(u.activo()));
+        return List.of(u.idUsuario(), texto(u.nombreCompleto()), u.rol().name(), String.valueOf(u.activo()),
+                u.fechaAlta() == null ? "" : u.fechaAlta().toString());
     }
 
     public static List<String> camposPermiso(PermisoSistema p) {
@@ -188,7 +193,9 @@ public final class ProtocoloRolesPermisos {
 
     private static UsuarioSistema usuarioDesdeCampos(List<String> c, int d) {
         try {
-            return new UsuarioSistema(c.get(d), Rol.valueOf(c.get(d + 1)), booleano(c.get(d + 2)));
+            String fecha = c.get(d + 4);
+            return new UsuarioSistema(c.get(d), c.get(d + 1), Rol.valueOf(c.get(d + 2)), booleano(c.get(d + 3)),
+                    fecha.isEmpty() ? null : LocalDateTime.parse(fecha));
         } catch (RuntimeException e) {
             throw new IllegalArgumentException("Usuario no válido en la respuesta", e);
         }

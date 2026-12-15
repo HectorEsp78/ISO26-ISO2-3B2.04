@@ -18,6 +18,7 @@ import es.uclm.esi.iso2.comun.dominio.UsuarioSistema;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 
 import java.util.ArrayList;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -46,28 +47,28 @@ class GestorRolesPermisosClientePruebasCU18Test {
         @Override
         public List<UsuarioSistema> buscarUsuarios(FiltroUsuariosDTO filtro) {
             comprobar("buscar");
-            return List.of(new UsuarioSistema("admin1", Rol.ADMINISTRADOR, true));
+            return List.of(new UsuarioSistema("admin1", "Administrador", Rol.ADMINISTRADOR, true, LocalDateTime.of(2026, 12, 1, 9, 0)));
         }
 
         @Override
         public UsuarioSistema registrarUsuario(AltaUsuarioRequestDTO req) {
             comprobar("registrar");
             ultimaAlta = req;
-            return new UsuarioSistema(req.idUsuario(), req.rol(), true);
+            return new UsuarioSistema(req.idUsuario(), req.nombreCompleto(), req.rol(), true, LocalDateTime.of(2026, 12, 1, 9, 0));
         }
 
         @Override
         public UsuarioSistema modificarUsuario(ModificarUsuarioRequestDTO req) {
             comprobar("modificar");
             ultimaModificacion = req;
-            return new UsuarioSistema(req.idUsuario(), req.rol(), true);
+            return new UsuarioSistema(req.idUsuario(), req.nombreCompleto(), req.rol(), true, LocalDateTime.of(2026, 12, 1, 9, 0));
         }
 
         @Override
         public UsuarioSistema cambiarEstadoUsuario(String idUsuario, boolean activo) {
             comprobar("estado");
             ultimoIdEstado = idUsuario;
-            return new UsuarioSistema(idUsuario, Rol.MEDICO, activo);
+            return new UsuarioSistema(idUsuario, "Nombre", Rol.MEDICO, activo, LocalDateTime.of(2026, 12, 1, 9, 0));
         }
 
         @Override
@@ -108,10 +109,10 @@ class GestorRolesPermisosClientePruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-27: registrar con el identificador con espacios → se envía recortado y el mensaje confirma el alta")
     void registrarRecortaElIdentificador() {
-        ResultadoRolesPermisos<UsuarioSistema> r = gestor.registrarUsuario("  MED-001 ", Rol.MEDICO);
+        ResultadoRolesPermisos<UsuarioSistema> r = gestor.registrarUsuario("  MED-001 ", "  Ana Gómez ", Rol.MEDICO);
 
         assertTrue(r.exito());
-        assertEquals(new AltaUsuarioRequestDTO("MED-001", Rol.MEDICO), servicio.ultimaAlta);
+        assertEquals(new AltaUsuarioRequestDTO("MED-001", "Ana Gómez", Rol.MEDICO), servicio.ultimaAlta);
         assertEquals("Usuario 'MED-001' registrado con el rol Médico.", r.mensaje());
         assertNull(r.campoConError());
     }
@@ -119,10 +120,11 @@ class GestorRolesPermisosClientePruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-28: modificar, cambiar estado, buscar, catálogo, permisos de un rol y guardarlos → éxito con su mensaje")
     void operacionesNominales() {
-        ResultadoRolesPermisos<UsuarioSistema> modificado = gestor.modificarUsuario(" MED-001", Rol.PACIENTE);
+        ResultadoRolesPermisos<UsuarioSistema> modificado = gestor.modificarUsuario(" MED-001", " Ana Gómez Ruiz ", Rol.PACIENTE);
         assertTrue(modificado.exito());
         assertEquals("MED-001", servicio.ultimaModificacion.idUsuario());
-        assertEquals("Rol de 'MED-001' actualizado a Paciente.", modificado.mensaje());
+        assertEquals("Ana Gómez Ruiz", servicio.ultimaModificacion.nombreCompleto());
+        assertEquals("Usuario 'MED-001' actualizado: Ana Gómez Ruiz, Paciente.", modificado.mensaje());
 
         ResultadoRolesPermisos<UsuarioSistema> estado = gestor.cambiarEstado(" MED-001 ", false);
         assertTrue(estado.exito());
@@ -145,18 +147,22 @@ class GestorRolesPermisosClientePruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-56: identificador inválido o rol nulo → error del campo y no se llama al servicio")
     void validacionesPrevias() {
-        assertEquals("idUsuario", gestor.registrarUsuario("ab", Rol.MEDICO).campoConError());
-        assertEquals("idUsuario", gestor.registrarUsuario(null, Rol.MEDICO).campoConError());
-        assertEquals("rol", gestor.registrarUsuario("MED-001", null).campoConError());
-        assertEquals("idUsuario", gestor.modificarUsuario("a b", Rol.MEDICO).campoConError());
-        assertEquals("rol", gestor.modificarUsuario("MED-001", null).campoConError());
+        assertEquals("idUsuario", gestor.registrarUsuario("ab", "Ana", Rol.MEDICO).campoConError());
+        assertEquals("idUsuario", gestor.registrarUsuario(null, "Ana", Rol.MEDICO).campoConError());
+        assertEquals("nombreCompleto", gestor.registrarUsuario("MED-001", " ", Rol.MEDICO).campoConError());
+        assertEquals("nombreCompleto", gestor.modificarUsuario("MED-001", null, Rol.MEDICO).campoConError());
+        assertEquals("El nombre completo es obligatorio.",
+                gestor.registrarUsuario("MED-001", "", Rol.MEDICO).mensaje());
+        assertEquals("rol", gestor.registrarUsuario("MED-001", "Ana", null).campoConError());
+        assertEquals("idUsuario", gestor.modificarUsuario("a b", "Ana", Rol.MEDICO).campoConError());
+        assertEquals("rol", gestor.modificarUsuario("MED-001", "Ana", null).campoConError());
         assertEquals("idUsuario", gestor.cambiarEstado("  ", true).campoConError());
         assertEquals("rol", gestor.obtenerPermisosRol(null).campoConError());
         assertEquals("rol", gestor.guardarPermisosRol(null, List.of()).campoConError());
-        assertFalse(gestor.registrarUsuario("ab", Rol.MEDICO).exito());
+        assertFalse(gestor.registrarUsuario("ab", "Ana", Rol.MEDICO).exito());
         assertEquals("El identificador debe tener entre 3 y 20 caracteres (letras, dígitos, ., _ o -).",
-                gestor.registrarUsuario("ab", Rol.MEDICO).mensaje());
-        assertEquals("Debe seleccionar un rol.", gestor.registrarUsuario("MED-001", null).mensaje());
+                gestor.registrarUsuario("ab", "Ana", Rol.MEDICO).mensaje());
+        assertEquals("Debe seleccionar un rol.", gestor.registrarUsuario("MED-001", "Ana", null).mensaje());
         assertEquals(List.of(), servicio.llamadas);
     }
 
@@ -181,12 +187,12 @@ class GestorRolesPermisosClientePruebasCU18Test {
     @DisplayName("CP-CU18-58: errores del servicio → su mensaje, y se señala idUsuario solo en duplicado y no encontrado")
     void erroresDelServicio() {
         servicio.error = new ExcepcionServicioRolesPermisos(CodigoError.USUARIO_DUPLICADO, "MED-001");
-        ResultadoRolesPermisos<UsuarioSistema> duplicado = gestor.registrarUsuario("MED-001", Rol.MEDICO);
+        ResultadoRolesPermisos<UsuarioSistema> duplicado = gestor.registrarUsuario("MED-001", "Ana", Rol.MEDICO);
         assertEquals("idUsuario", duplicado.campoConError());
         assertEquals("Ya existe un usuario con el identificador 'MED-001'.", duplicado.mensaje());
 
         servicio.error = new ExcepcionServicioRolesPermisos(CodigoError.USUARIO_NO_ENCONTRADO, "MED-001");
-        ResultadoRolesPermisos<UsuarioSistema> noExiste = gestor.modificarUsuario("MED-001", Rol.MEDICO);
+        ResultadoRolesPermisos<UsuarioSistema> noExiste = gestor.modificarUsuario("MED-001", "Ana", Rol.MEDICO);
         assertEquals("idUsuario", noExiste.campoConError());
         assertEquals("No se ha encontrado el usuario 'MED-001'.", noExiste.mensaje());
 
