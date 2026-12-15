@@ -47,18 +47,17 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
             servicio.catalogo.put(p.codigo(), p);
         }
         servicio.permisosPorRol.get(Rol.PACIENTE).addAll(List.of(
-                "CONSULTAR_MIS_CITAS", "GESTIONAR_NOTIFICACIONES", "CONSULTAR_HISTORIAL",
-                "REGISTRAR_INCIDENCIAS", "CONSULTAR_MIS_SEGUIMIENTOS"));
+                "GESTIONAR_MIS_CITAS", "CONSULTAR_NOTIFICACIONES", "CONSULTAR_HISTORIAL", "REGISTRAR_OPINION",
+                "CONSULTAR_MIS_SEGUIMIENTOS"));
         servicio.permisosPorRol.get(Rol.MEDICO).addAll(List.of(
-                "SOLICITAR_PRUEBAS", "PRESCRIBIR_SEGUIMIENTOS", "GESTIONAR_SOLICITUDES",
-                "GESTIONAR_INFORMES", "REGISTRAR_PRUEBAS", "CONSULTAR_ESTADISTICAS",
-                "CONSULTAR_DISPONIBILIDAD"));
+                "SOLICITAR_PRUEBAS", "PRESCRIBIR_SEGUIMIENTOS", "GESTIONAR_SOLICITUDES", "GESTIONAR_INFORMES",
+                "REGISTRAR_PRUEBAS", "CONSULTAR_ESTADISTICAS", "ADMINISTRAR_AGENDAS"));
         servicio.permisosPorRol.get(Rol.ADMINISTRATIVO).addAll(List.of(
-                "GESTIONAR_PACIENTES", "GESTIONAR_CITAS", "ADMINISTRAR_AGENDAS",
-                "GESTIONAR_LISTAS_ESPERA", "CONSULTAR_INFORMES_OPERATIVOS", "GESTIONAR_OPERACIONES_GUARDADAS"));
+                "GESTIONAR_PACIENTES", "GESTIONAR_CITAS", "ADMINISTRAR_AGENDAS", "ADMINISTRAR_LISTAS_ESPERA",
+                "GENERAR_INFORMES_OPERATIVOS", "GUARDAR_OPERACIONES_EN_CURSO"));
         servicio.permisosPorRol.get(Rol.ADMINISTRADOR).addAll(List.of(
-                "CONFIGURAR_PARAMETROS", ValidadorRolesPermisos.PERMISO_PROTEGIDO_ADMIN,
-                "INTEGRAR_SISTEMAS", "CONSULTAR_ESTADISTICAS_GLOBALES", "GESTIONAR_COPIAS_SEGURIDAD"));
+                "CONFIGURAR_PARAMETROS", ValidadorRolesPermisos.PERMISO_PROTEGIDO_ADMIN, "AUDITAR_ACTIVIDADES",
+                "INTEGRAR_SISTEMAS", "GENERAR_ESTADISTICAS_GLOBALES", "CREAR_COPIA_SEGURIDAD"));
         return servicio;
     }
 
@@ -86,7 +85,7 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
     @Override
     public UsuarioSistema registrarUsuario(AltaUsuarioRequestDTO req) {
         String id = req.idUsuario().strip();
-        if (usuarios.containsKey(id)) {
+        if (buscar(id) != null) {
             throw new ExcepcionServicioRolesPermisos(CodigoError.USUARIO_DUPLICADO, id);
         }
         UsuarioSistema creado = new UsuarioSistema(id, req.rol(), true);
@@ -102,8 +101,8 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
                 && contarAdministradoresActivos() <= 1) {
             throw new ExcepcionServicioRolesPermisos(CodigoError.ULTIMO_ADMINISTRADOR, id);
         }
-        UsuarioSistema actualizado = new UsuarioSistema(id, req.rol(), actual.activo());
-        usuarios.put(id, actualizado);
+        UsuarioSistema actualizado = new UsuarioSistema(actual.idUsuario(), req.rol(), actual.activo());
+        usuarios.put(actual.idUsuario(), actualizado);
         return actualizado;
     }
 
@@ -115,14 +114,17 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
                 && contarAdministradoresActivos() <= 1) {
             throw new ExcepcionServicioRolesPermisos(CodigoError.ULTIMO_ADMINISTRADOR, id);
         }
-        UsuarioSistema actualizado = new UsuarioSistema(id, actual.rol(), activo);
-        usuarios.put(id, actualizado);
+        UsuarioSistema actualizado = new UsuarioSistema(actual.idUsuario(), actual.rol(), activo);
+        usuarios.put(actual.idUsuario(), actualizado);
         return actualizado;
     }
 
     @Override
     public List<PermisoSistema> listarCatalogoPermisos() {
-        return List.copyOf(catalogo.values());
+        // Mismo orden que el servidor: por módulo y, dentro de cada módulo, por código.
+        return catalogo.values().stream()
+                .sorted(Comparator.comparing(PermisoSistema::moduloCU).thenComparing(PermisoSistema::codigo))
+                .toList();
     }
 
     @Override
@@ -152,13 +154,21 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
 
     @Override
     public boolean comprobarPermiso(String idUsuario, String codigoPermiso) {
-        UsuarioSistema usuario = usuarios.get(idUsuario == null ? "" : idUsuario.strip());
+        UsuarioSistema usuario = buscar(idUsuario == null ? "" : idUsuario.strip());
         return usuario != null && usuario.activo()
                 && permisosPorRol.get(usuario.rol()).contains(codigoPermiso);
     }
 
+    /** Busca por identificador sin distinguir mayúsculas, como el servidor (RN-04). */
+    private UsuarioSistema buscar(String id) {
+        return usuarios.values().stream()
+                .filter(u -> u.idUsuario().equalsIgnoreCase(id))
+                .findFirst()
+                .orElse(null);
+    }
+
     private UsuarioSistema obtenerUsuario(String id) {
-        UsuarioSistema usuario = usuarios.get(id);
+        UsuarioSistema usuario = buscar(id);
         if (usuario == null) {
             throw new ExcepcionServicioRolesPermisos(CodigoError.USUARIO_NO_ENCONTRADO, id);
         }
@@ -171,31 +181,54 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
                 .count();
     }
 
+    /** Catálogo de {@code 02_datos.sql}, con las mismas descripciones y módulos que el servidor. */
     private static List<PermisoSistema> catalogoEjemplo() {
         return List.of(
-                new PermisoSistema("CONSULTAR_MIS_CITAS", "Consultar y gestionar las citas del paciente", "CU01"),
-                new PermisoSistema("GESTIONAR_NOTIFICACIONES", "Consultar y configurar notificaciones", "CU02"),
-                new PermisoSistema("CONSULTAR_HISTORIAL", "Consultar el historial de pruebas del paciente", "CU03"),
-                new PermisoSistema("REGISTRAR_INCIDENCIAS", "Registrar incidencias y encuestas", "CU04"),
-                new PermisoSistema("CONSULTAR_MIS_SEGUIMIENTOS", "Consultar seguimientos del paciente", "CU05"),
-                new PermisoSistema("SOLICITAR_PRUEBAS", "Solicitar pruebas diagnósticas", "CU06"),
-                new PermisoSistema("PRESCRIBIR_SEGUIMIENTOS", "Prescribir pruebas de seguimiento", "CU07"),
-                new PermisoSistema("GESTIONAR_SOLICITUDES", "Consultar y cancelar solicitudes", "CU08"),
-                new PermisoSistema("GESTIONAR_INFORMES", "Redactar y consultar informes", "CU09"),
-                new PermisoSistema("REGISTRAR_PRUEBAS", "Registrar la realización de pruebas", "CU10"),
-                new PermisoSistema("CONSULTAR_ESTADISTICAS", "Consultar estadísticas del médico", "CU11"),
-                new PermisoSistema("GESTIONAR_PACIENTES", "Alta, modificación y baja de pacientes", "CU12"),
-                new PermisoSistema("GESTIONAR_CITAS", "Programar, reprogramar y cancelar citas", "CU13"),
-                new PermisoSistema("ADMINISTRAR_AGENDAS", "Administrar agendas de recursos", "CU14"),
-                new PermisoSistema("CONSULTAR_DISPONIBILIDAD", "Consultar disponibilidad de recursos", "CU14"),
-                new PermisoSistema("GESTIONAR_LISTAS_ESPERA", "Gestionar listas de espera", "CU15"),
-                new PermisoSistema("CONSULTAR_INFORMES_OPERATIVOS", "Generar informes operativos", "CU16"),
-                new PermisoSistema("CONFIGURAR_PARAMETROS", "Configurar tipos de prueba y horario", "CU17"),
+                new PermisoSistema("GESTIONAR_MIS_CITAS",
+                        "Consultar, confirmar, reprogramar o cancelar citas propias", "CU01"),
+                new PermisoSistema("CONSULTAR_NOTIFICACIONES",
+                        "Consultar y abrir notificaciones propias", "CU02"),
+                new PermisoSistema("CONSULTAR_HISTORIAL",
+                        "Consultar el historial de pruebas diagnósticas realizadas", "CU03"),
+                new PermisoSistema("REGISTRAR_OPINION",
+                        "Registrar incidencias y encuestas de satisfacción", "CU04"),
+                new PermisoSistema("CONSULTAR_MIS_SEGUIMIENTOS",
+                        "Consultar pruebas de seguimiento propias", "CU05"),
+                new PermisoSistema("SOLICITAR_PRUEBAS",
+                        "Solicitar pruebas diagnósticas para pacientes activos", "CU06"),
+                new PermisoSistema("PRESCRIBIR_SEGUIMIENTOS",
+                        "Prescribir, consultar y finalizar pruebas de seguimiento", "CU07"),
+                new PermisoSistema("GESTIONAR_SOLICITUDES",
+                        "Consultar y gestionar el estado de solicitudes propias", "CU08"),
+                new PermisoSistema("GESTIONAR_INFORMES",
+                        "Crear, editar, finalizar y consultar informes e imágenes", "CU09"),
+                new PermisoSistema("REGISTRAR_PRUEBAS",
+                        "Registrar realización de pruebas e incidencias", "CU10"),
+                new PermisoSistema("CONSULTAR_ESTADISTICAS",
+                        "Consultar estadísticas de solicitudes y seguimiento", "CU11"),
+                new PermisoSistema("GESTIONAR_PACIENTES",
+                        "Dar de alta, modificar, buscar y dar de baja pacientes", "CU12"),
+                new PermisoSistema("GESTIONAR_CITAS",
+                        "Asignar, reprogramar y cancelar citas médicas", "CU13"),
+                new PermisoSistema("ADMINISTRAR_AGENDAS",
+                        "Consultar y administrar agendas y disponibilidad", "CU14"),
+                new PermisoSistema("ADMINISTRAR_LISTAS_ESPERA",
+                        "Gestionar listas de espera, prioridades y huecos", "CU15"),
+                new PermisoSistema("GENERAR_INFORMES_OPERATIVOS",
+                        "Generar informes operativos de ocupación, esperas y cancelaciones", "CU16"),
+                new PermisoSistema("GUARDAR_OPERACIONES_EN_CURSO",
+                        "Guardar, recuperar y confirmar operaciones en curso", "CU22"),
+                new PermisoSistema("CONFIGURAR_PARAMETROS",
+                        "Configurar tipos de prueba y horario general del centro", "CU17"),
                 new PermisoSistema(ValidadorRolesPermisos.PERMISO_PROTEGIDO_ADMIN,
-                        "Gestionar usuarios, roles y permisos del sistema", "CU18"),
-                new PermisoSistema("INTEGRAR_SISTEMAS", "Gestionar sistemas hospitalarios externos", "CU20"),
-                new PermisoSistema("CONSULTAR_ESTADISTICAS_GLOBALES", "Generar estadísticas globales", "CU21"),
-                new PermisoSistema("GESTIONAR_OPERACIONES_GUARDADAS", "Guardar y retomar operaciones", "CU22"),
-                new PermisoSistema("GESTIONAR_COPIAS_SEGURIDAD", "Crear y listar copias de seguridad", "CU24"));
+                        "Gestionar usuarios, roles y matriz de permisos (protegido)", "CU18"),
+                new PermisoSistema("AUDITAR_ACTIVIDADES",
+                        "Consultar el registro de auditoría de actividades", "CU19"),
+                new PermisoSistema("INTEGRAR_SISTEMAS",
+                        "Gestionar integraciones con sistemas hospitalarios externos", "CU20"),
+                new PermisoSistema("GENERAR_ESTADISTICAS_GLOBALES",
+                        "Generar estadísticas globales del sistema", "CU21"),
+                new PermisoSistema("CREAR_COPIA_SEGURIDAD",
+                        "Crear y listar copias de seguridad de la base de datos", "CU24"));
     }
 }

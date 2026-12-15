@@ -19,7 +19,6 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -63,7 +62,6 @@ class ServicioRolesPermisosEnMemoriaPruebasCU18Test {
                 new UsuarioSistema("recepcion1", Rol.ADMINISTRATIVO, true)), servicio.buscarUsuarios(null));
     }
 
-    @Disabled("DEF-CU18-05: el modo memoria no coincide con el servidor")
     @Test
     @DisplayName("CP-CU18-92: el catálogo de ejemplo tiene los 23 códigos de permiso del servidor")
     void catalogoIgualAlDelServidor() {
@@ -75,7 +73,6 @@ class ServicioRolesPermisosEnMemoriaPruebasCU18Test {
         assertEquals(new TreeSet<>(CATALOGO_DEL_SERVIDOR), codigosMemoria);
     }
 
-    @Disabled("DEF-CU18-05: el modo memoria no coincide con el servidor")
     @Test
     @DisplayName("CP-CU18-93: la matriz inicial de cada rol es la de 02_datos.sql")
     void matrizIgualALaDelServidor() {
@@ -111,7 +108,6 @@ class ServicioRolesPermisosEnMemoriaPruebasCU18Test {
         assertEquals(Rol.ADMINISTRADOR, servicio.buscarUsuarios(new FiltroUsuariosDTO("admin", null, null)).get(0).rol());
     }
 
-    @Disabled("DEF-CU18-05: el modo memoria no coincide con el servidor")
     @Test
     @DisplayName("CP-CU18-88: un alta con el mismo identificador en otras mayúsculas es duplicado, como en el servidor (RN-04)")
     void duplicadoSinDistinguirMayusculas() {
