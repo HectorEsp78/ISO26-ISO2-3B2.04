@@ -50,8 +50,8 @@ class RolesPermisosDAOPruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-20: buscar sin filtros → todos los usuarios ordenados por identificador ascendente")
     void buscarSinFiltros() {
-        assertEquals(List.of("admin1", "baja1", "medico1", "recepcion1"), ids(dao.buscarUsuarios(null)));
-        assertEquals(List.of("admin1", "baja1", "medico1", "recepcion1"),
+        assertEquals(List.of("12345678Z", "admin1", "baja1", "medico1", "recepcion1"), ids(dao.buscarUsuarios(null)));
+        assertEquals(List.of("12345678Z", "admin1", "baja1", "medico1", "recepcion1"),
                 ids(dao.buscarUsuarios(FiltroUsuariosDTO.SIN_FILTROS)));
     }
 
@@ -66,7 +66,7 @@ class RolesPermisosDAOPruebasCU18Test {
                 ids(dao.buscarUsuarios(new FiltroUsuariosDTO("recep", Rol.ADMINISTRATIVO, true))));
         assertEquals(List.of(), dao.buscarUsuarios(new FiltroUsuariosDTO("zzz", null, null)));
         assertEquals(List.of("admin1"), ids(dao.buscarUsuarios(new FiltroUsuariosDTO("Administrador del", null, null))));
-        assertEquals(4, dao.buscarUsuarios(new FiltroUsuariosDTO("   ", null, null)).size());
+        assertEquals(5, dao.buscarUsuarios(new FiltroUsuariosDTO("   ", null, null)).size());
     }
 
     @Test
@@ -127,7 +127,7 @@ class RolesPermisosDAOPruebasCU18Test {
 
         assertEquals(23, dao.listarCatalogoPermisos().size());
         assertEquals(6, dao.listarCodigosPermisosRol(Rol.ADMINISTRADOR).size());
-        assertEquals(4, dao.buscarUsuarios(null).size());
+        assertEquals(5, dao.buscarUsuarios(null).size());
     }
 
     @Test

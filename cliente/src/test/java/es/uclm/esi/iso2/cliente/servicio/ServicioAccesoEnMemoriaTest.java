@@ -139,6 +139,7 @@ class ServicioAccesoEnMemoriaTest {
         assertEquals(Rol.ADMINISTRADOR, ejemplo.iniciarSesion(datos("admin1", clave)).rol());
         assertEquals(Rol.ADMINISTRATIVO, ejemplo.iniciarSesion(datos("recepcion1", clave)).rol());
         assertEquals(Rol.MEDICO, ejemplo.iniciarSesion(datos("medico1", clave)).rol());
+        assertEquals(Rol.PACIENTE, ejemplo.iniciarSesion(datos("12345678Z", clave)).rol());
         assertThrows(ExcepcionServicioAcceso.class, () -> ejemplo.iniciarSesion(datos("baja1", clave)));
     }
 

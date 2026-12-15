@@ -47,6 +47,8 @@ public class ServicioRolesPermisosEnMemoria implements IServicioRolesPermisos {
         servicio.usuarios.put("medico1", new UsuarioSistema("medico1", "Médico de ejemplo", Rol.MEDICO, true, alta));
         servicio.usuarios.put("baja1",
                 new UsuarioSistema("baja1", "Usuario dado de baja", Rol.ADMINISTRATIVO, false, alta));
+        servicio.usuarios.put("12345678Z",
+                new UsuarioSistema("12345678Z", "Lucía García Martín", Rol.PACIENTE, true, alta));
 
         for (PermisoSistema p : catalogoEjemplo()) {
             servicio.catalogo.put(p.codigo(), p);

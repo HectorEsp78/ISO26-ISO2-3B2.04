@@ -91,4 +91,33 @@ class ServidorAccesoTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("La paciente de ejemplo inicia sesión y usa las consultas de CU01 a CU05")
+    void pacienteDeEjemplo() throws Exception {
+        try (Servidor servidor = Servidor.crear(0, baseDeDatos(), Path.of("imagenes"), true)) {
+            servidor.arrancar();
+            try (Socket socket = new Socket("localhost", servidor.puerto());
+                 PrintWriter salida = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
+                 BufferedReader entrada = new BufferedReader(
+                         new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
+                salida.println("INICIAR_SESION;12345678Z;Radio2026!");
+                String respuesta = entrada.readLine();
+                assertTrue(respuesta.startsWith("OK;"), respuesta);
+                Sesion sesion = ProtocoloAcceso.sesionDesdeCampos(
+                        Protocolo.descomponer(respuesta).subList(1, 4));
+                assertEquals("12345678Z", sesion.idUsuario());
+                assertEquals(Rol.PACIENTE, sesion.rol());
+
+                String[] consultas = {"LISTAR_MIS_CITAS;12345678Z", "CONSULTAR_HISTORIAL;12345678Z;;",
+                    "LISTAR_NOTIFICACIONES;12345678Z", "LISTAR_PRUEBAS_VALORABLES;12345678Z",
+                    "CONSULTAR_SEGUIMIENTOS_PACIENTE;12345678Z"};
+                for (String consulta : consultas) {
+                    salida.println(ProtocoloAcceso.envolver(sesion.token(), consulta));
+                    String resultado = entrada.readLine();
+                    assertTrue(resultado.equals("OK") || resultado.startsWith("OK;"), consulta + " -> " + resultado);
+                }
+            }
+        }
+    }
 }
