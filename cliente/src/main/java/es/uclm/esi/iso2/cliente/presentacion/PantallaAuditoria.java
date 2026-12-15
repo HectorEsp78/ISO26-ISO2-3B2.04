@@ -113,6 +113,7 @@ public class PantallaAuditoria {
     }
 
     private void consultar(int pagina) {
+        limpiarMarcas();
         EntradaFiltro entrada = leerFiltro();
         if (entrada.error() != null) {
             mostrarError(entrada.error());
@@ -120,7 +121,6 @@ public class PantallaAuditoria {
         }
         FiltroAuditoria filtros = entrada.filtro();
         TareaAuditoria.ejecutar(() -> gestor.consultar(filtros, pagina), this::ocupado, resultado -> {
-            limpiarMarcas();
             if (resultado.exito()) {
                 mostrarPagina(resultado.valor(), resultado.mensaje());
             } else {

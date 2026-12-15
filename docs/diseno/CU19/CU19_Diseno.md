@@ -103,6 +103,10 @@ La implementación se reparte entre `feature/CU19-servidor` y `feature/CU19-clie
 | CU22 | `GUARDAR_OPERACION` | TRUE/FALSE según entidad |
 | CU22 | `CONFIRMAR_OPERACION` | TRUE/FALSE según entidad |
 | CU22 | `DESCARTAR_OPERACION` | TRUE/FALSE según entidad |
+| CU18 | `REGISTRAR_USUARIO` | FALSE |
+| CU18 | `MODIFICAR_USUARIO` | FALSE |
+| CU18 | `CAMBIAR_ESTADO_USUARIO` | FALSE |
+| CU18 | `ACTUALIZAR_PERMISOS_ROL` | FALSE |
 | CU24 | `CREAR_COPIA_SEGURIDAD` | FALSE |
 | CU23 | `INICIAR_SESION` (solo fallido) | FALSE |
 | CU03 | `CONSULTAR_HISTORIAL` | TRUE |
@@ -111,7 +115,7 @@ La implementación se reparte entre `feature/CU19-servidor` y `feature/CU19-clie
 | CU05 | `OBTENER_SEGUIMIENTO_PACIENTE` | TRUE |
 | CU19 | intento de consulta sin rol administrador | FALSE (`DENEGADO`) |
 
-No se auditan las consultas que no muestran datos de paciente (RN-05). El acceso a datos clínicos se marca con `acceso_clinico = TRUE` para poder consultarlo aparte (apartado 4.4). CU18 se añadirá a esta tabla cuando exista y tenga operaciones registradas en `ManejadorPeticiones`.
+No se auditan las consultas que no muestran datos de paciente (RN-05). El acceso a datos clínicos se marca con `acceso_clinico = TRUE` para poder consultarlo aparte (apartado 4.4). Las operaciones de CU18 guardan como identificador el del usuario o el nombre del rol (DEF-CU19-01).
 
 ### 3.2. Cómo se captura
 

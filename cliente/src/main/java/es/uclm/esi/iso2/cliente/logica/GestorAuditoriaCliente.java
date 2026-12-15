@@ -76,8 +76,11 @@ public class GestorAuditoriaCliente {
             if (e.codigo() == CodigoError.SIN_CONEXION) {
                 return ResultadoAuditoria.sinConexion(MensajesAuditoria.mensaje(e.codigo(), null));
             }
-            boolean deCampo = e.codigo() == CodigoError.CAMPO_OBLIGATORIO || e.codigo() == CodigoError.CAMPO_NO_VALIDO;
-            String campo = deCampo ? e.detalle() : null;
+            String campo = switch (e.codigo()) {
+                case CAMPO_OBLIGATORIO, CAMPO_NO_VALIDO -> e.detalle();
+                case PACIENTE_NO_ENCONTRADO -> ProtocoloAuditoria.CAMPO_PACIENTE;
+                default -> null;
+            };
             return ResultadoAuditoria.error(MensajesAuditoria.mensaje(e.codigo(), campo), campo);
         }
     }

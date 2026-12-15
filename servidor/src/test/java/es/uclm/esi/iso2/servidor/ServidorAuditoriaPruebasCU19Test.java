@@ -34,7 +34,6 @@ import org.junit.jupiter.api.*;
 /**
  * Pruebas cruzadas de CU19 (DEC-052 y DEC-096) con el servidor completo: sockets, sesión, permisos y H2 con los
  * scripts reales. Usuarios de {@code 02_datos.sql}: {@code admin1}, {@code medico1} y {@code recepcion1}.
- * Los casos desactivados fallan por el defecto que indican; al corregirlo hay que quitar {@code @Disabled}.
  */
 class ServidorAuditoriaPruebasCU19Test {
 
@@ -161,7 +160,6 @@ class ServidorAuditoriaPruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-02: lo denegado por permisos se guarda como FALLO")
     @DisplayName("CP-CU19-91: una operación denegada por permisos se registra como DENEGADO (CA-03)")
     void operacionDenegada() throws IOException {
         // Ejecutar
@@ -174,7 +172,6 @@ class ServidorAuditoriaPruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-01: las escrituras de CU18 no se auditan")
     @DisplayName("CP-CU19-92: desactivar un usuario queda registrado (CA-01)")
     void desactivarUsuario() throws IOException {
         // Ejecutar
@@ -231,7 +228,6 @@ class ServidorAuditoriaPruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-03: una fecha mal escrita da PETICION_NO_VALIDA sin decir el campo")
     @DisplayName("CP-CU19-99: un día que no existe da un error que señala desde (FA-01, CA-08)")
     void fechaInexistente() throws IOException {
         // Ejecutar
@@ -241,7 +237,6 @@ class ServidorAuditoriaPruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-03: un resultado desconocido da PETICION_NO_VALIDA sin decir el campo")
     @DisplayName("CP-CU19-100: un resultado desconocido da un error que señala resultado (FA-01, CA-08)")
     void resultadoDesconocido() throws IOException {
         // Ejecutar
@@ -320,5 +315,35 @@ class ServidorAuditoriaPruebasCU19Test {
         // Comprobar
         assertTrue(respuesta.startsWith("OK"), respuesta);
         assertEquals("OK;BAJA", pedirComo("recepcion1", "COMPROBAR_PACIENTE;X1234567L"));
+    }
+
+    @Test
+    @DisplayName("CP-CU19-119: se puede filtrar por el usuario de un inicio fallido aunque no esté dado de alta")
+    void filtrarPorUnUsuarioSoloConIntentosFallidos() throws IOException {
+        // Preparar
+        pedir("INICIAR_SESION;intruso;claveEquivocada");
+        String desde = LocalDate.now().minusDays(1).toString();
+        String hasta = LocalDate.now().plusDays(1).toString();
+        // Ejecutar
+        String respuesta = pedirComo("admin1",
+                "CONSULTAR_ACTIVIDADES;" + desde + ";" + hasta + ";intruso;;;;1;50");
+        // Comprobar
+        assertTrue(respuesta.startsWith("OK;1;1;50;"), respuesta);
+    }
+
+    @Test
+    @DisplayName("CP-CU19-120: los cambios de CU18 guardan sobre qué usuario o rol se han hecho (RN-04)")
+    void identificadorDeUsuarioYDeRol() throws IOException {
+        // Ejecutar
+        pedirComo("admin1", "CAMBIAR_ESTADO_USUARIO;recepcion1;false");
+        pedirComo("admin1", "ACTUALIZAR_PERMISOS_ROL;MEDICO;0");
+        // Comprobar
+        List<EventoAuditoria> eventos = eventos();
+        assertEquals(2, eventos.size());
+        assertAll(
+                () -> assertEquals("ROL", eventos.get(0).entidad()),
+                () -> assertEquals("MEDICO", eventos.get(0).idEntidad()),
+                () -> assertEquals("USUARIO", eventos.get(1).entidad()),
+                () -> assertEquals("recepcion1", eventos.get(1).idEntidad()));
     }
 }

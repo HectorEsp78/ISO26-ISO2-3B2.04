@@ -177,6 +177,16 @@ public final class CatalogoAuditoria {
         m.put("DESCARTAR_OPERACION", new DescriptorAuditoria("DESCARTAR_OPERACION", "Descarte de operación", "CU22",
                 "OPERACION", false, 1, -1));
 
+        // CU18
+        m.put("REGISTRAR_USUARIO", new DescriptorAuditoria("REGISTRAR_USUARIO", "Alta de usuario", "CU18",
+                "USUARIO", false, 0, -1));
+        m.put("MODIFICAR_USUARIO", new DescriptorAuditoria("MODIFICAR_USUARIO", "Modificación de usuario", "CU18",
+                "USUARIO", false, 0, -1));
+        m.put("CAMBIAR_ESTADO_USUARIO", new DescriptorAuditoria("CAMBIAR_ESTADO_USUARIO",
+                "Cambio de estado de usuario", "CU18", "USUARIO", false, 0, -1));
+        m.put("ACTUALIZAR_PERMISOS_ROL", new DescriptorAuditoria("ACTUALIZAR_PERMISOS_ROL",
+                "Actualización de permisos de un rol", "CU18", "ROL", false, 0, -1));
+
         // CU24
         m.put("CREAR_COPIA_SEGURIDAD", new DescriptorAuditoria("CREAR_COPIA_SEGURIDAD", "Copia de seguridad",
                 "CU24", "COPIA_SEGURIDAD", false, -1, -1));

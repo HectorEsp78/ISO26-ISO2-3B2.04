@@ -22,4 +22,10 @@ public interface IAuditoriaDAO {
 
     /** Evento con ese identificador, si existe. */
     Optional<EventoAuditoria> buscarPorId(long id);
+
+    /**
+     * Indica si se puede filtrar por ese usuario (FA-03): está dado de alta o tiene eventos, porque un inicio
+     * de sesión fallido guarda el identificador escrito aunque no sea de nadie.
+     */
+    boolean existeUsuario(String idUsuario);
 }

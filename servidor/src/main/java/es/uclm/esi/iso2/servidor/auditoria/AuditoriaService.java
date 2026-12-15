@@ -26,6 +26,9 @@ public class AuditoriaService implements IAuditoriaService {
 
     private static final System.Logger LOG = System.getLogger(AuditoriaService.class.getName());
 
+    /** Máximo de eventos por página (RN-11). */
+    public static final int TAMANO_MAXIMO = 50;
+
     private final IAuditoriaDAO dao;
     private final IPacienteService pacientes;
     private final Clock reloj;
@@ -72,14 +75,18 @@ public class AuditoriaService implements IAuditoriaService {
         if (tamano < 1) {
             throw new AuditoriaException(CodigoError.CAMPO_NO_VALIDO, ProtocoloAuditoria.CAMPO_TAMANO);
         }
-        comprobarPaciente(normalizado.paciente());
-        long total = dao.contar(normalizado);
-        if (total == 0) {
-            return PaginaEventos.vacia(pagina, tamano);
+        if (!normalizado.usuario().isEmpty() && !dao.existeUsuario(normalizado.usuario())) {
+            throw new AuditoriaException(CodigoError.CAMPO_NO_VALIDO, ProtocoloAuditoria.CAMPO_USUARIO);
         }
-        int desplazamiento = Math.multiplyExact(pagina - 1, tamano);
-        List<EventoAuditoria> eventos = dao.buscar(normalizado, tamano, desplazamiento);
-        return new PaginaEventos(eventos, total, pagina, tamano);
+        comprobarPaciente(normalizado.paciente());
+        int limite = Math.min(tamano, TAMANO_MAXIMO);
+        long total = dao.contar(normalizado);
+        long desplazamiento = (pagina - 1L) * limite;
+        if (desplazamiento >= total) {
+            return new PaginaEventos(List.of(), total, pagina, limite);
+        }
+        List<EventoAuditoria> eventos = dao.buscar(normalizado, limite, Math.toIntExact(desplazamiento));
+        return new PaginaEventos(eventos, total, pagina, limite);
     }
 
     @Override

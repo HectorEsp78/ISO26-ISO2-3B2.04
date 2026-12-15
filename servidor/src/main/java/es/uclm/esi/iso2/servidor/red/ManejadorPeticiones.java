@@ -171,20 +171,28 @@ public class ManejadorPeticiones {
             idUsuario = argumentos.isEmpty() ? "desconocido" : usuario(argumentos.get(0));
             rol = Rol.DESCONOCIDO;
         }
-        String idEntidad = identificador(argumentos, descriptor.indiceIdEntidad());
+        String idEntidad = identificador(argumentos, descriptor);
         String paciente = paciente(argumentos, descriptor.indicePaciente());
         if (paciente.isEmpty() && resolutor != null) {
             paciente = recortar(resolutor.resolver(descriptor.entidad(), idEntidad), 20);
         }
         DatosEventoAuditoria datos = new DatosEventoAuditoria(idUsuario, rol, descriptor.operacion(),
                 descriptor.descripcion(), descriptor.modulo(), descriptor.entidad(), idEntidad, paciente,
-                correcta ? ResultadoEvento.EXITO : ResultadoEvento.FALLO, recortar(motivo, 255),
+                resultado(correcta, motivo), recortar(motivo, 255),
                 recortar(detalle, 255), descriptor.accesoClinico());
         try {
             servicio.registrar(datos);
         } catch (RuntimeException e) {
             LOG.log(System.Logger.Level.WARNING, "No se pudo registrar la auditoría de " + operacion, e);
         }
+    }
+
+    /** Un intento rechazado por permisos es DENEGADO; cualquier otro error, FALLO (CU19, RN-05). */
+    private static ResultadoEvento resultado(boolean correcta, String motivo) {
+        if (correcta) {
+            return ResultadoEvento.EXITO;
+        }
+        return CodigoError.ACCESO_DENEGADO.name().equals(motivo) ? ResultadoEvento.DENEGADO : ResultadoEvento.FALLO;
     }
 
     private static boolean correcta(String respuesta) {
@@ -214,12 +222,15 @@ public class ManejadorPeticiones {
         return recortar(texto.isEmpty() ? "desconocido" : texto, 20);
     }
 
-    private static String identificador(List<String> argumentos, int indice) {
+    /** Las entidades se identifican con un número, salvo los usuarios y los roles de CU18. */
+    private static String identificador(List<String> argumentos, DescriptorAuditoria descriptor) {
+        int indice = descriptor.indiceIdEntidad();
         if (indice < 0 || indice >= argumentos.size()) {
             return "";
         }
         String valor = argumentos.get(indice).strip();
-        return valor.matches("\\d+") ? recortar(valor, 40) : "";
+        String formato = Set.of("USUARIO", "ROL").contains(descriptor.entidad()) ? "[A-Za-z0-9._-]+" : "\\d+";
+        return valor.matches(formato) ? recortar(valor, 40) : "";
     }
 
     private static String paciente(List<String> argumentos, int indice) {

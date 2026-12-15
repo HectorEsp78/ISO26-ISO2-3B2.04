@@ -69,4 +69,32 @@ class ValidadorAuditoriaPruebasCU19Test {
                 () -> assertEquals(hoy, filtro.hasta()),
                 () -> assertEquals(TipoAuditoria.ACTIVIDADES, filtro.tipo()));
     }
+
+    private Optional<ErrorCampo> validar(String operacion, String modulo) {
+        return ValidadorAuditoria.validarFiltros(new FiltroAuditoria(desde, desde, "", operacion, modulo, "", null,
+                TipoAuditoria.ACTIVIDADES));
+    }
+
+    @Test
+    @DisplayName("CP-CU19-117: se puede filtrar por una operación auditada, por una de CU19 y por los módulos 1 a 24")
+    void operacionesYModulosQueExisten() {
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertTrue(validar("ALTA_PACIENTE", "").isEmpty()),
+                () -> assertTrue(validar("OBTENER_EVENTO", "").isEmpty()),
+                () -> assertTrue(validar("", "CU01").isEmpty()),
+                () -> assertTrue(validar("", "CU24").isEmpty()));
+    }
+
+    @Test
+    @DisplayName("CP-CU19-118: una operación que no existe y los módulos CU00 y CU25 señalan operacion (FA-03)")
+    void operacionesYModulosQueNoExisten() {
+        // Preparar
+        Optional<ErrorCampo> error = Optional.of(new ErrorCampo("operacion", CodigoError.CAMPO_NO_VALIDO));
+        // Ejecutar y comprobar
+        assertAll(
+                () -> assertEquals(error, validar("NO_EXISTE", "")),
+                () -> assertEquals(error, validar("", "CU00")),
+                () -> assertEquals(error, validar("", "CU25")));
+    }
 }

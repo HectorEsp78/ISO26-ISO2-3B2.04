@@ -22,7 +22,6 @@ import org.junit.jupiter.api.*;
 
 /**
  * Pruebas cruzadas de CU19 (DEC-052 y DEC-096): gestor, mensajes y formatos del cliente.
- * El caso desactivado falla por el defecto que indica; al corregirlo hay que quitar {@code @Disabled}.
  */
 class GestorAuditoriaClientePruebasCU19Test {
 
@@ -109,7 +108,6 @@ class GestorAuditoriaClientePruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-07: si el paciente no existe, no se marca el filtro «Paciente»")
     @DisplayName("CP-CU19-111: si el paciente no existe, se señala el filtro «Paciente» (FA-03)")
     void pacienteInexistente() {
         // Preparar

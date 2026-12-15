@@ -103,6 +103,22 @@ public class AuditoriaDAO implements IAuditoriaDAO {
     }
 
     @Override
+    public boolean existeUsuario(String idUsuario) {
+        String sql = "SELECT (SELECT COUNT(*) FROM usuario WHERE id = ?) "
+                + "+ (SELECT COUNT(*) FROM auditoria WHERE id_usuario = ?)";
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, idUsuario);
+            ps.setString(2, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1) > 0;
+            }
+        } catch (SQLException e) {
+            throw new ErrorPersistencia("Error al comprobar el usuario del filtro de auditoría", e);
+        }
+    }
+
+    @Override
     public Optional<EventoAuditoria> buscarPorId(long id) {
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(SELECT + " WHERE id = ?")) {
             ps.setLong(1, id);
