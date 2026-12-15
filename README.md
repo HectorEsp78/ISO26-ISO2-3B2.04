@@ -119,9 +119,9 @@ Por defecto (`menu`) se abre la ventana con las pestañas correspondientes al ro
 - `administrativo` (por defecto): **Pacientes (CU12)**, **Citas médicas (CU13)**, **Agendas (CU14)**, **Listas de espera (CU15)**, **Operaciones guardadas (CU22)** e **Informes operativos (CU16)**.
 - `medico`: **Solicitudes (CU06)**, **Seguimientos (CU07)**, **Mis solicitudes (CU08)**, **Pruebas (CU10)**, **Informes (CU09)**, **Disponibilidad (CU14)** y **Mis estadísticas (CU11)**.
 - `paciente`: **Mis Citas (CU01)**, **Mi historial de pruebas (CU03)**, **Mis notificaciones (CU02)**, **Incidencias y encuestas (CU04)** y **Mis seguimientos (CU05)**.
-- `administrador` (provisional hasta CU18): **Estadísticas globales (CU21)**.
+- `administrador` (provisional hasta CU18): **Estadísticas globales (CU21)**, **Configuración (CU17)**, **Sistemas externos (CU20)**, **Copias de seguridad (CU24)** y **Auditoría (CU19)**.
 
-También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `incidencias`, `mis-seguimientos`, `solicitudes`, `seguimientos`, `missolicitudes`, `pruebas`, `informes`, `informesoperativos`, `estadisticas`, `estadisticasglobales`, `configuracion`, `integraciones` o `copiasseguridad`). Las cuatro últimas se abren en la ventana del administrador; `copiasseguridad` es la de CU24, que crea copias de seguridad de la base de datos con `mysqldump` en el servidor.
+También se puede abrir una pantalla concreta con `-Dradiodiagnostico.pantalla` (`pacientes`, `citas`, `agendas`, `disponibilidad`, `listasespera`, `miscitas`, `historial`, `notificaciones`, `incidencias`, `mis-seguimientos`, `solicitudes`, `seguimientos`, `missolicitudes`, `pruebas`, `informes`, `informesoperativos`, `estadisticas`, `estadisticasglobales`, `configuracion`, `integraciones`, `copiasseguridad` o `auditoria`). Las cinco últimas se abren en la ventana del administrador; `copiasseguridad` es la de CU24, que crea copias de seguridad de la base de datos con `mysqldump` en el servidor, y `auditoria` es la de CU19, una consulta de solo lectura del registro de auditoría.
 
 Para ejecutar el cliente **sin servidor** usando datos de ejemplo en memoria (`-Dradiodiagnostico.modo=memoria`):
 
@@ -132,7 +132,7 @@ mvn javafx:run "-Dradiodiagnostico.modo=memoria" "-Dradiodiagnostico.rol=adminis
 # Perfil Médico (CU06, CU10 y CU09)
 mvn javafx:run "-Dradiodiagnostico.modo=memoria" "-Dradiodiagnostico.rol=medico"
 
-# Perfil Administrador del sistema (CU21)
+# Perfil Administrador del sistema (CU21 y CU19)
 mvn javafx:run "-Dradiodiagnostico.modo=memoria" "-Dradiodiagnostico.rol=administrador"
 ```
 
