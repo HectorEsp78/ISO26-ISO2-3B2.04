@@ -21,7 +21,6 @@ import es.uclm.esi.iso2.comun.protocolo.ProtocoloRolesPermisos;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -342,7 +341,6 @@ class RolesPermisosServicePruebasCU18Test {
                 () -> servicio.comprobarOperacion(sesion("recepcion1", Rol.ADMINISTRATIVO), Protocolo.ALTA_PACIENTE));
     }
 
-    @Disabled("DEF-CU18-04: con el catálogo vacío se permite todo")
     @Test
     @DisplayName("CP-CU18-49: sin permisos cargados en el catálogo, una operación protegida se rechaza (RN-10)")
     void catalogoVacio() {

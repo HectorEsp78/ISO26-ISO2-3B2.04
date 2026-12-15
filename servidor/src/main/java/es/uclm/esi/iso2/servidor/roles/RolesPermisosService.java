@@ -165,10 +165,7 @@ public class RolesPermisosService implements IRolesPermisosService {
         if (permisoRequerido.isEmpty()) {
             return;
         }
-        // Si la tabla permiso está vacía (p. ej. BD de test sin 02_datos.sql), no bloquea la sesión.
-        if (dao.listarCatalogoPermisos().isEmpty()) {
-            return;
-        }
+        // Sin catálogo cargado ningún rol tiene permisos: se rechaza (RN-10), no se deja pasar.
         comprobarPermiso(sesion.idUsuario(), permisoRequerido.get());
     }
 }
