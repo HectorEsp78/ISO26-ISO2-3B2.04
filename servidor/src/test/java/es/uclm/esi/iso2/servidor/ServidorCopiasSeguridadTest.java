@@ -94,6 +94,26 @@ class ServidorCopiasSeguridadTest {
     }
 
     @Test
+    @DisplayName("CP-CU24-66: LISTAR_COPIAS_SEGURIDAD sin sesión responde SESION_NO_VALIDA")
+    void listarSinSesion() throws Exception {
+        Path copias = carpeta.resolve("copias");
+        try (Servidor servidor = Servidor.crear(0, baseDeDatos(), carpeta.resolve("imagenes"), true,
+                ServidorCopiasSeguridadTest::volcar, copias)) {
+            servidor.arrancar();
+            try (Socket socket = new Socket("localhost", servidor.puerto());
+                 PrintWriter salida = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
+                 BufferedReader entrada = new BufferedReader(
+                         new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
+                // Ejecutar
+                salida.println(ProtocoloCopiasSeguridad.peticionListar());
+
+                // Comprobar
+                assertEquals("ERROR;SESION_NO_VALIDA", entrada.readLine());
+            }
+        }
+    }
+
+    @Test
     @DisplayName("CP-CU24-54: con la sobrecarga sin volcador, crear responde COPIA_FALLIDA;HERRAMIENTA_NO_DISPONIBLE")
     void sinVolcadorConfigurado() throws Exception {
         try (Servidor servidor = Servidor.crear(0, baseDeDatos(), carpeta.resolve("imagenes"))) {
