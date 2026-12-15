@@ -104,6 +104,8 @@ public class VolcadorMysqldump implements IVolcadorBaseDatos {
 
     /**
      * Escribe el fichero temporal {@code [client]} con el usuario, la contraseña, el servidor y el puerto.
+     * {@code protocol=TCP} hace falta porque, con {@code localhost}, mysqldump usa el socket local e ignora el
+     * puerto: copiaría la base de datos de otro MySQL (DEF-CU24-01).
      * Donde hay permisos POSIX, solo lo puede leer y escribir el propietario.
      */
     Path escribirCredenciales() throws IOException {
@@ -115,7 +117,8 @@ public class VolcadorMysqldump implements IVolcadorBaseDatos {
                 + "user=" + entrecomillar(usuario) + "\n"
                 + "password=" + entrecomillar(contrasena) + "\n"
                 + "host=" + entrecomillar(datos.host()) + "\n"
-                + "port=" + datos.puerto() + "\n";
+                + "port=" + datos.puerto() + "\n"
+                + "protocol=TCP\n";
         Files.writeString(fichero, contenido, StandardCharsets.UTF_8);
         return fichero;
     }
