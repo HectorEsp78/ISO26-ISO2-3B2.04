@@ -86,7 +86,6 @@ INSERT IGNORE INTO usuario (id, nombre_completo, rol, activo)
 VALUES
     ('recepcion1', 'Personal de recepción', 'ADMINISTRATIVO', TRUE),
     ('medico1', 'Médico de ejemplo', 'MEDICO', TRUE),
-    ('paciente1', 'Paciente de ejemplo', 'PACIENTE', TRUE),
     ('baja1', 'Usuario dado de baja', 'ADMINISTRATIVO', FALSE),
     ('admin1', 'Administrador del sistema', 'ADMINISTRADOR', TRUE),
     ('recepcion1', 'Personal de recepción', 'ADMINISTRATIVO', TRUE),
@@ -98,7 +97,6 @@ VALUES
     ('admin1', 'JNz5Ncd3b7HDzECOVWqocO1ijJdizOPAPEF8pXK3LpY=', 'c2FsLWFkbWluMS1DVTIzIQ=='),
     ('recepcion1', 'iHNwA0+5larRA/A1fbWpr/LDVDXhPyE+uwmEi7PZiNs=', 'c2FsLXJlY2VwMS1DVTIzIQ=='),
     ('medico1', 'nvjiTAMSc5gPF2PwrQtIo8XDKpv1PP5BIpAMqMOQRKQ=', 'c2FsLW1lZGljbzEtQ1UyMw=='),
-    ('paciente1', 'JNz5Ncd3b7HDzECOVWqocO1ijJdizOPAPEF8pXK3LpY=', 'c2FsLWFkbWluMS1DVTIzIQ=='),
     ('baja1', 'sY2mWe0M99CBJT3b9OXXYBxG/TDymKOarEXS1coefOM=', 'c2FsLWJhamExLUNVMjMhIQ==');
 
 -- ---------------------------------------------------------------------
