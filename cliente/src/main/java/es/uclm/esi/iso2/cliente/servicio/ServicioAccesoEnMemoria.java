@@ -46,6 +46,7 @@ public class ServicioAccesoEnMemoria implements ServicioAcceso {
         servicio.anadir("recepcion1", CONTRASENA_DE_EJEMPLO, Rol.ADMINISTRATIVO, true);
         servicio.anadir("medico1", CONTRASENA_DE_EJEMPLO, Rol.MEDICO, true);
         servicio.anadir("baja1", CONTRASENA_DE_EJEMPLO, Rol.ADMINISTRATIVO, false);
+        servicio.anadir("12345678Z", CONTRASENA_DE_EJEMPLO, Rol.PACIENTE, true);
         return servicio;
     }
 

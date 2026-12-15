@@ -80,7 +80,8 @@ VALUES
 
 -- ---------------------------------------------------------------------
 -- CU23 Autenticarse: usuarios de ejemplo (DEC-161). Solo para desarrollo: todos tienen la contraseña
--- Radio2026! y baja1 está desactivado. Los hashes son PBKDF2-HMAC-SHA256 con 600 000 iteraciones.
+-- Radio2026! y baja1 está desactivado. El identificador de la paciente es su DNI, que es con el que el
+-- cliente consulta sus datos (CU01 a CU05). Los hashes son PBKDF2-HMAC-SHA256 con 600 000 iteraciones.
 -- ---------------------------------------------------------------------
 INSERT IGNORE INTO usuario (id, nombre_completo, rol, activo)
 VALUES
@@ -88,6 +89,7 @@ VALUES
     ('medico1', 'Médico de ejemplo', 'MEDICO', TRUE),
     ('baja1', 'Usuario dado de baja', 'ADMINISTRATIVO', FALSE),
     ('admin1', 'Administrador del sistema', 'ADMINISTRADOR', TRUE),
+    ('12345678Z', 'Lucía García Martín', 'PACIENTE', TRUE),
     ('recepcion1', 'Personal de recepción', 'ADMINISTRATIVO', TRUE),
     ('medico1', 'Médico de ejemplo', 'MEDICO', TRUE),
     ('baja1', 'Usuario dado de baja', 'ADMINISTRATIVO', FALSE);
@@ -97,7 +99,8 @@ VALUES
     ('admin1', 'JNz5Ncd3b7HDzECOVWqocO1ijJdizOPAPEF8pXK3LpY=', 'c2FsLWFkbWluMS1DVTIzIQ=='),
     ('recepcion1', 'iHNwA0+5larRA/A1fbWpr/LDVDXhPyE+uwmEi7PZiNs=', 'c2FsLXJlY2VwMS1DVTIzIQ=='),
     ('medico1', 'nvjiTAMSc5gPF2PwrQtIo8XDKpv1PP5BIpAMqMOQRKQ=', 'c2FsLW1lZGljbzEtQ1UyMw=='),
-    ('baja1', 'sY2mWe0M99CBJT3b9OXXYBxG/TDymKOarEXS1coefOM=', 'c2FsLWJhamExLUNVMjMhIQ==');
+    ('baja1', 'sY2mWe0M99CBJT3b9OXXYBxG/TDymKOarEXS1coefOM=', 'c2FsLWJhamExLUNVMjMhIQ=='),
+    ('12345678Z', 'NQuD5GIirmyzHgDaukpOwtcAzqhkJjD8dOh3cx5dG7o=', 'c2FsLXBhY2llbjEtQ1UyMw==');
 
 -- ---------------------------------------------------------------------
 -- CU18 Gestionar roles y permisos: catálogo inicial de permisos y matriz por rol.

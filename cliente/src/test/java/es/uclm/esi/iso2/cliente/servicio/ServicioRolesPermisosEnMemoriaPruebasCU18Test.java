@@ -59,6 +59,7 @@ class ServicioRolesPermisosEnMemoriaPruebasCU18Test {
     @DisplayName("CP-CU18-29: los usuarios de ejemplo son los de 02_datos.sql")
     void usuariosDeEjemplo() {
         assertEquals(List.of(
+                new UsuarioSistema("12345678Z", "Lucía García Martín", Rol.PACIENTE, true, LocalDateTime.of(2026, 12, 1, 9, 0)),
                 new UsuarioSistema("admin1", "Administrador del sistema", Rol.ADMINISTRADOR, true, LocalDateTime.of(2026, 12, 1, 9, 0)),
                 new UsuarioSistema("baja1", "Usuario dado de baja", Rol.ADMINISTRATIVO, false, LocalDateTime.of(2026, 12, 1, 9, 0)),
                 new UsuarioSistema("medico1", "Médico de ejemplo", Rol.MEDICO, true, LocalDateTime.of(2026, 12, 1, 9, 0)),
