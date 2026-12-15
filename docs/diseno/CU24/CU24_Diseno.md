@@ -39,6 +39,7 @@ Del análisis al diseño: `GestorCopiasSeguridad` se reparte entre `CopiaSegurid
    password="<contraseña>"
    host="<host>"
    port=<puerto>
+   protocol=TCP
    ```
    Las comillas y barras invertidas del usuario y la contraseña se escapan con `\`.
 2. Orden: `[herramienta, --defaults-extra-file=<credenciales>, --single-transaction, --no-tablespaces, --hex-blob, --default-character-set=utf8mb4, --result-file=<destino>, <baseDatos>]`. `--defaults-extra-file` tiene que ser la primera opción.

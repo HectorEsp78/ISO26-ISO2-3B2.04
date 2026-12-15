@@ -111,7 +111,8 @@ class VolcadorMysqldumpTest {
                 + "user=\"radiodiagnostico\"\n"
                 + "password=\"s3cr3t;\\\"x\\\\y\"\n"
                 + "host=\"db.example\"\n"
-                + "port=3307\n", contenidoCredenciales);
+                + "port=3307\n"
+                + "protocol=TCP\n", contenidoCredenciales);
     }
 
     @Test
