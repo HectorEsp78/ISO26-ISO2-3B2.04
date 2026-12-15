@@ -175,4 +175,20 @@ public enum CodigoError {
     COPIA_EN_CURSO,
     /** No se ha podido crear la copia; el detalle es un {@code MotivoFalloCopia} (DEC-167). */
     COPIA_FALLIDA,
+
+    // --- CU18 ---
+    /** Ya existe un usuario con ese identificador (RN-04, FA-02). */
+    USUARIO_DUPLICADO,
+    /** No existe ningún usuario con ese identificador (FA-03). */
+    USUARIO_NO_ENCONTRADO,
+    /** El rol indicado no existe en el sistema (RN-05, FA-04). */
+    ROL_NO_ENCONTRADO,
+    /** Algún código de permiso no pertenece al catálogo del sistema (RN-07, FA-04). */
+    PERMISO_NO_ENCONTRADO,
+    /** No se puede desactivar ni cambiar de rol al último administrador activo (RN-06, FA-05). */
+    ULTIMO_ADMINISTRADOR,
+    /** No se puede revocar el permiso protegido GESTIONAR_ROLES_PERMISOS del rol ADMINISTRADOR (RN-08, FA-06). */
+    PERMISO_PROTEGIDO,
+    /** El usuario no existe, está inactivo o su rol no posee el permiso requerido (RN-09, RN-10, FA-08). */
+    ACCESO_DENEGADO,
 }
