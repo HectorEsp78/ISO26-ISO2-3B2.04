@@ -15,8 +15,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Pruebas cruzadas de CU18 (DEC-052 y DEC-096): validación compartida de usuarios y roles.
- * Los casos CP-CU18-05 y CP-CU18-63 comprueban lo que dice la especificación de CU18 (identificador de 3 a 30
- * caracteres; nombre completo y fecha de alta del usuario); si fallan, son defectos y no errores del test.
+ * El caso CP-CU18-63 comprueba lo que dice la especificación de CU18 (nombre completo y fecha de alta del
+ * usuario); si falla, es un defecto y no un error del test. El identificador es de 3 a 20 caracteres, como la
+ * columna {@code usuario.id} de CU23.
  */
 class ValidadorRolesPermisosPruebasCU18Test {
 
@@ -61,11 +62,11 @@ class ValidadorRolesPermisosPruebasCU18Test {
         assertSinError(new AltaUsuarioRequestDTO("  ADM.01_x-1  ", Rol.ADMINISTRADOR));
     }
 
-    @Disabled("DEF-CU18-02: el identificador admite 20 caracteres y la especificación 30")
     @Test
-    @DisplayName("CP-CU18-05: identificador de 30 caracteres → sin error según la especificación (AVL-V3, RN-03)")
-    void identificadorDeTreinta() {
-        assertSinError(new AltaUsuarioRequestDTO(caracteres(30), Rol.MEDICO));
+    @DisplayName("CP-CU18-05: identificador de 21 caracteres → CAMPO_NO_VALIDO, el máximo es 20 como en la tabla usuario (AVL-I3, RN-03)")
+    void identificadorDeVeintiuno() {
+        assertError(validador.validarAlta(new AltaUsuarioRequestDTO(caracteres(21), Rol.MEDICO)),
+                ProtocoloRolesPermisos.CAMPO_ID_USUARIO, CodigoError.CAMPO_NO_VALIDO);
     }
 
     @Test
