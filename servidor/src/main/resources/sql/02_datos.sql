@@ -84,11 +84,10 @@ VALUES
 -- ---------------------------------------------------------------------
 INSERT IGNORE INTO usuario (id, nombre_completo, rol, activo)
 VALUES
-    ('admin1', 'ADMINISTRADOR', TRUE),
-    ('recepcion1', 'ADMINISTRATIVO', TRUE),
-    ('medico1', 'MEDICO', TRUE),
-    ('paciente1', 'PACIENTE', TRUE),
-    ('baja1', 'ADMINISTRATIVO', FALSE);
+    ('recepcion1', 'Personal de recepción', 'ADMINISTRATIVO', TRUE),
+    ('medico1', 'Médico de ejemplo', 'MEDICO', TRUE),
+    ('paciente1', 'Paciente de ejemplo', 'PACIENTE', TRUE),
+    ('baja1', 'Usuario dado de baja', 'ADMINISTRATIVO', FALSE),
     ('admin1', 'Administrador del sistema', 'ADMINISTRADOR', TRUE),
     ('recepcion1', 'Personal de recepción', 'ADMINISTRATIVO', TRUE),
     ('medico1', 'Médico de ejemplo', 'MEDICO', TRUE),
