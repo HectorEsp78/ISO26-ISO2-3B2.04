@@ -10,9 +10,11 @@ import java.io.IOException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
@@ -202,5 +204,51 @@ class AlmacenCopiasTest {
 
         // Comprobar
         assertFalse(Files.exists(temporal));
+    }
+
+    @Test
+    @DisplayName("CP-CU24-65: carpeta existente sin permiso de escritura → COPIA_FALLIDA, DESTINO_NO_ESCRIBIBLE")
+    void carpetaDeSoloLectura() throws IOException {
+        // Preparar: solo se puede simular donde hay permisos POSIX y no se ejecuta como root
+        Assumptions.assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"));
+        Assumptions.assumeFalse("root".equals(System.getProperty("user.name")));
+        Files.createDirectories(carpeta);
+        Set<PosixFilePermission> originales = Files.getPosixFilePermissions(carpeta);
+        Files.setPosixFilePermissions(carpeta, PosixFilePermissions.fromString("r-xr-xr-x"));
+        try {
+            // Ejecutar
+            CopiaSeguridadException e = assertThrows(CopiaSeguridadException.class, () -> almacen.prepararCarpeta());
+
+            // Comprobar
+            assertEquals(CodigoError.COPIA_FALLIDA, e.codigo());
+            assertEquals(MotivoFalloCopia.DESTINO_NO_ESCRIBIBLE, e.motivo());
+        } finally {
+            Files.setPosixFilePermissions(carpeta, originales);
+        }
+    }
+
+    @Test
+    @DisplayName("CP-CU24-67: si no se puede publicar el temporal → COPIA_FALLIDA, DESTINO_NO_ESCRIBIBLE y el .parcial sigue ahí")
+    void publicarSinPermisoDeEscritura() throws IOException {
+        // Preparar: solo se puede simular donde hay permisos POSIX y no se ejecuta como root
+        Assumptions.assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"));
+        Assumptions.assumeFalse("root".equals(System.getProperty("user.name")));
+        almacen.prepararCarpeta();
+        Path temporal = almacen.temporal(NOMBRE);
+        Files.writeString(temporal, "datos clínicos");
+        Set<PosixFilePermission> originales = Files.getPosixFilePermissions(carpeta);
+        Files.setPosixFilePermissions(carpeta, PosixFilePermissions.fromString("r-xr-xr-x"));
+        try {
+            // Ejecutar
+            CopiaSeguridadException e = assertThrows(CopiaSeguridadException.class,
+                    () -> almacen.publicar(temporal, NOMBRE, AHORA));
+
+            // Comprobar
+            assertEquals(CodigoError.COPIA_FALLIDA, e.codigo());
+            assertEquals(MotivoFalloCopia.DESTINO_NO_ESCRIBIBLE, e.motivo());
+            assertTrue(Files.exists(temporal));
+        } finally {
+            Files.setPosixFilePermissions(carpeta, originales);
+        }
     }
 }
