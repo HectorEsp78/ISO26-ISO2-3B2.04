@@ -7,6 +7,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorConfiguracionCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorAuditoriaCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCopiasSeguridadCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorIntegracionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasGlobalesCliente;
@@ -35,6 +36,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioListasEspera;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioNotificaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOperaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioConfiguracion;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAuditoria;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCopiasSeguridad;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioIntegracion;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOpinion;
@@ -110,8 +112,8 @@ public class AplicacionCliente extends Application {
      * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
      * {@code missolicitudes} (CU08), {@code pruebas} (CU10), {@code informes} (CU09),
      * {@code informesoperativos} (CU16), {@code estadisticas} (CU11, en la ventana del médico) o
-     * {@code estadisticasglobales} (CU21), {@code configuracion} (CU17), {@code integraciones} (CU20) o
-     * {@code copiasseguridad} (CU24), las cuatro en la ventana del administrador.
+     * {@code estadisticasglobales} (CU21), {@code configuracion} (CU17), {@code integraciones} (CU20),
+     * {@code copiasseguridad} (CU24) o {@code auditoria} (CU19), las cinco en la ventana del administrador.
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
@@ -145,6 +147,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_CONFIGURACION = "configuracion";
     public static final String PANTALLA_INTEGRACIONES = "integraciones";
     public static final String PANTALLA_COPIAS_SEGURIDAD = "copiasseguridad";
+    public static final String PANTALLA_AUDITORIA = "auditoria";
 
     /** Gestor de CU23; solo existe si se ha pedido acceso. */
     private GestorAccesoCliente gestorAcceso;
@@ -225,7 +228,7 @@ public class AplicacionCliente extends Application {
             return;
         }
         if (PANTALLA_CONFIGURACION.equals(pantalla) || PANTALLA_INTEGRACIONES.equals(pantalla)
-                || PANTALLA_COPIAS_SEGURIDAD.equals(pantalla)) {
+                || PANTALLA_COPIAS_SEGURIDAD.equals(pantalla) || PANTALLA_AUDITORIA.equals(pantalla)) {
             abrirMenuAdministrador(ventana, pantalla);
             return;
         }
@@ -359,8 +362,8 @@ public class AplicacionCliente extends Application {
 
     /**
      * Ventana del administrador del sistema (provisional hasta CU18), con las estadísticas globales (CU21), la
-     * configuración del sistema (CU17, DEC-152), los sistemas externos (CU20, DEC-158) y las copias de seguridad
-     * (CU24, DEC-168).
+     * configuración del sistema (CU17, DEC-152), los sistemas externos (CU20, DEC-158), las copias de seguridad
+     * (CU24, DEC-168) y la auditoría (CU19, DEC-169).
      *
      * @param inicial pantalla que se abre primero
      */
@@ -372,7 +375,9 @@ public class AplicacionCliente extends Application {
         Tab tabConfiguracion = crearPestana("Configuración (CU17)", this::cargarConfiguracion);
         Tab tabIntegraciones = crearPestana("Sistemas externos (CU20)", this::cargarIntegraciones);
         Tab tabCopias = crearPestana("Copias de seguridad (CU24)", this::cargarCopiasSeguridad);
-        pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion, tabIntegraciones, tabCopias);
+        Tab tabAuditoria = crearPestana("Auditoría (CU19)", this::cargarAuditoria);
+        pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion, tabIntegraciones, tabCopias,
+                tabAuditoria);
         if (PANTALLA_CONFIGURACION.equals(inicial)) {
             pestanas.getSelectionModel().select(tabConfiguracion);
             cargarContenidoSiVacio(tabConfiguracion, this::cargarConfiguracion);
@@ -382,6 +387,9 @@ public class AplicacionCliente extends Application {
         } else if (PANTALLA_COPIAS_SEGURIDAD.equals(inicial)) {
             pestanas.getSelectionModel().select(tabCopias);
             cargarContenidoSiVacio(tabCopias, this::cargarCopiasSeguridad);
+        } else if (PANTALLA_AUDITORIA.equals(inicial)) {
+            pestanas.getSelectionModel().select(tabAuditoria);
+            cargarContenidoSiVacio(tabAuditoria, this::cargarAuditoria);
         } else {
             cargarContenidoSiVacio(tabEstadisticasGlobales, this::cargarEstadisticasGlobales);
         }
@@ -609,6 +617,13 @@ public class AplicacionCliente extends Application {
         GestorCopiasSeguridadCliente gestor = new GestorCopiasSeguridadCliente(
                 FabricaServicioCopiasSeguridad.crear(System::getProperty));
         return cargarFxml("PantallaCopiasSeguridad.fxml", () -> new PantallaCopiasSeguridad(gestor));
+    }
+
+    /** CU19: el administrador consulta el registro de auditoría (DEC-169). */
+    private Parent cargarAuditoria() {
+        GestorAuditoriaCliente gestor = new GestorAuditoriaCliente(
+                FabricaServicioAuditoria.crear(System::getProperty));
+        return cargarFxml("PantallaAuditoria.fxml", () -> new PantallaAuditoria(gestor));
     }
 
     /** CU21: el administrador consulta las estadísticas de todas las solicitudes (DEC-136). */
