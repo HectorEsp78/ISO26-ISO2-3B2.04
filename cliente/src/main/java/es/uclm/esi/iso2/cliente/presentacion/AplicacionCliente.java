@@ -1,9 +1,15 @@
 package es.uclm.esi.iso2.cliente.presentacion;
 
+import es.uclm.esi.iso2.cliente.logica.GestorAccesoCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorAgendasCliente;
+import es.uclm.esi.iso2.cliente.logica.MensajesAcceso;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorCitasPacienteCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorConfiguracionCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorAuditoriaCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorCopiasSeguridadCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorIntegracionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorEstadisticasGlobalesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorConsultaSeguimientosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorHistorialCliente;
@@ -16,9 +22,11 @@ import es.uclm.esi.iso2.cliente.logica.GestorOperacionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorGestionSolicitudesCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorRolesPermisosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSeguimientosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAcceso;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAgendas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCitasPaciente;
@@ -28,16 +36,22 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioHistorial;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioListasEspera;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioNotificaciones;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOperaciones;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioConfiguracion;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioAuditoria;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioCopiasSeguridad;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioIntegracion;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioOpinion;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformesOperativos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioGestionSolicitudes;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioRolesPermisos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSeguimientos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.IServicioCitasPaciente;
 import es.uclm.esi.iso2.cliente.servicio.IServicioListasEspera;
 import es.uclm.esi.iso2.cliente.servicio.IServicioSeguimientos;
+import es.uclm.esi.iso2.cliente.servicio.ServicioAcceso;
 import es.uclm.esi.iso2.cliente.servicio.ServicioAgendas;
 import es.uclm.esi.iso2.cliente.servicio.ServicioAgendasSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioCitas;
@@ -62,22 +76,32 @@ import es.uclm.esi.iso2.cliente.servicio.ServicioGestionSolicitudesSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSeguimientosSocket;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.ServicioSolicitudesSocket;
+import es.uclm.esi.iso2.cliente.servicio.SesionCliente;
+import es.uclm.esi.iso2.comun.dominio.Sesion;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.util.function.Supplier;
 
 /**
- * Aplicación JavaFX del cliente. Mientras no exista CU23, arranca en una ventana con pestañas para
- * navegar por los casos de uso disponibles (DEC-059), o en una pantalla concreta si se indica
- * {@link #PROPIEDAD_PANTALLA}.
+ * Aplicación JavaFX del cliente. Arranca en la pantalla de acceso de CU23 y, al entrar, abre la ventana con
+ * pestañas del rol del usuario (DEC-059 y DEC-163). Para desarrollar se puede saltar el acceso con
+ * {@code -Dradiodiagnostico.acceso=omitir} (el rol se elige entonces con {@link #PROPIEDAD_ROL}) o abrir
+ * una pantalla concreta con {@link #PROPIEDAD_PANTALLA}.
  */
 public class AplicacionCliente extends Application {
 
@@ -90,10 +114,19 @@ public class AplicacionCliente extends Application {
      * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
      * {@code missolicitudes} (CU08), {@code pruebas} (CU10), {@code informes} (CU09),
      * {@code informesoperativos} (CU16), {@code estadisticas} (CU11, en la ventana del médico) o
-     * {@code estadisticasglobales} (CU21, en la ventana del administrador).
+<<<<<<< HEAD
+     * {@code estadisticasglobales} (CU21), {@code configuracion} (CU17), {@code integraciones} (CU20),
+     * {@code copiasseguridad} (CU24) o {@code auditoria} (CU19), las cinco en la ventana del administrador.
+=======
+     * {@code estadisticasglobales} (CU21), {@code configuracion} (CU17), {@code rolespermisos} (CU18),
+     * {@code integraciones} (CU20) o {@code copiasseguridad} (CU24), las cinco en la ventana del administrador.
+>>>>>>> origin/develop
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
+    /** Con {@code omitir} el cliente no pide acceso (solo para desarrollo, con un servidor que no exige sesión). */
+    public static final String PROPIEDAD_ACCESO = "radiodiagnostico.acceso";
+    public static final String ACCESO_OMITIR = "omitir";
     public static final String ROL_ADMINISTRATIVO = "administrativo";
     public static final String ROL_MEDICO = "medico";
     public static final String ROL_PACIENTE = "paciente";
@@ -118,6 +151,14 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_MIS_SEGUIMIENTOS = "mis-seguimientos";
     public static final String PANTALLA_ESTADISTICAS = "estadisticas";
     public static final String PANTALLA_ESTADISTICAS_GLOBALES = "estadisticasglobales";
+    public static final String PANTALLA_CONFIGURACION = "configuracion";
+    public static final String PANTALLA_ROLES_PERMISOS = "rolespermisos";
+    public static final String PANTALLA_INTEGRACIONES = "integraciones";
+    public static final String PANTALLA_COPIAS_SEGURIDAD = "copiasseguridad";
+    public static final String PANTALLA_AUDITORIA = "auditoria";
+
+    /** Gestor de CU23; solo existe si se ha pedido acceso. */
+    private GestorAccesoCliente gestorAcceso;
 
     @Override
     public void start(Stage ventana) throws IOException {
@@ -194,10 +235,84 @@ public class AplicacionCliente extends Application {
             abrirMenuAdministrador(ventana);
             return;
         }
-        abrirMenuPorRol(ventana);
+        if (PANTALLA_CONFIGURACION.equals(pantalla) || PANTALLA_ROLES_PERMISOS.equals(pantalla)
+                || PANTALLA_INTEGRACIONES.equals(pantalla) || PANTALLA_COPIAS_SEGURIDAD.equals(pantalla)
+                || PANTALLA_AUDITORIA.equals(pantalla)) {
+            abrirMenuAdministrador(ventana, pantalla);
+            return;
+        }
+        if (ACCESO_OMITIR.equals(System.getProperty(PROPIEDAD_ACCESO, "").strip().toLowerCase())) {
+            abrirMenuPorRol(ventana);
+            return;
+        }
+        mostrarAcceso(ventana);
     }
 
-    /** Ventana con las pestañas correspondientes al rol de lanzamiento (provisional hasta CU23/CU18). */
+    /** CU23: pantalla de acceso. Al entrar abre el menú del rol de la sesión. */
+    private void mostrarAcceso(Stage ventana) {
+        ServicioAcceso servicio;
+        try {
+            servicio = FabricaServicioAcceso.crear(System::getProperty);
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.ERROR, "Configuración no válida: " + e.getMessage()).showAndWait();
+            return;
+        }
+        gestorAcceso = new GestorAccesoCliente(servicio);
+        Parent raiz = cargarFxml("PantallaAcceso.fxml",
+                () -> new PantallaAcceso(gestorAcceso, sesion -> abrirMenuDeSesion(ventana, sesion)));
+        Scene escena = new Scene(raiz, 420, 340);
+        escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
+        ventana.setTitle("Radiodiagnóstico · Acceso");
+        ventana.setMinWidth(420);
+        ventana.setMinHeight(340);
+        ventana.setScene(escena);
+        ventana.sizeToScene();
+        ventana.show();
+    }
+
+    /**
+     * Abre el menú del rol de la sesión. El usuario de la sesión sustituye a las propiedades provisionales de
+     * identificación (DEC-072, DEC-099 y DEC-111): médico, paciente y usuario de las operaciones guardadas.
+     */
+    private void abrirMenuDeSesion(Stage ventana, Sesion sesion) {
+        System.setProperty(FabricaServicioOperaciones.PROPIEDAD_USUARIO, sesion.idUsuario());
+        switch (sesion.rol()) {
+            case ADMINISTRATIVO -> abrirMenuAdministrativo(ventana);
+            case MEDICO -> {
+                System.setProperty(FabricaServicioSolicitudes.PROPIEDAD_MEDICO, sesion.idUsuario());
+                abrirMenuMedico(ventana);
+            }
+            case PACIENTE -> {
+                System.setProperty(FabricaServicioCitasPaciente.PROPIEDAD_PACIENTE, sesion.idUsuario());
+                abrirMenuPaciente(ventana);
+            }
+            case ADMINISTRADOR -> abrirMenuAdministrador(ventana);
+            case DESCONOCIDO -> {
+            }
+        }
+    }
+
+    /** Barra con el usuario y el botón «Cerrar sesión»; vacía si no hay sesión (acceso omitido). */
+    private Parent conBarraDeSesion(Stage ventana, TabPane pestanas) {
+        if (gestorAcceso == null || SesionCliente.sesion().isEmpty()) {
+            return pestanas;
+        }
+        Sesion sesion = SesionCliente.sesion().get();
+        Label usuario = new Label(sesion.idUsuario() + " · " + MensajesAcceso.rol(sesion.rol()));
+        Region hueco = new Region();
+        HBox.setHgrow(hueco, Priority.ALWAYS);
+        Button cerrar = new Button("Cerrar sesión");
+        // CU23: cierra la sesión (sin bloquear la ventana) y vuelve a la pantalla de acceso
+        cerrar.setOnAction(evento -> TareaAcceso.ejecutar(gestorAcceso::cerrarSesion, cerrar::setDisable,
+                resultado -> mostrarAcceso(ventana)));
+        HBox barra = new HBox(8, usuario, hueco, cerrar);
+        barra.setPadding(new Insets(6, 12, 6, 12));
+        BorderPane raiz = new BorderPane(pestanas);
+        raiz.setTop(barra);
+        return raiz;
+    }
+
+    /** Ventana con las pestañas correspondientes al rol de lanzamiento (solo con el acceso omitido). */
     private void abrirMenuPorRol(Stage ventana) {
         String rol = System.getProperty(PROPIEDAD_ROL, ROL_ADMINISTRATIVO).strip().toLowerCase();
         if (ROL_ADMINISTRATIVO.equals(rol)) {
@@ -250,14 +365,47 @@ public class AplicacionCliente extends Application {
                 "Radiodiagnóstico · Personal Administrativo" + descripcion(servicioPacientes));
     }
 
-    /** CU21: ventana del administrador del sistema (provisional hasta CU18), con las estadísticas globales. */
     private void abrirMenuAdministrador(Stage ventana) {
+        abrirMenuAdministrador(ventana, PANTALLA_ESTADISTICAS_GLOBALES);
+    }
+
+    /**
+     * Ventana del administrador del sistema (provisional hasta CU18), con las estadísticas globales (CU21), la
+     * configuración del sistema (CU17, DEC-152), los sistemas externos (CU20, DEC-158), las copias de seguridad
+     * (CU24, DEC-168) y la auditoría (CU19, DEC-169).
+     *
+     * @param inicial pantalla que se abre primero
+     */
+    private void abrirMenuAdministrador(Stage ventana, String inicial) {
         TabPane pestanas = new TabPane();
         pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
         Tab tabEstadisticasGlobales = crearPestana("Estadísticas globales (CU21)", this::cargarEstadisticasGlobales);
-        pestanas.getTabs().add(tabEstadisticasGlobales);
-        cargarContenidoSiVacio(tabEstadisticasGlobales, this::cargarEstadisticasGlobales);
+        Tab tabConfiguracion = crearPestana("Configuración (CU17)", this::cargarConfiguracion);
+        Tab tabRolesPermisos = crearPestana("Roles y permisos (CU18)", this::cargarRolesPermisos);
+        Tab tabIntegraciones = crearPestana("Sistemas externos (CU20)", this::cargarIntegraciones);
+        Tab tabCopias = crearPestana("Copias de seguridad (CU24)", this::cargarCopiasSeguridad);
+        Tab tabAuditoria = crearPestana("Auditoría (CU19)", this::cargarAuditoria);
+        pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion, tabRolesPermisos, tabIntegraciones,
+                tabCopias, tabAuditoria);
+        if (PANTALLA_CONFIGURACION.equals(inicial)) {
+            pestanas.getSelectionModel().select(tabConfiguracion);
+            cargarContenidoSiVacio(tabConfiguracion, this::cargarConfiguracion);
+        } else if (PANTALLA_ROLES_PERMISOS.equals(inicial)) {
+            pestanas.getSelectionModel().select(tabRolesPermisos);
+            cargarContenidoSiVacio(tabRolesPermisos, this::cargarRolesPermisos);
+        } else if (PANTALLA_INTEGRACIONES.equals(inicial)) {
+            pestanas.getSelectionModel().select(tabIntegraciones);
+            cargarContenidoSiVacio(tabIntegraciones, this::cargarIntegraciones);
+        } else if (PANTALLA_COPIAS_SEGURIDAD.equals(inicial)) {
+            pestanas.getSelectionModel().select(tabCopias);
+            cargarContenidoSiVacio(tabCopias, this::cargarCopiasSeguridad);
+        } else if (PANTALLA_AUDITORIA.equals(inicial)) {
+            pestanas.getSelectionModel().select(tabAuditoria);
+            cargarContenidoSiVacio(tabAuditoria, this::cargarAuditoria);
+        } else {
+            cargarContenidoSiVacio(tabEstadisticasGlobales, this::cargarEstadisticasGlobales);
+        }
 
         mostrarVentanaPestanas(ventana, pestanas, "Radiodiagnóstico · Administrador del sistema");
     }
@@ -372,7 +520,7 @@ public class AplicacionCliente extends Application {
     }
 
     private void mostrarVentanaPestanas(Stage ventana, TabPane pestanas, String titulo) {
-        Scene escena = new Scene(pestanas, 1100, 660);
+        Scene escena = new Scene(conBarraDeSesion(ventana, pestanas), 1100, 660);
         escena.getStylesheets().add(getClass().getResource("estilos.css").toExternalForm());
         ventana.setTitle(titulo);
         ventana.setMinWidth(980);
@@ -461,6 +609,41 @@ public class AplicacionCliente extends Application {
                 FabricaServicioEstadisticas.crear(System::getProperty),
                 FabricaServicioEstadisticas.idMedico(System::getProperty));
         return cargarFxml("PantallaEstadisticas.fxml", () -> new PantallaEstadisticas(gestor));
+    }
+
+    /** CU17: el administrador configura los tipos de prueba y el horario del centro (DEC-152). */
+    private Parent cargarConfiguracion() {
+        GestorConfiguracionCliente gestor = new GestorConfiguracionCliente(
+                FabricaServicioConfiguracion.crear(System::getProperty));
+        return cargarFxml("PantallaConfiguracion.fxml", () -> new PantallaConfiguracion(gestor));
+    }
+
+    /** CU18: el administrador gestiona las cuentas de usuario, sus roles y los permisos por rol. */
+    private Parent cargarRolesPermisos() {
+        GestorRolesPermisosCliente gestor = new GestorRolesPermisosCliente(
+                FabricaServicioRolesPermisos.crear(System::getProperty));
+        return cargarFxml("PantallaRolesPermisos.fxml", () -> new PantallaRolesPermisos(gestor));
+    }
+
+    /** CU20: el administrador da de alta los sistemas hospitalarios externos y prueba su conexión (DEC-158). */
+    private Parent cargarIntegraciones() {
+        GestorIntegracionesCliente gestor = new GestorIntegracionesCliente(
+                FabricaServicioIntegracion.crear(System::getProperty));
+        return cargarFxml("PantallaIntegraciones.fxml", () -> new PantallaIntegraciones(gestor));
+    }
+
+    /** CU24: el administrador crea copias de seguridad de la base de datos y las ve (DEC-168). */
+    private Parent cargarCopiasSeguridad() {
+        GestorCopiasSeguridadCliente gestor = new GestorCopiasSeguridadCliente(
+                FabricaServicioCopiasSeguridad.crear(System::getProperty));
+        return cargarFxml("PantallaCopiasSeguridad.fxml", () -> new PantallaCopiasSeguridad(gestor));
+    }
+
+    /** CU19: el administrador consulta el registro de auditoría (DEC-169). */
+    private Parent cargarAuditoria() {
+        GestorAuditoriaCliente gestor = new GestorAuditoriaCliente(
+                FabricaServicioAuditoria.crear(System::getProperty));
+        return cargarFxml("PantallaAuditoria.fxml", () -> new PantallaAuditoria(gestor));
     }
 
     /** CU21: el administrador consulta las estadísticas de todas las solicitudes (DEC-136). */

@@ -1,0 +1,229 @@
+@startuml diseno_secuencia_CU18
+skinparam style strictuml
+skinparam shadowing false
+autonumber
+hide footbox
+
+title Diagrama de Secuencia de Diseño - CU18: Gestionar roles y permisos
+
+actor "Administrador\ndel Sistema" as Adm
+participant ":PantallaRolesPermisos" as UI
+participant ":GestorRolesPermisosCliente" as Ctrl
+participant ":IServicioRolesPermisos\n(Socket)" as Sock
+participant ":ManejadorPeticiones" as MP
+participant ":OperacionesRolesPermisos" as Op
+participant ":IRolesPermisosService" as Svc
+participant ":IRolesPermisosDAO" as DAO
+database "MySQL" as BD
+
+== 6.1. Consultar y filtrar usuarios ==
+Adm -> UI : aplica filtros opcionales (texto, rol, estado) y pulsa «Buscar»
+activate UI
+UI -> Ctrl : buscarUsuarios(FiltroUsuariosDTO)
+activate Ctrl
+Ctrl -> Sock : buscarUsuarios(filtro)
+activate Sock
+Sock -> MP : "BUSCAR_USUARIOS;texto;rol;estado" (TCP DEC-039)
+activate MP
+MP -> Op : BUSCAR_USUARIOS(args)
+activate Op
+Op -> Svc : buscarUsuarios(filtro)
+activate Svc
+Svc -> DAO : buscarUsuarios(filtro)
+activate DAO
+DAO -> BD : SELECT ... FROM usuario_sistema WHERE ... ORDER BY id_usuario ASC
+BD --> DAO : ResultSet
+DAO --> Svc : List<UsuarioSistema>
+deactivate DAO
+Svc --> Op : List<UsuarioSistema>
+deactivate Svc
+Op --> MP : "OK;<n>;<usuario1>;..."
+deactivate Op
+MP --> Sock : "OK;<n>;<usuario1>;..."
+deactivate MP
+Sock --> Ctrl : List<UsuarioSistema>
+deactivate Sock
+alt Con resultados
+  Ctrl --> UI : ResultadoRolesPermisos.correcto(usuarios)
+  UI --> Adm : Muestra tabla de usuarios
+else Sin resultados (FA-07)
+  Ctrl --> UI : ResultadoRolesPermisos.correcto([], "Sin usuarios coincidentes")
+  UI --> Adm : Informa de lista vacía
+end
+deactivate Ctrl
+
+== 6.2. Registrar o modificar usuario y rol ==
+Adm -> UI : pulsa «Nuevo usuario» / «Modificar», completa datos y confirma
+UI -> Ctrl : registrarUsuario(id, nombre, rol)
+activate Ctrl
+Ctrl -> Sock : registrarUsuario(AltaUsuarioRequestDTO)
+activate Sock
+Sock -> MP : "REGISTRAR_USUARIO;idUsuario;nombreCompleto;rol"
+activate MP
+MP -> Op : REGISTRAR_USUARIO(args)
+activate Op
+Op -> Svc : registrarUsuario(reqDTO)
+activate Svc
+Svc -> Svc : validador.validarAlta(reqDTO)
+Svc -> DAO : buscarUsuarioPorId(idUsuario)
+activate DAO
+DAO -> BD : SELECT ... FROM usuario_sistema WHERE UPPER(id_usuario)=UPPER(?)
+BD --> DAO : Optional
+DAO --> Svc : Optional<UsuarioSistema>
+deactivate DAO
+
+alt Datos válidos y no existe duplicado (RN-03, RN-04, RN-05)
+  Svc -> DAO : crearUsuario(UsuarioSistema[estado=ACTIVO])
+  activate DAO
+  DAO -> BD : INSERT INTO usuario_sistema ...
+  BD --> DAO : ok
+  DAO --> Svc : usuarioCreado
+  deactivate DAO
+  Svc --> Op : usuarioCreado
+  Op --> MP : "OK;<usuario>"
+  MP --> Sock : "OK;<usuario>"
+  Sock --> Ctrl : UsuarioSistema
+  Ctrl --> UI : ResultadoRolesPermisos.correcto(usuarioCreado)
+  UI --> Adm : Confirma alta y actualiza tabla
+else Validación fallida o duplicado (FA-01, FA-02, FA-04)
+  Svc --> Op : throw RolesPermisosException\n(CAMPO_OBLIGATORIO / USUARIO_DUPLICADO / ROL_NO_ENCONTRADO)
+  Op --> MP : "ERROR;<codigo>;<detalle>"
+  MP --> Sock : "ERROR;<codigo>;<detalle>"
+  Sock --> Ctrl : throw ExcepcionServicioRolesPermisos
+  Ctrl --> UI : ResultadoRolesPermisos.error(mensaje, campo)
+  UI --> Adm : Muestra error sin guardar
+end
+deactivate Svc
+deactivate Op
+deactivate MP
+deactivate Sock
+deactivate Ctrl
+
+== 6.3. Activar / desactivar usuario (protección último administrador) ==
+Adm -> UI : selecciona usuario, pulsa «Desactivar» y confirma
+UI -> Ctrl : cambiarEstado(idUsuario, INACTIVO)
+activate Ctrl
+Ctrl -> Sock : cambiarEstadoUsuario(idUsuario, INACTIVO)
+activate Sock
+Sock -> MP : "CAMBIAR_ESTADO_USUARIO;idUsuario;INACTIVO"
+activate MP
+MP -> Op : CAMBIAR_ESTADO_USUARIO(args)
+activate Op
+Op -> Svc : cambiarEstadoUsuario(idUsuario, INACTIVO)
+activate Svc
+Svc -> DAO : buscarUsuarioPorId(idUsuario)
+activate DAO
+DAO --> Svc : Optional<UsuarioSistema>
+deactivate DAO
+opt Usuario es ADMINISTRADOR activo
+  Svc -> DAO : contarAdministradoresActivos()
+  activate DAO
+  DAO -> BD : SELECT COUNT(*) FROM usuario_sistema WHERE rol='ADMINISTRADOR' AND estado='ACTIVO'
+  BD --> DAO : count
+  DAO --> Svc : int count
+  deactivate DAO
+end
+
+alt Existe y no es el último administrador activo (RN-06, RN-09)
+  Svc -> DAO : actualizarEstadoUsuario(idUsuario, INACTIVO)
+  activate DAO
+  DAO -> BD : UPDATE usuario_sistema SET estado='INACTIVO' WHERE id_usuario=?
+  BD --> DAO : 1 fila actualizada
+  DAO --> Svc : true
+  deactivate DAO
+  Svc --> Op : usuarioActualizado
+  Op --> MP : "OK;<usuario>"
+  MP --> Sock : "OK;<usuario>"
+  Sock --> Ctrl : UsuarioSistema
+  Ctrl --> UI : ResultadoRolesPermisos.correcto(usuarioActualizado)
+  UI --> Adm : Confirma baja lógica y refresca tabla
+else No existe (FA-03) o último administrador activo (FA-05)
+  Svc --> Op : throw RolesPermisosException\n(USUARIO_NO_ENCONTRADO / ULTIMO_ADMINISTRADOR)
+  Op --> MP : "ERROR;<codigo>;<detalle>"
+  MP --> Sock : "ERROR;<codigo>;<detalle>"
+  Sock --> Ctrl : throw ExcepcionServicioRolesPermisos
+  Ctrl --> UI : ResultadoRolesPermisos.error(mensaje)
+  UI --> Adm : Muestra error sin cambiar estado
+end
+deactivate Svc
+deactivate Op
+deactivate MP
+deactivate Sock
+deactivate Ctrl
+
+== 6.4. Actualizar matriz de permisos de un rol (transacción atómica) ==
+Adm -> UI : modifica casillas de permisos del rol y pulsa «Guardar permisos»
+UI -> Ctrl : guardarPermisosRol(rol, codigosPermiso)
+activate Ctrl
+Ctrl -> Sock : actualizarPermisosRol(ActualizarPermisosRolRequestDTO)
+activate Sock
+alt Conexión activa
+  Sock -> MP : "ACTUALIZAR_PERMISOS_ROL;rol;<n>;<perm1>;..."
+  activate MP
+  MP -> Op : ACTUALIZAR_PERMISOS_ROL(args)
+  activate Op
+  Op -> Svc : actualizarPermisosRol(reqDTO)
+  activate Svc
+  Svc -> DAO : listarCatalogoPermisos()
+  activate DAO
+  DAO --> Svc : catalogo
+  deactivate DAO
+
+  alt Todos los permisos en catálogo y ADMINISTRADOR conserva GESTIONAR_ROLES_PERMISOS (RN-07, RN-08)
+    Svc -> DAO : reemplazarPermisosRol(rol, codigosPermiso)
+    activate DAO
+    DAO -> BD : BEGIN; DELETE FROM rol_permiso WHERE rol=?;\nINSERT INTO rol_permiso ...; COMMIT
+    BD --> DAO : ok
+    DAO --> Svc : void
+    deactivate DAO
+    Svc --> Op : PermisosRolDTO(rol, codigosPermiso)
+    Op --> MP : "OK;<rol>;<n>;<perm1>;..."
+    MP --> Sock : "OK;<rol>;<n>;<perm1>;..."
+    Sock --> Ctrl : PermisosRolDTO
+    Ctrl --> UI : ResultadoRolesPermisos.correcto(permisosRol)
+    UI --> Adm : Confirma matriz guardada
+  else Permiso inexistente (FA-04) o permiso protegido revocado (FA-06)
+    Svc --> Op : throw RolesPermisosException\n(PERMISO_NO_ENCONTRADO / PERMISO_PROTEGIDO)
+    Op --> MP : "ERROR;<codigo>;<detalle>"
+    MP --> Sock : "ERROR;<codigo>;<detalle>"
+    Sock --> Ctrl : throw ExcepcionServicioRolesPermisos
+    Ctrl --> UI : ResultadoRolesPermisos.error(mensaje)
+    UI --> Adm : Muestra alerta y conserva la matriz
+  end
+  deactivate Svc
+  deactivate Op
+  deactivate MP
+else Sin conexión con el servidor (FA-10)
+  Sock --> Ctrl : throw ExcepcionServicioRolesPermisos(SIN_CONEXION)
+  Ctrl --> UI : ResultadoRolesPermisos.error("Sin conexión con el servidor")
+  UI --> Adm : Informa del error sin perder los datos
+end
+deactivate Sock
+deactivate Ctrl
+
+== 6.5. Comprobación transversal de permisos ==
+Sock -> MP : "COMPROBAR_PERMISO;idUsuario;codigoPermiso"
+activate MP
+MP -> Op : COMPROBAR_PERMISO(args)
+activate Op
+Op -> Svc : comprobarPermiso(idUsuario, codigoPermiso)
+activate Svc
+Svc -> DAO : buscarUsuarioPorId(idUsuario)
+activate DAO
+DAO --> Svc : Optional<UsuarioSistema>
+deactivate DAO
+alt Usuario ACTIVO y rolTienePermiso(rol, codigoPermiso) == true (RN-09, RN-10)
+  Svc --> Op : void (autorizado)
+  Op --> MP : "OK;AUTORIZADO"
+  MP --> Sock : "OK;AUTORIZADO"
+else Usuario inexistente, INACTIVO o sin permiso (FA-08)
+  Svc --> Op : throw RolesPermisosException(ACCESO_DENEGADO, codigoPermiso)
+  Op --> MP : "ERROR;ACCESO_DENEGADO;<codigoPermiso>"
+  MP --> Sock : "ERROR;ACCESO_DENEGADO;<codigoPermiso>"
+end
+deactivate Svc
+deactivate Op
+deactivate MP
+deactivate UI
+
+@enduml

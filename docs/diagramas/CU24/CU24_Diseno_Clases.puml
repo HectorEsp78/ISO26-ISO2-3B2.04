@@ -1,0 +1,159 @@
+@startuml CU24_Diseno_Clases
+!pragma layout smetana
+title CU24 Crear copia de seguridad · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "comun" {
+  class CopiaSeguridad <<record>> {
+    + nombre: String
+    + fechaHora: LocalDateTime
+    + tamano: long
+  }
+  enum MotivoFalloCopia {
+    HERRAMIENTA_NO_DISPONIBLE
+    DESTINO_NO_ESCRIBIBLE
+    VOLCADO_FALLIDO
+    TIEMPO_AGOTADO
+  }
+  class ProtocoloCopiasSeguridad <<utility>> {
+    + CREAR_COPIA_SEGURIDAD
+    + LISTAR_COPIAS_SEGURIDAD
+    + peticionCrear(): String
+    + peticionListar(): String
+    + respuestaCopia(CopiaSeguridad): String
+    + respuestaLista(List<CopiaSeguridad>): String
+    + copiaDesdeCampos(List): CopiaSeguridad
+    + listaDesdeCampos(List): List<CopiaSeguridad>
+  }
+  enum CodigoError <<CU24>> {
+    COPIA_EN_CURSO
+    COPIA_FALLIDA
+  }
+  ProtocoloCopiasSeguridad ..> CopiaSeguridad
+}
+
+package "servidor" {
+  interface ICopiaSeguridadService {
+    + listarCopias(): List<CopiaSeguridad>
+    + crearCopia(): CopiaSeguridad
+  }
+  class CopiaSeguridadService {
+    - volcador: IVolcadorBaseDatos
+    - almacen: AlmacenCopias
+    - reloj: Clock
+    - enCurso: ReentrantLock
+  }
+  class AlmacenCopias {
+    + PATRON_NOMBRE
+    + EXTENSION_TEMPORAL = ".parcial"
+    + listar(): List<CopiaSeguridad>
+    + prepararCarpeta()
+    + nombreLibre(LocalDateTime): String
+    + temporal(nombre): Path
+    + publicar(temporal, nombre): CopiaSeguridad
+    + descartar(temporal)
+  }
+  interface IVolcadorBaseDatos {
+    + volcar(destino: Path)
+    + NO_CONFIGURADO: IVolcadorBaseDatos
+  }
+  class VolcadorMysqldump {
+    + LIMITE = 10 min
+    - datos: DatosConexionMysql
+    - usuario, contrasena: String
+    - herramienta: String
+    - ejecutor: IEjecutorProcesos
+    ~ orden(credenciales, destino): List<String>
+    ~ escribirCredenciales(): Path
+    ~ comprobarCompleto(destino)
+  }
+  class DatosConexionMysql <<record>> {
+    + host: String
+    + puerto: int
+    + baseDatos: String
+    + desdeUrl(url): DatosConexionMysql
+  }
+  interface IEjecutorProcesos {
+    + ejecutar(orden, limite): ResultadoProceso
+  }
+  class EjecutorProcesos
+  class ResultadoProceso <<record>> {
+    + codigoSalida: int
+    + errores: String
+    + agotado: boolean
+  }
+  class CopiaSeguridadException {
+    + codigo(): CodigoError
+    + motivo(): MotivoFalloCopia
+  }
+  class OperacionesCopiasSeguridad <<utility>> {
+    + registrar(manejador, servicio)
+  }
+  class Configuracion <<modificada>> {
+    + COPIAS = "radiodiagnostico.copias"
+    + MYSQLDUMP = "radiodiagnostico.copias.mysqldump"
+  }
+  ICopiaSeguridadService <|.. CopiaSeguridadService
+  CopiaSeguridadService --> IVolcadorBaseDatos
+  CopiaSeguridadService --> AlmacenCopias
+  IVolcadorBaseDatos <|.. VolcadorMysqldump
+  VolcadorMysqldump --> DatosConexionMysql
+  VolcadorMysqldump --> IEjecutorProcesos
+  IEjecutorProcesos <|.. EjecutorProcesos
+  IEjecutorProcesos ..> ResultadoProceso
+  CopiaSeguridadService ..> CopiaSeguridadException
+  VolcadorMysqldump ..> CopiaSeguridadException
+  AlmacenCopias ..> CopiaSeguridadException
+  OperacionesCopiasSeguridad --> ICopiaSeguridadService
+}
+
+package "cliente" {
+  interface ServicioCopiasSeguridad {
+    + copias(): List<CopiaSeguridad>
+    + crearCopia(): CopiaSeguridad
+  }
+  class ServicioCopiasSeguridadSocket {
+    + TIEMPO_ESPERA_MS = 5 s
+    + TIEMPO_ESPERA_COPIA_MS = 11 min
+  }
+  class ServicioCopiasSeguridadEnMemoria
+  class FabricaServicioCopiasSeguridad <<utility>>
+  class ExcepcionServicioCopiasSeguridad {
+    + codigo(): CodigoError
+    + motivo(): MotivoFalloCopia
+  }
+  class GestorCopiasSeguridadCliente {
+    + copias(): ResultadoCopiasSeguridad
+    + crearCopia(): ResultadoCopiasSeguridad
+  }
+  class ResultadoCopiasSeguridad <<record>> {
+    + correcto: boolean
+    + copias: List<CopiaSeguridad>
+    + creada: CopiaSeguridad
+    + mensaje: String
+  }
+  class MensajesCopiasSeguridad <<utility>>
+  class FormatosCopiasSeguridad <<utility>> {
+    + tamano(bytes): String
+    + fechaHora(LocalDateTime): String
+  }
+  class PantallaCopiasSeguridad
+  class TareaCopiasSeguridad
+  ServicioCopiasSeguridad <|.. ServicioCopiasSeguridadSocket
+  ServicioCopiasSeguridad <|.. ServicioCopiasSeguridadEnMemoria
+  FabricaServicioCopiasSeguridad ..> ServicioCopiasSeguridad
+  ServicioCopiasSeguridadSocket ..> ExcepcionServicioCopiasSeguridad
+  GestorCopiasSeguridadCliente --> ServicioCopiasSeguridad
+  GestorCopiasSeguridadCliente ..> ResultadoCopiasSeguridad
+  GestorCopiasSeguridadCliente ..> MensajesCopiasSeguridad
+  PantallaCopiasSeguridad --> GestorCopiasSeguridadCliente
+  PantallaCopiasSeguridad ..> TareaCopiasSeguridad
+  PantallaCopiasSeguridad ..> FormatosCopiasSeguridad
+}
+
+ServicioCopiasSeguridadSocket ..> ProtocoloCopiasSeguridad : sockets TCP\n(sobre SESION, DEC-162)
+OperacionesCopiasSeguridad ..> ProtocoloCopiasSeguridad
+CopiaSeguridadService ..> CopiaSeguridad
+@enduml

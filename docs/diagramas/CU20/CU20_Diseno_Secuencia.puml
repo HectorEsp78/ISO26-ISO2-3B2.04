@@ -1,0 +1,45 @@
+@startuml CU20_Diseno_Secuencia
+title CU20 Integrar sistemas hospitalarios · Diseño · Secuencia «Probar conexión»
+skinparam shadowing false
+hide footbox
+
+actor "Administrador" as ADM
+participant "PantallaIntegraciones" as P
+participant "GestorIntegracionesCliente" as G
+participant "ServicioIntegracionSocket" as SS
+participant "OperacionesIntegracion" as OP
+participant "IntegracionService" as SV
+participant "IntegracionDAO" as DAO
+participant "RegistroAdaptadores" as REG
+participant "AdaptadorSimulado\n(IAdaptadorSistemaExterno)" as AD
+database "MySQL\nsistema_externo" as BD
+
+ADM -> P : «Probar conexión»
+P -> G : probarConexion(seleccionado)\n(TareaIntegracion, fuera del hilo de JavaFX)
+G -> SS : probarConexion(id)
+SS -> OP : PROBAR_CONEXION_SISTEMA_EXTERNO;id
+OP -> SV : probarConexion(id)
+SV -> SV : ValidadorSistemaExterno.validarId(id)
+SV -> DAO : buscar(id)
+DAO -> BD : SELECT … WHERE id = ?
+DAO --> SV : Optional<SistemaExterno>
+alt no existe
+  SV --> OP : IntegracionException(SISTEMA_EXTERNO_NO_ENCONTRADO)
+else desactivado
+  SV --> OP : IntegracionException(SISTEMA_EXTERNO_INACTIVO)
+else activo
+  SV -> REG : adaptador(tipo)
+  REG --> SV : AdaptadorSimulado
+  SV -> AD : comprobarConexion(direccion)
+  AD --> SV : RespuestaAdaptador(correcta, detalle)
+  note right of SV : sin adaptador, excepción o null\n→ RespuestaAdaptador(false, motivo) (RN-06)
+  SV -> DAO : guardarPrueba(id, CORRECTA | FALLIDA, ahora al minuto)
+  DAO -> BD : UPDATE sistema_externo SET estado_conexion, ultima_prueba
+  SV --> OP : PruebaConexion(sistema, detalle)
+end
+OP --> SS : OK;sistema;mensaje  |  ERROR;código
+SS --> G : PruebaConexion  |  ExcepcionServicioIntegracion
+G --> P : ResultadoIntegracion (mensaje «Conexión correcta…»\no «La conexión ha fallado…», o error con el campo)
+P -> P : recarga la tabla y deja el sistema seleccionado
+P --> ADM : barra verde (correcta) o roja (fallida o error)
+@enduml

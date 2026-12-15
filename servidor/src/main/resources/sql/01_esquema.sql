@@ -1,4 +1,4 @@
--- =====================================================================
+-- ==============================================================
 -- Esquema de la base de datos (DEC-031)
 --   mysql -u radiodiagnostico -p radiodiagnostico < servidor/src/main/resources/sql/01_esquema.sql
 --
@@ -6,7 +6,7 @@
 -- Cada caso de uso añade aquí sus tablas, en una sección propia.
 -- Las pruebas del servidor ejecutan este mismo script sobre H2 (DEC-093),
 -- así que solo se usa SQL compatible con H2 en modo MySQL.
--- =====================================================================
+-- ==============================================================
 
 -- ---------------------------------------------------------------------
 -- CU12 Gestionar pacientes (DEC-055)
@@ -400,4 +400,118 @@ CREATE TABLE IF NOT EXISTS encuesta_satisfaccion (
     CONSTRAINT ck_encuesta_espera CHECK (espera BETWEEN 1 AND 5),
     CONSTRAINT ck_encuesta_instalaciones CHECK (instalaciones BETWEEN 1 AND 5),
     INDEX idx_encuesta_paciente (dni_paciente)
+);
+
+-- ---------------------------------------------------------------------
+-- CU17 Configurar parámetros del sistema (DEC-151)
+-- Horario general del centro: uno o más tramos de apertura por día de la semana (1 = lunes ... 7 = domingo).
+-- Un día sin filas es un día cerrado. Los tipos de prueba usan la tabla tipo_prueba, sin cambios.
+-- Los tramos de un día no se solapan: lo comprueba el servicio dentro de una transacción.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS horario_centro (
+    id         BIGINT   NOT NULL AUTO_INCREMENT,
+    dia_semana INT      NOT NULL,
+    apertura   TIME     NOT NULL,
+    cierre     TIME     NOT NULL,
+    CONSTRAINT pk_horario_centro PRIMARY KEY (id),
+    CONSTRAINT uk_horario_centro UNIQUE (dia_semana, apertura),
+    CONSTRAINT ck_horario_centro_dia CHECK (dia_semana BETWEEN 1 AND 7),
+    CONSTRAINT ck_horario_centro_tramo CHECK (apertura < cierre)
+);
+
+-- ---------------------------------------------------------------------
+-- CU20 Integrar sistemas hospitalarios (DEC-157)
+-- Sistemas externos (historia clínica electrónica, admisión y RIS/PACS) con los que se integra el sistema.
+-- No se borran: se desactivan. estado_conexion y ultima_prueba guardan la última prueba de conexión.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sistema_externo (
+    id              INT          NOT NULL AUTO_INCREMENT,
+    nombre          VARCHAR(100) NOT NULL,
+    tipo            VARCHAR(20)  NOT NULL,
+    direccion       VARCHAR(255) NOT NULL,
+    activo          BOOLEAN      NOT NULL DEFAULT TRUE,
+    estado_conexion VARCHAR(20)  NOT NULL DEFAULT 'SIN_PROBAR',
+    ultima_prueba   DATETIME     NULL,
+    CONSTRAINT pk_sistema_externo PRIMARY KEY (id),
+    CONSTRAINT uk_sistema_externo_nombre UNIQUE (nombre),
+    CONSTRAINT ck_sistema_externo_tipo CHECK (tipo IN ('HCE', 'ADMISION', 'RIS_PACS')),
+    CONSTRAINT ck_sistema_externo_estado CHECK (estado_conexion IN ('SIN_PROBAR', 'CORRECTA', 'FALLIDA'))
+);
+
+-- ---------------------------------------------------------------------
+-- CU23 Autenticarse (DEC-160, DEC-161 y DEC-163)
+-- usuario: identificador, rol y si está activo es lo que hace falta para entrar; CU18 añade el nombre
+-- completo y la fecha de alta (RN-03). El identificador es el idMedico, el DNI del paciente o el
+-- idUsuario provisional (DEC-072, DEC-099 y DEC-111).
+-- credencial: hash PBKDF2-HMAC-SHA256 y sal en Base64 (nunca la contraseña), con los fallos seguidos y
+-- hasta cuándo está bloqueada la cuenta (5 fallos = 15 minutos).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS usuario (
+    id              VARCHAR(20)  NOT NULL,
+    nombre_completo VARCHAR(120) NOT NULL DEFAULT '',
+    rol             VARCHAR(20)  NOT NULL,
+    activo          BOOLEAN      NOT NULL DEFAULT TRUE,
+    fecha_alta      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_usuario PRIMARY KEY (id),
+    CONSTRAINT ck_usuario_rol CHECK (rol IN ('PACIENTE', 'MEDICO', 'ADMINISTRATIVO', 'ADMINISTRADOR'))
+);
+
+CREATE TABLE IF NOT EXISTS credencial (
+    id_usuario        VARCHAR(20) NOT NULL,
+    hash              VARCHAR(64) NOT NULL,
+    sal               VARCHAR(32) NOT NULL,
+    intentos_fallidos INT         NOT NULL DEFAULT 0,
+    bloqueado_hasta   TIMESTAMP   NULL,
+    CONSTRAINT pk_credencial PRIMARY KEY (id_usuario),
+    CONSTRAINT fk_credencial_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id),
+    CONSTRAINT ck_credencial_intentos CHECK (intentos_fallidos >= 0)
+);
+
+-- ---------------------------------------------------------------------
+-- CU19 Auditar actividades (DEC-169)
+-- Registro append-only: la aplicacion solo hace INSERT y SELECT; no hay UPDATE ni DELETE.
+-- Sin claves ajenas: el evento debe sobrevivir a las bajas y guarda solo identificadores.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS auditoria (
+    id                    BIGINT       NOT NULL AUTO_INCREMENT,
+    fecha_hora            DATETIME     NOT NULL,
+    id_usuario            VARCHAR(20)  NOT NULL,
+    rol                   VARCHAR(30)  NOT NULL,
+    operacion             VARCHAR(40)  NOT NULL,
+    descripcion_operacion VARCHAR(120) NOT NULL DEFAULT '',
+    modulo                VARCHAR(10)  NOT NULL,
+    entidad               VARCHAR(30)  NOT NULL DEFAULT '',
+    id_entidad            VARCHAR(40)  NOT NULL DEFAULT '',
+    paciente              VARCHAR(20)  NOT NULL DEFAULT '',
+    resultado             VARCHAR(10)  NOT NULL,
+    motivo                VARCHAR(255) NOT NULL DEFAULT '',
+    detalle               VARCHAR(255) NOT NULL DEFAULT '',
+    acceso_clinico        BOOLEAN      NOT NULL DEFAULT FALSE,
+    CONSTRAINT pk_auditoria PRIMARY KEY (id),
+    CONSTRAINT ck_auditoria_resultado CHECK (resultado IN ('EXITO', 'FALLO', 'DENEGADO')),
+    INDEX idx_auditoria_fecha (fecha_hora),
+    INDEX idx_auditoria_usuario (id_usuario, fecha_hora),
+    INDEX idx_auditoria_modulo (modulo, fecha_hora),
+    INDEX idx_auditoria_paciente (paciente, fecha_hora),
+    INDEX idx_auditoria_acceso (acceso_clinico, fecha_hora)
+);
+
+-- ---------------------------------------------------------------------
+-- CU18 Gestionar roles y permisos
+-- Reutiliza la tabla usuario (id, rol, activo) y el enum Rol de CU23 (DEC-160).
+-- Añade el catálogo de permisos del sistema y la matriz de asignación rol_permiso.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS permiso (
+    codigo      VARCHAR(40)  NOT NULL,
+    descripcion VARCHAR(255) NOT NULL,
+    modulo_cu   VARCHAR(20)  NOT NULL,
+    CONSTRAINT pk_permiso PRIMARY KEY (codigo)
+);
+
+CREATE TABLE IF NOT EXISTS rol_permiso (
+    rol            VARCHAR(20) NOT NULL,
+    codigo_permiso VARCHAR(40) NOT NULL,
+    CONSTRAINT pk_rol_permiso PRIMARY KEY (rol, codigo_permiso),
+    CONSTRAINT fk_rol_permiso_permiso FOREIGN KEY (codigo_permiso) REFERENCES permiso (codigo) ON DELETE CASCADE,
+    CONSTRAINT ck_rol_permiso_rol CHECK (rol IN ('PACIENTE', 'MEDICO', 'ADMINISTRATIVO', 'ADMINISTRADOR'))
 );

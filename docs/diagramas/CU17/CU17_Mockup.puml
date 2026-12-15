@@ -1,0 +1,27 @@
+@startsalt CU17_Mockup
+title CU17 · Mockup · Configuración del sistema
+{+
+  <b>Radiodiagnóstico · Configuración del sistema</b>
+  Tipos de prueba y su protocolo, y horario general del centro.
+  ==
+  {/ <b>Tipos de prueba</b> | Horario del centro }
+  {#
+    Nombre | Duración | Contraste | Consentimiento | Estado
+    Ecografía abdominal | 30 min | No | No | Activo
+    Gammagrafía | 45 min | No | Sí | Inactivo
+    Radiografía de tórax | 15 min | No | No | Activo
+    TAC craneal | 30 min | Sí | Sí | Activo
+  }
+  { [Nuevo tipo] | [Actualizar] | [Activar] }
+  ..
+  <b>Modificar el tipo seleccionado (Inactivo)</b>
+  { Nombre * | "Gammagrafía                       " | Duración (min) * | "45  " }
+  Preparación para el paciente (opcional)
+  {+
+    "Sin preparación especial.                 "
+  }
+  { [ ] Lleva contraste | [X] Necesita consentimiento informado | [Guardar cambios] }
+  ==
+  <color:green>Tipo de prueba modificado.</color>
+}
+@endsalt

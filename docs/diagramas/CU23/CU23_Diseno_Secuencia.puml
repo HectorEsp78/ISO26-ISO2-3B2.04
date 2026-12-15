@@ -1,0 +1,65 @@
+@startuml CU23_Diseno_Secuencia
+title CU23 Autenticarse · Diseño · Iniciar sesión y usar la sesión
+skinparam shadowing false
+hide footbox
+
+actor Usuario
+participant PantallaAcceso
+participant GestorAccesoCliente as GC
+participant ServicioAccesoSocket as SC
+participant ManejadorPeticiones as MP
+participant OperacionesAcceso as OA
+participant AutenticacionService as AS
+participant ICredencialDAO as DAO
+participant HasheadorContrasenas as H
+participant SesionService as SS
+participant SesionCliente as SCL
+
+Usuario -> PantallaAcceso : identificador y contraseña
+PantallaAcceso -> GC : iniciarSesion(identificador, contrasena)
+GC -> GC : ValidadorAcceso.validar
+GC -> SC : iniciarSesion(DatosAcceso)
+SC -> MP : INICIAR_SESION;identificador;contrasena
+MP -> OA : operación (no exige sesión)
+OA -> AS : iniciarSesion(DatosAcceso)
+AS -> AS : ValidadorAcceso.validar
+AS -> DAO : buscar(identificador)
+alt no existe el usuario
+  AS -> H : hash(contrasena, sal ficticia) [mismo tiempo de respuesta]
+  AS --> OA : AutenticacionException(CREDENCIALES_INCORRECTAS)
+  OA --> SC : ERROR;CREDENCIALES_INCORRECTAS
+else cuenta bloqueada (bloqueadoHasta posterior a ahora)
+  AS --> OA : AutenticacionException(CUENTA_BLOQUEADA)
+  OA --> SC : ERROR;CUENTA_BLOQUEADA
+else contraseña incorrecta
+  AS -> H : coincide(contrasena, sal, hash) = false
+  AS -> DAO : registrarFallo(idUsuario, intentos + 1, bloqueadoHasta)
+  AS --> OA : AutenticacionException(CREDENCIALES_INCORRECTAS)
+  OA --> SC : ERROR;CREDENCIALES_INCORRECTAS
+else contraseña correcta pero usuario desactivado
+  AS -> H : coincide(...) = true
+  AS --> OA : AutenticacionException(CUENTA_DESACTIVADA)
+  OA --> SC : ERROR;CUENTA_DESACTIVADA
+else correcta y activa
+  AS -> DAO : reiniciarIntentos(idUsuario)
+  AS -> SS : crear(idUsuario, rol)
+  SS --> AS : Sesion
+  AS --> OA : Sesion
+  OA --> SC : OK;token;idUsuario;rol
+  SC --> GC : Sesion
+  GC -> SCL : iniciar(Sesion)
+  GC --> PantallaAcceso : correcto
+  PantallaAcceso --> Usuario : menú del rol
+end
+
+== Cualquier otra operación ==
+Usuario -> PantallaAcceso : usa una función (por ejemplo, BUSCAR_PACIENTE)
+note over SC : el «enviar» de cada servicio por sockets\ncompone SesionCliente.envolver(petición)
+SC -> MP : SESION;token;BUSCAR_PACIENTE;dni
+MP -> SS : verificar(token)
+alt token no válido
+  MP --> SC : ERROR;SESION_NO_VALIDA
+else token válido
+  MP -> MP : atiende BUSCAR_PACIENTE;dni (sin cambios)
+end
+@enduml

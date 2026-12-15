@@ -4,24 +4,24 @@
     <parent>
         <groupId>es.uclm.esi.iso2</groupId>
         <artifactId>radiodiagnostico</artifactId>
-        <version>0.3.0</version>
+        <version>1.0.0</version>
     </parent>
 
     <artifactId>cliente</artifactId>
-    <version>0.18.0</version>
+    <version>1.0.0</version>
 
     <properties>
         <!-- Servicio que usa el cliente al arrancar: socket (servidor real) o memoria (sin servidor). DEC-059 -->
         <radiodiagnostico.modo>socket</radiodiagnostico.modo>
         <radiodiagnostico.host>localhost</radiodiagnostico.host>
         <radiodiagnostico.puerto>5050</radiodiagnostico.puerto>
-        <!-- Pantalla que se abre al arrancar: menu (pestañas según rol), pacientes (CU12), citas (CU13), miscitas (CU01), historial (CU03), notificaciones (CU02), solicitudes (CU06), seguimientos (CU07), missolicitudes (CU08), pruebas (CU10), informes (CU09), informesoperativos (CU16), estadisticas (CU11), agendas (CU14), disponibilidad (CU14) o listasespera (CU15) -->
+        <!-- Pantalla que se abre al arrancar en modo memoria (en modo socket siempre arranca por acceso, CU23): menu (pestañas según rol) o una pantalla concreta (pacientes, citas, agendas, disponibilidad, listasespera, miscitas, historial, notificaciones, incidencias, mis-seguimientos, solicitudes, seguimientos, missolicitudes, pruebas, informes, informesoperativos, estadisticas, estadisticasglobales, configuracion, rolespermisos, integraciones, copiasseguridad o auditoria) -->
         <radiodiagnostico.pantalla>menu</radiodiagnostico.pantalla>
-        <!-- Rol de lanzamiento para el menú (provisional hasta CU23/CU18): administrativo, medico o paciente -->
+        <!-- Rol de lanzamiento directo en modo memoria (con -Dradiodiagnostico.pantalla distinto de menu): administrativo, medico, paciente o administrador -->
         <radiodiagnostico.rol>administrativo</radiodiagnostico.rol>
-        <!-- DNI/NIE del paciente con rol paciente (provisional hasta CU23, DEC-099 y DEC-107); vacío = se escribe en la pantalla (CU03) o se usa 12345678Z (CU02) -->
+        <!-- DNI/NIE del paciente en pruebas directas en modo memoria (DEC-099 y DEC-107); vacío = se escribe en la pantalla (CU03) o se usa 12345678Z (CU02) -->
         <radiodiagnostico.paciente></radiodiagnostico.paciente>
-        <!-- Identificador del médico con rol medico (provisional hasta CU23, DEC-072); vacío = medico1 (CU06, CU08, CU10 y CU11) -->
+        <!-- Identificador del médico en pruebas directas en modo memoria (DEC-072); vacío = medico1 (CU06, CU08, CU10 y CU11) -->
         <radiodiagnostico.medico></radiodiagnostico.medico>
     </properties>
 

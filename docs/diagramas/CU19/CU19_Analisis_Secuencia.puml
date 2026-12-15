@@ -1,0 +1,117 @@
+@startuml CU19_Analisis_Secuencia
+title CU19 Auditar actividades · Análisis · Diagrama de secuencia
+skinparam shadowing false
+hide footbox
+autonumber
+
+actor "Administrador del Sistema" as ADM
+boundary "IU_Auditoria" as IU
+control "GestorAuditoria" as G
+control "RegistradorAuditoria" as R
+entity "EventoAuditoria" as E
+entity "Paciente (CU12)" as P
+
+== 6.1. Registro automático de eventos (sin actor) ==
+participant "Control de CU03–CU15" as OTR
+OTR -> R : registrarEvento(datos)\nal terminar la operación
+activate R
+R -> R : componer quién, qué, cuándo,\nsobre qué y resultado (RN-04)
+alt La operación falla o se deniega (RN-05)
+  R -> R : añadir resultado y motivo
+end
+R -> E : insertar(evento) (solo INSERT)
+activate E
+alt No se puede registrar el evento (FA-07)
+  E --> R : fallo de auditoría
+  R --> OTR : aviso del fallo\nsin revertir la operación (RN-07)
+else Registro correcto
+  E --> R : evento registrado
+  R --> OTR : fin
+end
+deactivate E
+deactivate R
+note over R, E
+  Append-only: no hay operación de edición ni de
+  borrado (RN-03) y no se guardan datos clínicos,
+  solo identificadores (RN-06).
+end note
+
+== 6.2. Consultar actividades ==
+ADM -> IU : abre «Auditoría»
+IU -> G : pide filtros por defecto\n(últimos 30 días)
+G --> IU : filtrosPorDefecto
+ADM -> IU : indica filtros y pulsa «Consultar»
+IU -> G : consultarActividades(filtros, pagina)
+activate G
+G -> G : validarFiltros(filtros)
+
+alt Falta Desde o Hasta o fecha mal formada (FA-01)\nrango invertido (FA-02) o filtro inexistente (FA-03)
+  G --> IU : error con el campo
+  IU --> ADM : marca el campo y no consulta
+else Filtros válidos
+  opt Se filtra por paciente
+    G -> P : comprobar(dni)
+    activate P
+    P --> G : ACTIVO | BAJA | NO_ENCONTRADO
+    deactivate P
+  end
+  G -> E : buscarEventos(filtros, desde, hasta,\npagina, 50) (RN-08)
+  activate E
+  E --> G : eventos y total
+  deactivate E
+  alt No hay eventos en el periodo (FA-04)
+    G --> IU : página vacía
+    IU --> ADM : tabla vacía y «No hay eventos en el periodo»
+  else Hay eventos
+    G -> G : ordenar del más reciente al más antiguo (RN-11)
+    G --> IU : página de 50 eventos
+    IU --> ADM : tabla paginada con fecha, usuario, rol,\noperación, módulo, entidad, paciente y resultado
+  end
+end
+deactivate G
+
+alt El usuario no tiene el rol de administrador (FA-05)
+  G -> R : registrarIntentoDenegado(...)
+  G --> IU : acceso denegado
+  IU --> ADM : informa de que no puede auditar
+end
+
+alt No hay conexión con el servidor (FA-06)
+  IU --> ADM : informa del error y conserva los filtros
+end
+
+== 6.3. Consultar accesos a datos clínicos ==
+ADM -> IU : elige «Accesos a datos clínicos»\ne indica periodo y filtros
+IU -> G : consultarAccesosClinicos(filtros, pagina)
+activate G
+G -> G : validarFiltros(filtros)
+G -> E : buscarAccesosClinicos(filtros, desde,\nhasta, pagina, 50) (RN-05)
+activate E
+E --> G : accesos y total
+deactivate E
+G --> IU : página de accesos
+IU --> ADM : quién accedió, a qué paciente,\na qué datos y cuándo
+deactivate G
+
+== 6.4. Ver el detalle de un evento ==
+ADM -> IU : selecciona un evento de la tabla
+IU -> G : verDetalle(idEvento)
+activate G
+G -> E : buscarPorId(idEvento)
+activate E
+alt El evento no existe
+  E --> G : vacío
+  G --> IU : aviso
+  IU --> ADM : «No se ha encontrado el evento»
+else El evento existe
+  E --> G : evento
+  G --> IU : detalle
+  IU --> ADM : todos los campos del evento\ny el resultado con su motivo
+end
+deactivate E
+deactivate G
+
+alt Cualquier error interno del servidor\no de la base de datos
+  IU --> ADM : mensaje genérico, sin datos parciales
+end
+@enduml

@@ -1,8 +1,19 @@
 package es.uclm.esi.iso2.servidor;
 
+import es.uclm.esi.iso2.comun.protocolo.Protocolo;
+import es.uclm.esi.iso2.comun.protocolo.ProtocoloAcceso;
 import es.uclm.esi.iso2.servidor.agendas.AgendaDAO;
 import es.uclm.esi.iso2.servidor.agendas.AgendaService;
 import es.uclm.esi.iso2.servidor.agendas.IAgendaService;
+import es.uclm.esi.iso2.servidor.auditoria.AuditoriaDAO;
+import es.uclm.esi.iso2.servidor.auditoria.AuditoriaService;
+import es.uclm.esi.iso2.servidor.auditoria.IAuditoriaDAO;
+import es.uclm.esi.iso2.servidor.auditoria.IAuditoriaService;
+import es.uclm.esi.iso2.servidor.auditoria.ResolutorPacienteAuditoria;
+import es.uclm.esi.iso2.servidor.autenticacion.AutenticacionService;
+import es.uclm.esi.iso2.servidor.autenticacion.CredencialDAO;
+import es.uclm.esi.iso2.servidor.autenticacion.HasheadorContrasenas;
+import es.uclm.esi.iso2.servidor.autenticacion.SesionService;
 import es.uclm.esi.iso2.servidor.citas.CitaDAO;
 import es.uclm.esi.iso2.servidor.citas.CitaService;
 import es.uclm.esi.iso2.servidor.citas.ComprobacionPaciente;
@@ -35,6 +46,14 @@ import es.uclm.esi.iso2.servidor.operaciones.EjecutorReprogramarCitas;
 import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoDAO;
 import es.uclm.esi.iso2.servidor.operaciones.OperacionEnCursoService;
 import es.uclm.esi.iso2.servidor.notificaciones.PlanificadorAvisos;
+import es.uclm.esi.iso2.servidor.configuracion.ConfiguracionDAO;
+import es.uclm.esi.iso2.servidor.copiasseguridad.AlmacenCopias;
+import es.uclm.esi.iso2.servidor.copiasseguridad.CopiaSeguridadService;
+import es.uclm.esi.iso2.servidor.copiasseguridad.IVolcadorBaseDatos;
+import es.uclm.esi.iso2.servidor.configuracion.ConfiguracionService;
+import es.uclm.esi.iso2.servidor.integracion.IntegracionDAO;
+import es.uclm.esi.iso2.servidor.integracion.IntegracionService;
+import es.uclm.esi.iso2.servidor.integracion.RegistroAdaptadores;
 import es.uclm.esi.iso2.servidor.opiniones.OpinionDAO;
 import es.uclm.esi.iso2.servidor.opiniones.OpinionService;
 import es.uclm.esi.iso2.servidor.pacientes.CancelacionCitas;
@@ -48,7 +67,9 @@ import es.uclm.esi.iso2.servidor.pruebas.PruebaService;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePrueba;
 import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePruebaAdapter;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
+import es.uclm.esi.iso2.servidor.red.OperacionesAcceso;
 import es.uclm.esi.iso2.servidor.red.OperacionesAgendas;
+import es.uclm.esi.iso2.servidor.red.OperacionesAuditoria;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
 import es.uclm.esi.iso2.servidor.red.OperacionesConsultaSeguimientos;
@@ -61,12 +82,19 @@ import es.uclm.esi.iso2.servidor.red.OperacionesInformes;
 import es.uclm.esi.iso2.servidor.red.OperacionesInformesOperativos;
 import es.uclm.esi.iso2.servidor.red.OperacionesListasEspera;
 import es.uclm.esi.iso2.servidor.red.OperacionesNotificaciones;
+import es.uclm.esi.iso2.servidor.red.OperacionesConfiguracion;
+import es.uclm.esi.iso2.servidor.red.OperacionesCopiasSeguridad;
+import es.uclm.esi.iso2.servidor.red.OperacionesIntegracion;
 import es.uclm.esi.iso2.servidor.red.OperacionesOpinion;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
+import es.uclm.esi.iso2.servidor.red.OperacionesRolesPermisos;
 import es.uclm.esi.iso2.servidor.red.OperacionesSeguimientos;
 import es.uclm.esi.iso2.servidor.red.OperacionesSolicitudes;
 import es.uclm.esi.iso2.servidor.red.ServidorSockets;
+import es.uclm.esi.iso2.servidor.roles.IRolesPermisosService;
+import es.uclm.esi.iso2.servidor.roles.RolesPermisosDAO;
+import es.uclm.esi.iso2.servidor.roles.RolesPermisosService;
 import es.uclm.esi.iso2.servidor.seguimientos.ConsultaSeguimientosDAO;
 import es.uclm.esi.iso2.servidor.seguimientos.ConsultaSeguimientosService;
 import es.uclm.esi.iso2.servidor.seguimientos.IConsultaSeguimientosService;
@@ -86,6 +114,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.util.Set;
 import java.util.List;
 
 /**
@@ -101,12 +130,14 @@ public final class Servidor implements AutoCloseable {
     private final ICitaPacienteService citasPaciente;
     private final IListaEsperaService listasEspera;
     private final ISeguimientoService seguimientos;
+    private final IRolesPermisosService rolesPermisos;
     private final PlanificadorAvisos planificador;
     private final PlanificadorSeguimientos planificadorSeguimientos;
 
     private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes,
             IConsultaPruebas consultaPruebas, ICitaPacienteService citasPaciente,
             IListaEsperaService listasEspera, ISeguimientoService seguimientos,
+            IRolesPermisosService rolesPermisos,
             PlanificadorAvisos planificador, PlanificadorSeguimientos planificadorSeguimientos) {
         this.sockets = sockets;
         this.pacientes = pacientes;
@@ -115,6 +146,7 @@ public final class Servidor implements AutoCloseable {
         this.citasPaciente = citasPaciente;
         this.listasEspera = listasEspera;
         this.seguimientos = seguimientos;
+        this.rolesPermisos = rolesPermisos;
         this.planificador = planificador;
         this.planificadorSeguimientos = planificadorSeguimientos;
     }
@@ -134,6 +166,30 @@ public final class Servidor implements AutoCloseable {
      * ficheros de las imágenes diagnósticas de CU09 (DEC-071).
      */
     public static Servidor crear(int puerto, FabricaConexiones conexiones, Path directorioImagenes)
+            throws SQLException, IOException {
+        return crear(puerto, conexiones, directorioImagenes, false);
+    }
+
+    /**
+     * Igual que {@link #crear(int, FabricaConexiones, Path)}, indicando si el servidor exige sesión
+     * (CU23, DEC-162). Con {@code false}, las operaciones funcionan sin iniciar sesión como hasta
+     * ahora; {@code INICIAR_SESION} y {@code CERRAR_SESION} se atienden en los dos casos. {@code Principal} lo
+     * pone a {@code true} desde que el cliente envía el sobre de la sesión (CU23 cliente).
+     */
+    public static Servidor crear(int puerto, FabricaConexiones conexiones, Path directorioImagenes,
+            boolean exigirSesion) throws SQLException, IOException {
+        return crear(puerto, conexiones, directorioImagenes, exigirSesion, IVolcadorBaseDatos.NO_CONFIGURADO,
+                Path.of(Configuracion.COPIAS_POR_DEFECTO));
+    }
+
+    /**
+     * Igual que {@link #crear(int, FabricaConexiones, Path, boolean)}, indicando cómo se vuelca la base de
+     * datos y en qué carpeta se guardan las copias de seguridad de CU24 (DEC-165 y DEC-166). Las demás
+     * sobrecargas usan {@link IVolcadorBaseDatos#NO_CONFIGURADO}, que responde que la herramienta no está
+     * disponible, y la carpeta {@value Configuracion#COPIAS_POR_DEFECTO}.
+     */
+    public static Servidor crear(int puerto, FabricaConexiones conexiones, Path directorioImagenes,
+            boolean exigirSesion, IVolcadorBaseDatos volcador, Path directorioCopias)
             throws SQLException, IOException {
         try (Connection prueba = conexiones.abrir()) {
             // solo comprueba que la base de datos responde
@@ -181,6 +237,13 @@ public final class Servidor implements AutoCloseable {
         // por DNI hasta que exista CU23 (DEC-099), se comprueba con CU12 (DEC-064) y las pruebas se leen de CU10.
         OperacionesOpinion.registrar(manejador, new OpinionService(new OpinionDAO(conexiones), comprobacion,
                 Clock.systemDefaultZone()));
+        // CU17: el administrador configura los tipos de prueba (la tabla que ya leen CU06, CU13 y CU14) y el
+        // horario general del centro. Solo guarda y sirve los datos; no cambia a ningún otro caso de uso (DEC-147).
+        OperacionesConfiguracion.registrar(manejador, new ConfiguracionService(new ConfiguracionDAO(conexiones)));
+        // CU20: el administrador da de alta los sistemas hospitalarios externos (historia clínica, admisión y
+        // RIS/PACS) y prueba su conexión a través de un adaptador por tipo, hoy simulado (DEC-155).
+        OperacionesIntegracion.registrar(manejador, new IntegracionService(new IntegracionDAO(conexiones),
+                RegistroAdaptadores.conSimulados(), Clock.systemDefaultZone()));
         // CU01: el paciente consulta y gestiona sus citas integrándose sobre la tabla cita de CU13.
         ICitaPacienteService citasPaciente = new CitaPacienteServiceImpl(
                 new CitaPacienteDAO(conexiones), comprobadorPacientes, citas, Clock.systemDefaultZone());
@@ -222,10 +285,35 @@ public final class Servidor implements AutoCloseable {
         // médico y añade el uso por médico (DEC-133 a DEC-135).
         OperacionesEstadisticasGlobales.registrar(manejador, new EstadisticasGlobalesService(
                 new EstadisticasDAO(conexiones), new UsoMedicosDAO(conexiones), citas, Clock.systemDefaultZone()));
+        // CU24: el administrador crea copias de seguridad de la base de datos y las lista. El volcado lo hace
+        // mysqldump detrás de IVolcadorBaseDatos (DEC-165) y las copias van a su carpeta (DEC-166).
+        OperacionesCopiasSeguridad.registrar(manejador, new CopiaSeguridadService(volcador,
+                new AlmacenCopias(directorioCopias), Clock.systemDefaultZone()));
+
+        // CU18: gestión de roles, usuarios (sobre la tabla usuario de CU23) y matriz de permisos RBAC.
+        IRolesPermisosService rolesPermisos = new RolesPermisosService(new RolesPermisosDAO(conexiones));
+        OperacionesRolesPermisos.registrar(manejador, rolesPermisos);
+
+        // CU23: iniciar y cerrar sesión. El servidor solo exige sesión cuando el cliente ya la envía (DEC-162).
+        SesionService sesiones = new SesionService();
+        OperacionesAcceso.registrar(manejador, new AutenticacionService(new CredencialDAO(conexiones), sesiones,
+                new HasheadorContrasenas(), Clock.systemDefaultZone()), sesiones);
+        if (exigirSesion) {
+            manejador.exigirSesion(sesiones, Set.of(Protocolo.PING, ProtocoloAcceso.INICIAR_SESION,
+                    ProtocoloAcceso.CERRAR_SESION));
+            manejador.exigirPermisos(rolesPermisos::comprobarOperacion);
+        }
+
+        IAuditoriaDAO auditoriaDao = new AuditoriaDAO(conexiones);
+        IAuditoriaService auditoria = new AuditoriaService(auditoriaDao, comprobadorPacientes,
+                Clock.systemDefaultZone());
+        manejador.configurarAuditoria(auditoria,
+                new ResolutorPacienteAuditoria(pruebas, citas, solicitudes));
+        OperacionesAuditoria.registrar(manejador, auditoria);
 
         // Revisión periódica de avisos de citas (DEC-105) y de seguimientos (CU07, RN-07), cada hora y al arrancar.
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
-                citasPaciente, listasEspera, seguimientos,
+                citasPaciente, listasEspera, seguimientos, rolesPermisos,
                 new PlanificadorAvisos(notificaciones), new PlanificadorSeguimientos(seguimientos));
     }
 
@@ -267,6 +355,11 @@ public final class Servidor implements AutoCloseable {
     /** Servicio de pruebas de seguimiento (CU07, reutilizable por CU05). */
     public ISeguimientoService seguimientos() {
         return seguimientos;
+    }
+
+    /** Servicio de gestión de roles y permisos (CU18). */
+    public IRolesPermisosService rolesPermisos() {
+        return rolesPermisos;
     }
 
     @Override

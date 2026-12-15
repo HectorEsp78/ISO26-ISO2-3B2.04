@@ -1,0 +1,22 @@
+@startsalt CU20_Mockup
+title CU20 · Mockup · Ventana del administrador, pestaña «Sistemas externos (CU20)»
+{+
+  { [Estadísticas globales (CU21)] | [Configuración (CU17)] | <b>[Sistemas externos (CU20)] }
+  <b>Sistemas hospitalarios externos
+  Historia clínica electrónica, admisión y RIS/PACS con los que se integra el sistema (simulados).
+  {#
+    <b>Nombre | <b>Tipo | <b>Dirección | <b>Estado | <b>Conexión | <b>Última prueba
+    Admisión del hospital | Admisión (HL7 v2 ADT) | mllp://admision.hospital.example:2575 | Activo | Sin probar | —
+    Historia clínica del hospital | Historia clínica electrónica (HL7 FHIR) | https://hce.hospital.example/fhir | Activo | Correcta | 14/12/2026 22:15
+    PACS antiguo | RIS/PACS (DICOM) | dicom://pacs-antiguo.invalid:104 | Inactivo | Fallida | 14/12/2026 22:16
+    PACS de radiología | RIS/PACS (DICOM) | dicom://pacs.hospital.example:104 | Activo | Sin probar | —
+  }
+  { [Nuevo sistema] | [Actualizar] | [Desactivar] | [<b>Probar conexión] }
+  <b>Modificar el sistema seleccionado (Activo)
+  { Nombre * | "Historia clínica del hospital" | Tipo * | ^Historia clínica electrónica (HL7 FHIR)^ }
+  { Dirección * | "https://hce.hospital.example/fhir       " | [<b>Guardar cambios] }
+  Esquema de la dirección según el tipo: https o http (HCE); mllp, https o http (admisión); dicom, https o http (RIS/PACS).
+  --
+  Conexión correcta. El sistema Historia clínica electrónica de hce.hospital.example responde con HL7 FHIR (sistema simulado).
+}
+@endsalt

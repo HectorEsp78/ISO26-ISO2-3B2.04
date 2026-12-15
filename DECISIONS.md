@@ -4050,6 +4050,920 @@ Repite la estructura de CU03 y CU04 y mantiene la pantalla sin lógica, con el D
 
 ---
 
+## DEC-147: Alcance de CU17 «Configurar parámetros del sistema»
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+RF17 enumera cinco grupos de parámetros (tipos de prueba, protocolos, horarios, políticas de citación y prioridades). CU17 configura dos de ellos:
+
+- **Tipos de prueba y su protocolo.** El administrador da de alta, modifica, activa y desactiva tipos de prueba. El «protocolo» de un tipo es lo que ya describe la tabla `tipo_prueba`: duración, preparación que debe seguir el paciente, si lleva contraste y si necesita consentimiento informado.
+- **Horario general del centro.** Los tramos de apertura de cada día de la semana.
+
+CU17 solo **guarda y sirve** estos datos. No se cambia el código ni las pruebas de ningún otro caso de uso (DEC-052): CU06, CU13 y CU14 ya leen `tipo_prueba`, así que ven los cambios sin tocar nada; el horario lo podrán consultar con `OBTENER_HORARIO`, pero CU13 sigue con el horario provisional de DEC-044 hasta que su responsable lo adopte.
+
+Quedan fuera, y se anotan como cuestión abierta: las antelaciones de los avisos de CU02 (hoy constantes), los plazos objetivo por prioridad de la lista de espera de CU15 y cualquier otra política de citación.
+
+### Alternativas consideradas
+
+- Incluir también las antelaciones de los avisos. Se descarta porque obligaría a cambiar `NotificacionService` y sus pruebas, que son de otro caso de uso.
+- Un almacén genérico de pares clave-valor. Se descarta porque el plan estima unos cinco parámetros y cada uno tiene reglas propias (por ejemplo, que los tramos no se solapen).
+
+### Justificación
+
+El plan (It19) pide unos cinco parámetros a unas dos horas cada uno y dice que CU17 es la base de citas, listas de espera y pruebas. Se eligen los dos que esos casos de uso ya necesitan hoy y que no obligan a modificar a nadie.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-148: Modelo y validación de los parámetros
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El módulo `comun` añade `TramoHorario` (día, apertura y cierre), `ValidadorTipoPrueba`, `ValidadorHorario` y `ProtocoloConfiguracion`. El tipo de prueba reutiliza el `TipoPrueba` que ya existe.
+
+Reglas del tipo de prueba:
+
+- **Nombre:** obligatorio, de 1 a 100 caracteres sin contar los espacios de los extremos.
+- **Duración:** número entero de minutos, de 5 a 480 y múltiplo de 5.
+- **Preparación:** opcional, hasta 500 caracteres.
+- **Contraste y consentimiento:** sí o no. Los marca el administrador.
+
+Reglas del horario de un día:
+
+- El día va de 1 (lunes) a 7 (domingo).
+- Hasta 4 tramos por día. Cada tramo se escribe `HH:mm`, en múltiplos de 5 minutos, y la apertura es anterior al cierre.
+- Los tramos de un mismo día no se solapan. Dos tramos que solo se tocan (uno cierra a las 14:00 y otro abre a las 14:00) son válidos.
+- Un día sin tramos es un día cerrado.
+
+Errores: `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo (`nombre`, `duracionMinutos`, `preparacion`, `dia`, `tramos`) y, nuevos, `TIPO_PRUEBA_DUPLICADO` y `HORARIO_SOLAPADO`. Se reutiliza `TIPO_PRUEBA_NO_ENCONTRADO` de CU06.
+
+### Alternativas consideradas
+
+- Permitir duraciones de cualquier número de minutos. Se descarta porque las agendas de CU14 y las citas de CU13 trabajan con tramos que, en la práctica, son múltiplos de 5.
+- Considerar solapados los tramos que se tocan. Se descarta porque los dos tramos no se pisan y obligaría a rechazar un horario correcto.
+
+### Justificación
+
+Los límites de 100 y 500 caracteres son los de las columnas de `tipo_prueba`. Las reglas viven en `comun` para que cliente y servidor apliquen las mismas (patrón de CU03 y CU04).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-149: Servicio y reglas de CU17
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Un servicio, `IConfiguracionService`, con seis operaciones: listar los tipos de prueba (todos, activos o no), crear, modificar, cambiar el estado, obtener el horario y guardar el horario de un día. Reglas:
+
+- **Orden de validación:** primero los campos, después las reglas de negocio (que el tipo exista, que el nombre no esté repetido). Un dato mal escrito nunca da un error de otra cosa.
+- **El nombre es único** sin distinguir mayúsculas ni minúsculas; modificar un tipo sin cambiar su nombre es válido. La restricción `UNIQUE` de la base de datos evita el duplicado si dos peticiones coinciden y se traduce a `TIPO_PRUEBA_DUPLICADO`.
+- **Los tipos no se borran**: solo se desactivan, para no dejar solicitudes ni citas sin su tipo. Activar uno que ya está activo (o desactivar uno inactivo) no es un error y deja el tipo como estaba.
+- **Los cambios no son retroactivos.** Modificar o desactivar un tipo no cambia las solicitudes, citas ni pruebas que ya existen; solo afecta a lo que se haga a partir de entonces.
+- **Guardar el horario de un día sustituye todos sus tramos** en una sola transacción: o se guardan todos o no se cambia nada. Guardar un día con cero tramos lo cierra.
+- Las operaciones de CU17 no comprueban quién las pide: el rol de administrador es provisional (DEC-136) hasta que existan CU23 y CU18.
+
+### Alternativas consideradas
+
+- Añadir y quitar tramos de uno en uno. Se descarta porque la pantalla trabaja con el día completo y la comprobación de solapes sería más complicada.
+- Borrar los tipos que no se usan. Se descarta porque exigiría consultar las tablas de otros casos de uso.
+
+### Justificación
+
+Es el mismo criterio de CU14 (franjas sin solape comprobadas dentro de una transacción) y de CU06 (el catálogo se desactiva, no se borra).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-150: Operaciones del protocolo de sockets para CU17
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Seis operaciones, con el formato de DEC-057. Un tipo de prueba viaja como `id;nombre;duracionMinutos;preparacion;requiereContraste;requiereConsentimiento;activo` (siete campos) y un tramo como `dia;apertura;cierre`. La lista de tipos se llama `LISTAR_TODOS_TIPOS_PRUEBA` porque `LISTAR_TIPOS_PRUEBA` ya es de CU13 (DEC-065) y devuelve solo tres campos.
+
+| Operación | Petición | Respuesta |
+|---|---|---|
+| Listar tipos | `LISTAR_TODOS_TIPOS_PRUEBA` | `OK;n;(tipo)*n`, ordenados por nombre |
+| Crear tipo | `CREAR_TIPO_PRUEBA;nombre;duracion;preparacion;contraste;consentimiento` | `OK;tipo` (activo) |
+| Modificar tipo | `MODIFICAR_TIPO_PRUEBA;id;nombre;duracion;preparacion;contraste;consentimiento` | `OK;tipo` |
+| Cambiar estado | `CAMBIAR_ESTADO_TIPO_PRUEBA;id;activo` | `OK;tipo` |
+| Obtener horario | `OBTENER_HORARIO` | `OK;n;(tramo)*n`, por día y hora de apertura |
+| Guardar horario de un día | `GUARDAR_HORARIO_DIA;dia;n;(apertura;cierre)*n` | `OK;n;(tramo)*n` (el horario completo ya guardado) |
+
+- `contraste`, `consentimiento` y `activo` son `true` o `false`; la hora es `HH:mm`.
+- Errores: `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo, `TIPO_PRUEBA_NO_ENCONTRADO`, `TIPO_PRUEBA_DUPLICADO` y `HORARIO_SOLAPADO`. Un número de argumentos incorrecto da `PETICION_NO_VALIDA`.
+- Un número que no se puede leer da `CAMPO_NO_VALIDO` con el campo; uno vacío llega al servicio como «no indicado» y da `CAMPO_OBLIGATORIO`. Un valor que no es `true` ni `false` en `contraste`, `consentimiento` o `activo` da `CAMPO_NO_VALIDO`.
+
+### Alternativas consideradas
+
+Devolver solo el día guardado en `GUARDAR_HORARIO_DIA`. Se descarta porque la pantalla necesita el horario completo y se ahorra una petición.
+
+### Justificación
+
+Mantiene el protocolo mínimo y con la misma forma que el de CU04 (DEC-140). `OBTENER_HORARIO` es la forma en que el resto de casos de uso podrá leer el horario sin conocer la tabla.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-151: Tablas de CU17
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Los tipos de prueba siguen en `tipo_prueba` sin cambios (DEC-081). Se añade una tabla, `horario_centro`, con `id`, `dia_semana` (1 a 7, con `CHECK`), `apertura` y `cierre` (`TIME`, con `CHECK` de que la apertura es anterior al cierre) y `UNIQUE (dia_semana, apertura)`.
+
+Los datos de ejemplo (`02_datos.sql`) cargan de lunes a viernes de 08:00 a 20:00, el mismo horario provisional de DEC-044, para que el comportamiento del centro no cambie hasta que alguien lo modifique.
+
+### Alternativas consideradas
+
+Una fila por día con las horas en un texto. Se descarta porque la base de datos no podría comprobar los tramos y sería más difícil consultarlos desde otros casos de uso.
+
+### Justificación
+
+Es el criterio de DEC-141: las restricciones de la base de datos son la última defensa y funcionan igual en MySQL y en H2 (modo MySQL).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-152: Estructura del cliente de CU17
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaConfiguracion` (+ FXML) y `TareaConfiguracion`. Sin lógica |
+| Lógica (`logica`) | `GestorConfiguracionCliente`, `ResultadoConfiguracion`, `MensajesConfiguracion` y `FormatosConfiguracion` |
+| Servicio de red (`servicio`) | `ServicioConfiguracion` (interfaz), `ServicioConfiguracionSocket`, `ServicioConfiguracionEnMemoria`, `FabricaServicioConfiguracion` y `ExcepcionServicioConfiguracion` |
+
+- Una pantalla con dos pestañas internas: «Tipos de prueba» (tabla y formulario de alta y modificación, con botón para activar o desactivar) y «Horario del centro» (siete filas, una por día; el día seleccionado se edita escribiendo sus tramos como `08:00-14:00, 16:00-20:00`, y vacío significa cerrado).
+- Es la pestaña «Configuración (CU17)» de la ventana del administrador, junto a «Estadísticas globales (CU21)»; también se abre con `-Dradiodiagnostico.pantalla=configuracion`.
+- Los cambios se envían al pulsar «Guardar»; hasta entonces no se toca nada en el servidor.
+
+### Alternativas consideradas
+
+Dos pantallas independientes. Se descarta porque son dos partes de la misma configuración y comparten el servicio y el gestor.
+
+### Justificación
+
+Repite la estructura de CU04 (DEC-142) y CU21 (DEC-136) y mantiene la lógica en el gestor, que es lo único que cuenta para la cobertura (DEC-060).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-153: Alcance de CU20 «Integrar sistemas hospitalarios» y modelo de los sistemas externos
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+RF20 dice que el administrador podrá «integrar otros sistemas hospitalarios», y la especificación de requisitos nombra tres: la historia clínica electrónica (HCE), la admisión y el RIS/PACS, que «se simulan mediante interfaces». CU20 implementa el **punto de integración genérico** que pide el plan (It22):
+
+- El administrador **da de alta, modifica, activa y desactiva** los sistemas externos con los que se integra el sistema.
+- El administrador **prueba la conexión** con cada uno, a través del adaptador de su tipo (DEC-155). El sistema guarda el resultado y la fecha de la última prueba.
+
+El módulo `comun` añade:
+
+- `TipoSistemaExterno`: `HCE` (HL7 FHIR; esquemas `https` y `http`), `ADMISION` (HL7 v2 ADT; `mllp`, `https` y `http`) y `RIS_PACS` (DICOM; `dicom`, `https` y `http`).
+- `EstadoConexion`: `SIN_PROBAR`, `CORRECTA` y `FALLIDA`.
+- `SistemaExterno` (id, nombre, tipo, dirección, activo, estado de la conexión y fecha de la última prueba) y `PruebaConexion` (el sistema y el mensaje del sistema externo).
+- `ValidadorSistemaExterno`, con estas reglas: nombre obligatorio de 1 a 100 caracteres; tipo obligatorio; dirección obligatoria, de hasta 255 caracteres, sin espacios, con la forma `esquema://servidor[:puerto][/ruta]` y con un esquema que admita el tipo.
+
+Quedan fuera, y se anotan como cuestión abierta: el intercambio real de datos (enviar los informes de CU09 a la HCE, importar pacientes de admisión en CU12, guardar las imágenes de CU10 en un PACS con DICOM) y el servicio real de notificaciones que espera CU02 (DEC-104). Cada uno sería un adaptador nuevo sobre esta base.
+
+### Alternativas consideradas
+
+- Implementar ya el envío de informes a la HCE y la importación de pacientes. Se descarta porque obliga a modificar CU09 y CU12, que son de otros integrantes (DEC-052), y el plan dice que solo se implementa el punto de integración genérico.
+- Un campo de texto libre para el tipo. Se descarta porque cada tipo tiene un estándar y unos esquemas de dirección propios, y su adaptador.
+
+### Justificación
+
+El plan (It22) da R y A altos por la incertidumbre de los sistemas externos, D para un adaptador desacoplado e I baja porque solo se implementa el punto genérico, con pruebas contra un sistema simulado. Las reglas viven en `comun` para que cliente y servidor apliquen las mismas (patrón de CU04 y CU17).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-154: Servicio y reglas de CU20
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Un servicio, `IIntegracionService`, con cinco operaciones: listar los sistemas (activos o no), crear, modificar, cambiar el estado y probar la conexión. Reglas:
+
+- **Orden de validación:** primero los campos, después las reglas que dependen de la base de datos (que el sistema exista, que el nombre no esté repetido, que esté activo para probarlo).
+- **RN-02. Nombre único** sin distinguir mayúsculas. Error `SISTEMA_EXTERNO_DUPLICADO`.
+- **RN-03. Los sistemas no se borran**, se desactivan. Un sistema desactivado no se usa ni se puede probar.
+- **RN-04.** Si al modificar cambian el tipo o la dirección, el sistema vuelve a `SIN_PROBAR`: la prueba anterior era de otro destino.
+- **RN-05.** Solo se prueba un sistema activo (`SISTEMA_EXTERNO_INACTIVO`). La prueba guarda el resultado y la fecha y hora, truncada a minutos.
+- **RN-06.** Que el sistema externo no responda no es un error de la operación: la prueba queda `FALLIDA` con el motivo. Si no hay adaptador para el tipo, o el adaptador lanza una excepción o no devuelve nada, también queda `FALLIDA`. Un sistema externo nunca deja al servidor sin responder.
+
+Códigos de error nuevos: `SISTEMA_EXTERNO_NO_ENCONTRADO`, `SISTEMA_EXTERNO_DUPLICADO` y `SISTEMA_EXTERNO_INACTIVO`. Para los campos se usan `CAMPO_OBLIGATORIO` y `CAMPO_NO_VALIDO` con el nombre del campo (`idSistema`, `nombre`, `tipo`, `direccion`, `activo`).
+
+### Alternativas consideradas
+
+- Responder con un error cuando el sistema externo no responde. Se descarta porque la prueba se ha hecho bien y su resultado (fallida) es justo lo que quiere saber el administrador, y además se guarda.
+- Permitir probar sistemas desactivados. Se descarta porque desactivar significa que el sistema no se usa.
+
+### Justificación
+
+Es el mismo esquema de CU17 (DEC-149): validar antes de tocar la base de datos, nombre único y desactivar en lugar de borrar.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-155: Adaptadores de los sistemas externos y sistema externo simulado
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Se aplica el patrón **Adaptador**:
+
+- `IAdaptadorSistemaExterno` (servidor, paquete `integracion`): `tipo()` y `comprobarConexion(direccion)`, que devuelve una `RespuestaAdaptador` (correcta o no, y el detalle).
+- `RegistroAdaptadores`: guarda un adaptador por tipo. `IntegracionService` solo conoce la interfaz y el registro.
+- `AdaptadorSimulado`: el sistema externo simulado. No abre ninguna conexión de red. Responde bien a cualquier dirección salvo a los servidores del dominio reservado `.invalid` (RFC 6761), que nunca existen y sirven para probar a propósito una conexión que falla.
+
+`Servidor.crear` registra un `AdaptadorSimulado` para cada tipo. Integrar un sistema real es escribir otra clase que implemente `IAdaptadorSistemaExterno` y registrarla en lugar del simulado, sin tocar el servicio, el protocolo ni el cliente (principio abierto/cerrado).
+
+### Alternativas consideradas
+
+- Conectar de verdad por TCP con la dirección. Se descarta porque no hay ningún sistema externo real disponible, las pruebas dependerían de la red y el plan pide un sistema simulado.
+- Que el simulador falle al azar. Se descarta porque las pruebas no serían repetibles.
+
+### Justificación
+
+Es lo que pide el plan (It22, D: «interfaz de integración desacoplada (adaptador) para no atar el sistema a un proveedor concreto») y lo mismo que se hizo con el servicio de notificaciones de CU02 (DEC-104).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-156: Operaciones del protocolo de sockets para CU20
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Cinco operaciones, con el formato de DEC-057. Un sistema viaja como `id;nombre;tipo;direccion;activo;estadoConexion;ultimaPrueba` (siete campos; la fecha como `yyyy-MM-ddTHH:mm`, vacía si nunca se ha probado).
+
+| Operación | Petición | Respuesta |
+|---|---|---|
+| Listar | `LISTAR_SISTEMAS_EXTERNOS` | `OK;n;(sistema)*n`, ordenados por nombre |
+| Crear | `CREAR_SISTEMA_EXTERNO;nombre;tipo;direccion` | `OK;sistema` (activo y sin probar) |
+| Modificar | `MODIFICAR_SISTEMA_EXTERNO;id;nombre;tipo;direccion` | `OK;sistema` |
+| Cambiar estado | `CAMBIAR_ESTADO_SISTEMA_EXTERNO;id;activo` | `OK;sistema` |
+| Probar conexión | `PROBAR_CONEXION_SISTEMA_EXTERNO;id` | `OK;sistema;mensaje` |
+
+Los errores siguen DEC-057: `ERROR;<código>` o `ERROR;<código>;<campo>`. Un número de argumentos incorrecto responde `PETICION_NO_VALIDA`. El tipo viaja con su nombre (`HCE`, `ADMISION`, `RIS_PACS`); uno desconocido es `CAMPO_NO_VALIDO;tipo`.
+
+### Alternativas consideradas
+
+Devolver solo el resultado de la prueba, sin el sistema. Se descarta porque el cliente tendría que pedir otra vez la lista para ver la fecha de la última prueba.
+
+### Justificación
+
+Mantiene el protocolo mínimo y con la misma forma que CU04 (DEC-140) y CU17 (DEC-150). Las clases están en `ProtocoloIntegracion` (comun).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-157: Tabla de CU20
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Una tabla nueva, `sistema_externo`, en `01_esquema.sql`:
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | `INT AUTO_INCREMENT` | Clave primaria |
+| `nombre` | `VARCHAR(100) NOT NULL` | `UNIQUE` |
+| `tipo` | `VARCHAR(20) NOT NULL` | `CHECK` en `HCE`, `ADMISION`, `RIS_PACS` |
+| `direccion` | `VARCHAR(255) NOT NULL` | |
+| `activo` | `BOOLEAN NOT NULL DEFAULT TRUE` | |
+| `estado_conexion` | `VARCHAR(20) NOT NULL DEFAULT 'SIN_PROBAR'` | `CHECK` en `SIN_PROBAR`, `CORRECTA`, `FALLIDA` |
+| `ultima_prueba` | `DATETIME NULL` | Nula si nunca se ha probado |
+
+`02_datos.sql` añade cuatro sistemas de ejemplo con direcciones `.example` (RFC 2606): historia clínica, admisión, PACS y un «PACS antiguo» desactivado en un servidor `.invalid`, para ver una prueba fallida.
+
+### Alternativas consideradas
+
+Guardar un historial de todas las pruebas de conexión. Se descarta por ahora: el administrador solo necesita saber el último resultado, y el historial completo encaja mejor en la auditoría de CU19.
+
+### Justificación
+
+Es el criterio de DEC-141 y DEC-151: las restricciones de la base de datos son la última defensa y funcionan igual en MySQL y en H2 (modo MySQL).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-158: Estructura del cliente de CU20
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaIntegraciones` (+ FXML) y `TareaIntegracion`. Sin lógica |
+| Lógica (`logica`) | `GestorIntegracionesCliente`, `ResultadoIntegracion`, `MensajesIntegracion` y `FormatosIntegracion` |
+| Servicio de red (`servicio`) | `ServicioIntegracion` (interfaz), `ServicioIntegracionSocket`, `ServicioIntegracionEnMemoria`, `FabricaServicioIntegracion` y `ExcepcionServicioIntegracion` |
+
+- Una pantalla con la tabla de sistemas (nombre, tipo con su estándar, dirección, estado, conexión y última prueba), los botones «Nuevo sistema», «Actualizar», «Activar»/«Desactivar» y «Probar conexión», y un formulario de alta y modificación (nombre, tipo en una lista y dirección).
+- Es la pestaña «Sistemas externos (CU20)» de la ventana del administrador, junto a CU21 y CU17; también se abre con `-Dradiodiagnostico.pantalla=integraciones`. Mientras no exista CU18, el administrador entra con el rol provisional de DEC-136.
+- Una prueba fallida se muestra en la barra de mensajes en rojo, pero no es un error de la operación.
+
+### Alternativas consideradas
+
+Ponerlo como una pestaña más dentro de la pantalla de configuración de CU17. Se descarta porque es otro caso de uso, con su propio responsable y sus pruebas.
+
+### Justificación
+
+Repite la estructura de CU17 (DEC-152) y CU21 (DEC-136) y mantiene la lógica en el gestor, que es lo único que cuenta para la cobertura (DEC-060).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-159: Unificación de las dos últimas releases en la entrega final (v1.0.0)
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Se unifican las dos últimas *releases* inicialmente previstas en el Plan de Gestión de la Configuración (`v0.4.0`: CU17 y CU18; y `v1.0.0`: CU19, CU20, CU23 y CU24) en una única *release* final **`v1.0.0` (entrega final)** que agrupa los seis casos de uso restantes: **CU17, CU18, CU19, CU20, CU23 y CU24**.
+
+Con este cambio, el plan de liberaciones del proyecto queda estructurado en cuatro *releases*: `v0.1.0`, `v0.2.0`, `v0.3.0` (ya publicadas) y `v1.0.0` (entrega final).
+
+### Alternativas consideradas
+
+Mantener la *release* intermedia `v0.4.0` exclusivamente para CU17 y CU18 y publicar a continuación la `v1.0.0` para CU19, CU20, CU23 y CU24. Se descarta porque introduciría una liberación adicional de alcance muy reducido a pocos días de la entrega final.
+
+### Justificación
+
+Por falta de tiempo y para mejorar la eficiencia del equipo en la recta final del proyecto, prescindir de la liberación intermedia `v0.4.0` evita duplicar la sobrecarga operativa del proceso de *release* (rama `release/*`, pruebas conjuntas de integración, revisión de PR hacia `main` y `develop`, etiquetado y actualización de versiones) y permite concentrar los esfuerzos en completar y validar los seis casos de uso restantes de cara a la entrega final `v1.0.0`.
+
+### Consecuencias
+
+- Se elimina la versión `0.4.0` de la sección *Gestión de versiones* del Plan de Gestión de la Configuración (`docs/planificacion/Plan_de_Gestion_de_la_Configuracion.pdf`) y de la tabla de *releases* previstas en `docs/guias/Guia_rapida_versionado.md` (versión 2.2), incorporando CU17 y CU18 a la `Versión 1.0.0 (entrega final)`.
+- Una vez integrados en `develop` los seis casos de uso pendientes (CU17, CU18, CU19, CU20, CU23 y CU24), se creará directamente la rama `release/1.0.0` y se publicará la etiqueta `v1.0.0` con el pom padre y los tres módulos en `1.0.0` (según DEC-098).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-160: Alcance y reglas de CU23 «Autenticarse»
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+CU23 identifica a quien usa la aplicación con un **identificador** y una **contraseña**, y le abre una sesión con el rol que tiene en CU18. No crea ni cambia usuarios ni roles: son de CU18.
+
+- El identificador es el que ya se usa de forma provisional: el `idMedico` (DEC-072), el DNI del paciente (DEC-099) y el `idUsuario` del personal administrativo (DEC-111). Tiene de 1 a 20 caracteres y la contraseña, de 1 a 128 [supuesto].
+- Si el identificador no existe o la contraseña no coincide, se responde lo mismo, `CREDENCIALES_INCORRECTAS`, para no revelar qué usuarios existen.
+- Tras **5 fallos seguidos** la cuenta se bloquea **15 minutos** [valores propuestos; son constantes del servicio]. Un acceso correcto pone a cero los fallos. Mientras la cuenta está bloqueada ni siquiera se comprueba la contraseña (`CUENTA_BLOQUEADA`).
+- Si la contraseña es correcta pero el usuario está desactivado en CU18, se responde `CUENTA_DESACTIVADA`; así no se revela el estado de una cuenta a quien no conoce la contraseña.
+- Sin sesión válida el servidor no atiende ninguna operación, salvo `PING`, `INICIAR_SESION` y `CERRAR_SESION` (`SESION_NO_VALIDA`).
+- Queda fuera: caducidad de la sesión por inactividad, recuperar o cambiar contraseñas y cifrar la conexión (la contraseña viaja en claro porque el protocolo de sockets es texto, DEC-039).
+
+### Alternativas consideradas
+
+Bloquear la cuenta sin límite de tiempo hasta que la desbloquee un administrador. Se descarta porque obligaría a una operación de desbloqueo que RF23 no pide.
+
+Responder «usuario no existe» y «contraseña incorrecta» por separado. Se descarta porque facilita adivinar identificadores.
+
+### Justificación
+
+Cubre RF23 con lo mínimo: entrar, rechazar y que sin sesión no se llegue a ningún dato clínico. Reutiliza los identificadores que ya llevan todas las peticiones.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-161: Almacenamiento seguro de las credenciales
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Las contraseñas nunca se guardan ni se devuelven en claro.
+
+- Se guardan con **PBKDF2-HMAC-SHA256** (`javax.crypto`, sin librerías nuevas), **600 000 iteraciones** (valor recomendado por OWASP; es un parámetro del constructor para que las pruebas usen uno pequeño), sal de 16 bytes generada con `SecureRandom` por contraseña y hash de 256 bits, ambos en Base64.
+- La comparación del hash es de tiempo constante (`MessageDigest.isEqual`). Si el identificador no existe se calcula igualmente un hash con una sal ficticia, para que el tiempo de respuesta no lo delate.
+- Tabla nueva **`credencial`** (`id_usuario` clave primaria y ajena a `usuario`, `hash`, `sal`, `intentos_fallidos`, `bloqueado_hasta`), propia de CU23. CU23 solo lee `usuario` (CU18) y no añade columnas a su tabla.
+- `CuentaAcceso`, el registro que lee el DAO, lleva el hash y se queda en el servidor: al cliente solo llega la `Sesion`.
+- `02_datos.sql` incluye las contraseñas de ejemplo ya con hash y sal, para el entorno de desarrollo.
+
+### Alternativas consideradas
+
+Añadir `hash`, `sal` e intentos a la tabla `usuario`. Se descarta porque es de CU18 y habría que cambiar su modelo y sus pruebas.
+
+SHA-256 con sal, sin iteraciones. Se descarta porque se puede probar demasiado deprisa por fuerza bruta.
+
+BCrypt o Argon2. Se descartan porque exigen una dependencia nueva y PBKDF2 viene con Java.
+
+### Justificación
+
+Cumple el criterio del PUD (hash con sal, librerías estándar) sin tocar el código de otros casos de uso. Separar `credencial` de `usuario` deja a CU18 gestionar quién es el usuario y a CU23 cómo demuestra que lo es.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-162: Sesión y protocolo de acceso
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El cliente abre una conexión por petición (DEC-039), así que el servidor no puede asociar la sesión a la conexión. Por eso:
+
+- `INICIAR_SESION;identificador;contrasena` responde `OK;token;idUsuario;rol`. El token son 128 bits aleatorios (`SecureRandom`) en Base64 URL. `CERRAR_SESION;token` responde `OK` y es idempotente.
+- Las sesiones están en memoria del servidor (`ConcurrentHashMap` en `SesionService`). Si el servidor se reinicia, se pierden y los clientes vuelven al acceso (`SESION_NO_VALIDA`).
+- Toda otra petición se envía dentro de un sobre: `SESION;token;OPERACION;a;b`. `ManejadorPeticiones` lo valida con `VerificacionSesion` y entrega a la operación los campos de siempre. **Ninguna operación de otro caso de uso cambia su formato ni sus pruebas.**
+- En el cliente, `SesionCliente.envolver(peticion)` añade el sobre si hay sesión y devuelve la petición igual si no la hay. Cada `Servicio*Socket` lo llama en su método `enviar` (una línea en 16 clases).
+- `ManejadorPeticiones.exigirSesion(verificacion, publicas)` es opcional: sin llamarla se comporta como ahora. Se llama en el arranque real del servidor.
+- Tras entrar, `AplicacionCliente` rellena `radiodiagnostico.medico`, `.paciente` o `.usuario` con el `idUsuario` de la sesión, según el rol. Las fábricas de los servicios no cambian: es el cambio de fuente que anunciaban DEC-072, DEC-099 y DEC-111.
+- Con `-Dradiodiagnostico.modo=memoria` se puede seguir arrancando con `-Dradiodiagnostico.rol=...` para probar sin servidor (DEC-136); con sockets el acceso es obligatorio.
+- CU18 usará `VerificacionSesion` para conocer el rol en su control de permisos: CU23 identifica y CU18 autoriza.
+
+### Alternativas consideradas
+
+Añadir el token como primer campo de cada operación. Se descarta porque cambia el formato y las pruebas de los 20 casos de uso ya integrados.
+
+Controlar el acceso solo en el cliente (pantalla de acceso antes del menú). Se descarta porque el servidor seguiría atendiendo a quien envíe las peticiones sin pasar por la pantalla, y no se cumpliría que no se llegue a ningún dato clínico sin autenticarse.
+
+Un cliente de red común para los 16 servicios. Se descarta por ser una refactorización mayor que una línea por clase.
+
+### Justificación
+
+Es la forma de que el servidor exija la sesión sin cambiar las operaciones existentes (abierto/cerrado) y con el menor número de líneas tocadas en código ajeno.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-163: Estructura del servidor y del cliente de CU23
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Se sigue la estructura de CU12 y CU13 (DEC-059, DEC-091 y DEC-092):
+
+| Módulo | Clases |
+|---|---|
+| `comun` | `DatosAcceso`, `Sesion`, `ValidadorAcceso`, `ProtocoloAcceso` y el bloque `// --- CU23 ---` de `CodigoError` (`CREDENCIALES_INCORRECTAS`, `CUENTA_BLOQUEADA`, `CUENTA_DESACTIVADA`, `SESION_NO_VALIDA`) |
+| `servidor` · `autenticacion` | `IAutenticacionService` y `AutenticacionService` (iniciar sesión), `ISesionService`, `VerificacionSesion` y `SesionService` (crear, cerrar y verificar), `HasheadorContrasenas`, `AutenticacionException`, `ICredencialDAO`, `CredencialDAO` y `CuentaAcceso` |
+| `servidor` · `red` | `OperacionesAcceso` (registra las dos operaciones); `ManejadorPeticiones` gana `exigirSesion` |
+| `cliente` · `presentacion` | `PantallaAcceso` (+ FXML), sin lógica; `AplicacionCliente` arranca en ella |
+| `cliente` · `logica` | `GestorAccesoCliente` y `MensajesAcceso`; reutiliza `Resultado` |
+| `cliente` · `servicio` | `ServicioAcceso`, `ServicioAccesoSocket`, `ServicioAccesoEnMemoria`, `FabricaServicioAcceso`, `ExcepcionServicioAcceso` y `SesionCliente` |
+
+- `AutenticacionService` recibe en el constructor `ICredencialDAO`, `ISesionService`, `HasheadorContrasenas` y `Clock` (patrón de `CitaService`). `ManejadorPeticiones` recibe `VerificacionSesion`, una interfaz funcional como `ComprobacionPaciente` (DEC-064). Las pruebas usan DAO y servicios falsos hechos a mano.
+- Hasta que CU18 esté integrado, el DAO se prueba contra una tabla `usuario` mínima en H2; el nombre y tipo de las columnas de `usuario` se acuerdan con CU18 antes de implementar.
+- Con SOLID: responsabilidad única (hasheador, sesión, DAO, negocio y red separados), abierto/cerrado (el sobre de sesión no cambia las operaciones), Liskov (servicio por sockets y en memoria intercambiables), segregación (`VerificacionSesion` de un método para quien solo valida) e inversión de dependencias (los servicios dependen de interfaces).
+- La cobertura de ramas ≥ 75 % se mide sin `presentacion` (DEC-060).
+
+### Alternativas consideradas
+
+Una sola interfaz `IAutenticacionService` con iniciar, cerrar y validar. Se descarta porque obligaría a `ManejadorPeticiones` y a CU18 a depender de operaciones que no usan.
+
+Crear una entidad `Usuario` propia en `comun`. Se descarta porque ya la define CU18.
+
+### Justificación
+
+Repite la estructura de los casos de uso aprobados, reutiliza todo lo que CU12 y CU13 ya ofrecen y limita lo nuevo a lo que RF23 necesita.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-164: Alcance de CU24 «Crear copia de seguridad»
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+RF24 pide que el administrador pueda crear una copia de seguridad de la base de datos en cualquier momento. CU24 cubre dos operaciones:
+
+- **Crear una copia.** El servidor vuelca la base de datos completa (estructura y datos de todas las tablas) a un fichero SQL de su carpeta de copias, sin pararse.
+- **Ver las copias.** Lista de los ficheros de la carpeta de copias, de la más reciente a la más antigua, con nombre, fecha y hora y tamaño.
+
+La copia se queda en la máquina del servidor: el cliente no la descarga. Las copias no se borran ni se modifican desde la aplicación.
+
+Quedan fuera y se anotan como cuestiones abiertas: restaurar desde la aplicación, borrar o rotar copias antiguas, programar copias automáticas, copiar los ficheros de las imágenes de CU09 (DEC-071), registrar la copia en la auditoría de CU19 y añadir sus permisos al catálogo de CU18.
+
+La restauración se hace a mano con el procedimiento de `docs/diseno/CU24/CU24_Diseno.md`, que es el que sigue la prueba de restauración del Plan de calidad (restauración completa en menos de 30 minutos, con acta en la wiki).
+
+### Alternativas consideradas
+
+- Restaurar desde la aplicación. Se descarta: RF24 no lo pide, y sustituir la base de datos que está usando el propio servidor obliga a parar el resto de operaciones y a resolver qué pasa con las sesiones abiertas (DEC-162).
+- Descargar la copia en el cliente. Se descarta: la copia contiene datos clínicos de todos los pacientes y sacarla de la máquina del servidor aumenta el riesgo sin que RF24 lo pida. Además, habría que transferir ficheros grandes por un protocolo de líneas de texto (DEC-039).
+- Copiar también la carpeta de las imágenes. Se descarta por ahora: RF24 habla de la base de datos, y empaquetar ficheros binarios es otro problema con otra estimación.
+
+### Justificación
+
+Es lo que pide RF24, más la lista, sin la que el administrador no puede comprobar qué copias existen. Encaja en las 20 h de It24 y no cambia el código de ningún otro caso de uso (DEC-052).
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-165: Volcado de la base de datos con mysqldump
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+El volcado lo hace la herramienta del propio gestor, `mysqldump`, que el servidor ejecuta como proceso externo:
+
+```
+mysqldump --defaults-extra-file=<fichero temporal de credenciales> --single-transaction --no-tablespaces
+          --hex-blob --default-character-set=utf8mb4 --result-file=<fichero temporal> radiodiagnostico
+```
+
+- `--single-transaction`: todas las tablas son InnoDB, así que el volcado lee una instantánea consistente dentro de una transacción, sin bloquear las tablas ni parar el servidor (RN-02).
+- `--no-tablespaces`: desde MySQL 8.0.21, volcar los *tablespaces* exige el privilegio global `PROCESS`, y el usuario `radiodiagnostico` solo tiene privilegios sobre su base de datos (`00_usuario.sql`).
+- Sin `--databases`: el fichero no lleva `CREATE DATABASE` ni `USE`, así que se puede restaurar en cualquier base de datos vacía.
+- Credenciales: el servidor escribe el usuario, la contraseña, el *host* y el puerto en un fichero temporal `[client]` con permisos de solo el propietario, se lo pasa con `--defaults-extra-file` y lo borra al terminar. La contraseña nunca va en la línea de órdenes (visible con `ps`), ni en los mensajes, ni en el registro (RN-08).
+- *Host*, puerto y nombre de la base de datos se obtienen de `radiodiagnostico.bd.url` (`DatosConexionMysql`). La orden o la ruta de `mysqldump` se configura con `radiodiagnostico.copias.mysqldump` (por defecto, `mysqldump`).
+- El volcado es correcto solo si el proceso termina con código 0, el fichero no está vacío y su última línea empieza por `-- Dump completed` (la escribe `mysqldump` al terminar). Si no, es `VOLCADO_FALLIDO`.
+- Si no se puede lanzar el proceso, es `HERRAMIENTA_NO_DISPONIBLE`. Si no termina en 10 minutos, se mata y es `TIEMPO_AGOTADO` (RN-10).
+- El volcado está detrás de `IVolcadorBaseDatos`, y la ejecución del proceso detrás de `IEjecutorProcesos`. Así, el servicio y la orden se prueban sin MySQL (DEC-093).
+
+Se ha comprobado con MySQL 8.4 y la base de datos de desarrollo: la orden termina con código 0 en 0,3 s y no pide `PROCESS`. Con una contraseña incorrecta termina con código 2 y deja **un fichero vacío** con el nombre pedido, por eso se escribe primero en un temporal (DEC-166).
+
+### Alternativas consideradas
+
+- Volcado propio en Java por JDBC (leer cada tabla y escribir los `INSERT`). Se descarta: hay que reproducir los tipos, las claves y el orden de las tablas, y es más difícil que la copia sea consistente. El PUD ya preveía apoyarse en la herramienta del gestor.
+- Pasar la contraseña con `-p<contraseña>` o con la variable `MYSQL_PWD`. Se descarta: la primera se ve con `ps` y `mysqldump` avisa de que es inseguro; la segunda está desaconsejada en la documentación de MySQL.
+- Bloquear las tablas (`--lock-all-tables`). Se descarta porque pararía las demás operaciones mientras dura la copia.
+
+### Justificación
+
+Es la herramienta oficial del gestor, la copia es consistente sin parar el servidor y el resultado se restaura con el cliente `mysql` de siempre. El coste es una dependencia externa en la máquina del servidor, que se configura y cuyo fallo se informa con su propio motivo.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-166: Almacén de las copias: carpeta, nombre y publicación
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+- **Carpeta.** `radiodiagnostico.copias` (por defecto, `copias`, relativa al directorio de trabajo del servidor, como `imagenes` en DEC-071). Se crea al hacer la primera copia. Si no se puede crear o no se puede escribir en ella, el motivo es `DESTINO_NO_ESCRIBIBLE`.
+- **Nombre.** `copia_radiodiagnostico_AAAAMMDD_HHMMSS.sql`, con la fecha y la hora del reloj del servidor (`Clock`, como el resto de servicios). Si ya existe, se prueba con `_2`, `_3`… antes de `.sql`. Una copia nunca sustituye a otra.
+- **Publicación.** `mysqldump` escribe en `<nombre>.parcial`, en la misma carpeta. Solo si el volcado es correcto (DEC-165) se renombra a `<nombre>` con `Files.move` sin `REPLACE_EXISTING` (no con `ATOMIC_MOVE`, que en Linux sustituiría un fichero que ya existiera): si el destino existe, falla y se usa el siguiente nombre libre. Dentro de la misma carpeta es un renombrado, así que el fichero solo aparece con su nombre definitivo cuando está completo. Si el volcado falla, el `.parcial` se borra. Donde hay permisos POSIX, la copia publicada queda con `rw-------`, porque tiene datos clínicos.
+- **Una a la vez.** `CopiaSeguridadService` tiene un `AtomicBoolean` (`compareAndSet`): una petición que llega con otra copia en curso no espera, se rechaza con `COPIA_EN_CURSO`. No es un cerrojo reentrante, así que también se rechaza si llega por el mismo hilo.
+- **Lista.** Solo los ficheros cuyo nombre cumple `copia_radiodiagnostico_\d{8}_\d{6}(_\d+)?\.sql`, ordenados por fecha y hora del nombre y luego por sufijo, de más reciente a más antigua. Los `.parcial` que dejara un servidor caído a mitad de una copia y cualquier otro fichero se ignoran. Si la carpeta no existe, la lista está vacía.
+- **Al cliente solo le llega el nombre**, nunca la ruta del servidor (RN-08).
+
+### Alternativas consideradas
+
+- Guardar las copias en una tabla de la base de datos con su ruta. Se descarta: la copia vive fuera de la base de datos y, al restaurar una copia antigua, la tabla diría que existen copias que no estaban cuando se hizo. Leer la carpeta siempre dice la verdad.
+- Esperar a que termine la copia en curso en lugar de rechazar. Se descarta: el cliente se quedaría bloqueado sin saber por qué, y dos copias seguidas del mismo instante no aportan nada.
+
+### Justificación
+
+El nombre con fecha y hora ordena las copias y hace que una nunca pise a otra. La publicación atómica evita confundir una copia a medias con una buena, que es lo que pasaría con un fallo de `mysqldump`.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-167: Operaciones del protocolo de sockets para CU24
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Formato de DEC-057. Las dos operaciones viajan dentro del sobre de la sesión `SESION;token;…` (DEC-162):
+
+| Operación | Petición | Respuesta correcta |
+|---|---|---|
+| Crear una copia | `CREAR_COPIA_SEGURIDAD` | `OK;nombre;fechaHora;tamano` |
+| Ver las copias | `LISTAR_COPIAS_SEGURIDAD` | `OK;n;nombre1;fechaHora1;tamano1;…` |
+
+- `fechaHora` es `uuuu-MM-dd'T'HH:mm:ss` y `tamano`, el número de bytes. `n` es el número de copias (0 si no hay ninguna).
+- Si llega algún argumento, la respuesta es `PETICION_NO_VALIDA`.
+- Códigos de error nuevos, en el bloque `// --- CU24 ---` de `CodigoError`: `COPIA_EN_CURSO` y `COPIA_FALLIDA`. `COPIA_FALLIDA` lleva el motivo en el tercer campo (`Protocolo.respuestaErrorConDetalle`), que es uno de `MotivoFalloCopia`: `HERRAMIENTA_NO_DISPONIBLE`, `DESTINO_NO_ESCRIBIBLE`, `VOLCADO_FALLIDO` o `TIEMPO_AGOTADO`. El detalle técnico (la salida de error de `mysqldump`) solo va al registro del servidor.
+- Tiempo de espera en el cliente: `CREAR_COPIA_SEGURIDAD` espera la respuesta hasta 11 minutos (un minuto más que el límite del volcado, RN-10). La conexión y `LISTAR_COPIAS_SEGURIDAD` siguen con los 5 segundos de los demás servicios.
+
+### Alternativas consideradas
+
+- Crear la copia en segundo plano y que el cliente pregunte por su estado. Se descarta: con los datos del proyecto la copia tarda menos de un segundo, y añadiría una operación, un estado en el servidor y un sondeo en el cliente.
+- Un código de error por motivo. Se descarta porque los cuatro son la misma situación para el cliente (la copia no se ha hecho) y solo cambia el mensaje.
+
+### Justificación
+
+Mismo formato que el resto de casos de uso. El motivo en el detalle permite un mensaje concreto sin multiplicar los códigos de error.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-168: Estructura del servidor y del cliente de CU24
+
+**Fecha:** 14/12/2026
+
+### Decisión
+
+Mismo patrón en capas que CU20 (DEC-158) y CU16:
+
+| Capa | Módulo y paquete | Clases |
+|---|---|---|
+| Presentación | cliente · `presentacion` | `PantallaCopiasSeguridad`, `TareaCopiasSeguridad` |
+| Lógica del cliente | cliente · `logica` | `GestorCopiasSeguridadCliente`, `ResultadoCopiasSeguridad`, `MensajesCopiasSeguridad`, `FormatosCopiasSeguridad` |
+| Servicio de red | cliente · `servicio` | `ServicioCopiasSeguridad`, `ServicioCopiasSeguridadSocket`, `ServicioCopiasSeguridadEnMemoria`, `FabricaServicioCopiasSeguridad`, `ExcepcionServicioCopiasSeguridad` |
+| Contrato compartido | comun · `dominio` y `protocolo` | `CopiaSeguridad`, `MotivoFalloCopia`, `ProtocoloCopiasSeguridad` |
+| Red del servidor | servidor · `red` | `OperacionesCopiasSeguridad` |
+| Negocio | servidor · `copiasseguridad` | `ICopiaSeguridadService`, `CopiaSeguridadService`, `CopiaSeguridadException`, `AlmacenCopias` |
+| Volcado | servidor · `copiasseguridad` | `IVolcadorBaseDatos`, `VolcadorMysqldump`, `DatosConexionMysql`, `IEjecutorProcesos`, `EjecutorProcesos`, `ResultadoProceso` |
+
+- `Configuracion` añade `COPIAS` y `MYSQLDUMP` con sus valores por defecto. `Principal` crea el `VolcadorMysqldump` con la URL, el usuario y la contraseña de la base de datos y se lo pasa a una sobrecarga nueva de `Servidor.crear`. Las sobrecargas que ya existen usan un volcador «no configurado» que responde `HERRAMIENTA_NO_DISPONIBLE`, así que las pruebas de los demás casos de uso no cambian.
+- `AplicacionCliente` añade la pestaña «Copias de seguridad (CU24)» a la ventana del administrador y la pantalla `copiasseguridad` (DEC-136). La pantalla usa una tarea en segundo plano, como el resto, para no congelarse mientras dura la copia.
+- `ServicioCopiasSeguridadSocket` envuelve la petición con `SesionCliente.envolver` (DEC-162).
+- No hay tablas nuevas. No se cambia el código de ningún otro caso de uso.
+
+### Alternativas consideradas
+
+Poner la ejecución de `mysqldump` directamente en el servicio. Se descarta porque no se podría probar sin MySQL ni la herramienta instalada, y H2 no tiene `mysqldump` (DEC-093).
+
+### Justificación
+
+Mantiene la estructura que ya conoce el equipo y aísla lo único que depende del sistema operativo (lanzar un proceso) detrás de dos interfaces pequeñas que se sustituyen en las pruebas.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-169: Captura automática y centralizada de la auditoría (CU19)
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+CU19 audita las escrituras relevantes (altas, modificaciones y bajas lógicas) y los accesos a datos clínicos, incluidos los intentos fallidos o denegados; no audita las consultas que no muestran datos de paciente (RN-05).
+
+- La captura es **centralizada en `ManejadorPeticiones`**: tras atender una operación auditada, el manejador llama
+a `IAuditoriaService.registrar(DatosEventoAuditoria)` construyendo el DTO con `AuditoriaEventos`
+(`escritura`, `accesoClinico` o `intentoDenegado`) y los datos del catálogo de operaciones (operación, descripción,
+módulo/CU, entidad, identificador, paciente, resultado, motivo, detalle y `acceso_clinico`). Ningún caso de uso escribe
+directamente en la tabla `auditoria`.
+- El usuario y el rol se toman de la sesión CU23 (DEC-162); DEC-072 queda como histórico.
+- Si el registro de auditoría falla, se registra el error y se informa, pero la operación continúa y su resultado no
+se altera (RN-07).
+- Cada evento guarda **quién** (usuario y rol de la sesión CU23), **qué** (operación y
+descripción), **cuándo** (fecha y hora), **sobre qué** (módulo/CU, entidad, identificador y paciente) y el
+**resultado** con su motivo (RN-04). Los accesos a datos clínicos se marcan con `acceso_clinico = TRUE`.
+- El registro es **append-only**: `AuditoriaDAO` solo ejecuta `INSERT` y `SELECT`; no hay operación de edición ni de borrado (RN-03). La retención es indefinida y la aplicación no purga el registro (RN-10); la copia de seguridad de CU24 incluirá la tabla.
+- No se guardan datos clínicos ni texto libre con información del paciente, solo identificadores (RN-06).
+- La captura se hace **fuera de la transacción de negocio**: si falla, se informa pero no se revierte ni se altera el resultado de la operación auditada (RN-07).
+- **Alcance aprobado (CU19_Diseno.md, apartado 3.1):** se auditan todas las escrituras implementadas que modifiquen datos, todas las lecturas clínicas que accedan a datos de paciente (CU03, CU05, CU06, CU07, CU08, CU09, CU10, CU15), las escrituras/lecturas de CU01, CU02, CU04, CU14, CU17, CU20, CU22 y CU24, y los intentos de login fallidos de CU23 (`rol = DESCONOCIDO`). Nunca se registran contraseñas ni tokens. `CU18` se añadirá a este alcance cuando exista y tenga operaciones registradas en `ManejadorPeticiones`.
+
+### Alternativas consideradas
+
+Capturar manualmente en cada caso de uso. Se descarta porque duplica código y es fácil olvidar alguna escritura.
+
+Usar disparadores (`TRIGGER`) de la base de datos. Se descarta porque no conocen el usuario ni el rol de la sesión y complican la compatibilidad MySQL/H2.
+
+Interceptar las peticiones en `ManejadorPeticiones` (nivel de petición/socket). Se elige porque conoce
+la operación, el resultado de negocio y la sesión CU23; no es necesario tocar cada servicio.
+
+### Justificación
+
+Centraliza la captura en un único punto, desacopla la auditoría de la lógica de cada caso de uso y cumple la modularidad de ISO 25010. Separarla de la transacción garantiza que auditar nunca cambia el resultado de la operación.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-170: Modelo y tabla de auditoría (CU19)
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+Se añaden al módulo `comun` los `record` `EventoAuditoria`, `DatosEventoAuditoria`, `FiltroAuditoria` y `PaginaEventos`, y los enumerados `ResultadoEvento` (`EXITO`, `FALLO`, `DENEGADO`) y `TipoAuditoria` (`ACTIVIDADES`, `ACCESOS_CLINICOS`).
+
+Se crea la tabla `auditoria`:
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | `BIGINT AUTO_INCREMENT` | Clave primaria; desempata el orden |
+| `fecha_hora` | `DATETIME` | Momento del evento |
+| `id_usuario` | `VARCHAR(20)` | Identificador provisional (DEC-072) |
+| `rol` | `VARCHAR(30)` | Rol del usuario en el momento del evento |
+| `operacion` | `VARCHAR(40)` | Código de la operación |
+| `descripcion_operacion` | `VARCHAR(120)` | Descripción breve, sin datos clínicos |
+| `modulo` | `VARCHAR(10)` | Módulo o CU de origen |
+| `entidad` | `VARCHAR(30)` | Entidad afectada, si aplica |
+| `id_entidad` | `VARCHAR(40)` | Identificador de la entidad, si aplica |
+| `paciente` | `VARCHAR(20)` | Identificador del paciente, si aplica |
+| `resultado` | `VARCHAR(10)` | `EXITO`, `FALLO` o `DENEGADO` |
+| `motivo` | `VARCHAR(255)` | Motivo del fallo o de la denegación |
+| `detalle` | `VARCHAR(255)` | Descripción breve, sin datos clínicos |
+| `acceso_clinico` | `BOOLEAN` | `TRUE` si el evento es un acceso a datos clínicos |
+
+- **No hay claves ajenas**: la auditoría debe sobrevivir a las bajas lógicas y no existe tabla `usuario` hasta CU23; paciente y usuario se guardan como identificadores.
+- Hay índices por `fecha_hora`, `(id_usuario, fecha_hora)`, `(modulo, fecha_hora)`, `(paciente, fecha_hora)` y `(acceso_clinico, fecha_hora)` para los filtros y el orden.
+- `acceso_clinico` evita deducir el tipo de acceso del texto libre y permite resolver el flujo 6.3 con la misma consulta.
+- La tabla es compatible con MySQL y H2 en modo MySQL (DEC-093).
+
+### Alternativas consideradas
+
+Guardar el evento como un `TEXT` con JSON. Se descarta porque los filtros por usuario, módulo, paciente y resultado obligarían a leer y parsear toda la tabla.
+
+Crear una tabla por módulo. Se descarta porque la consulta del administrador es transversal y necesitaría unir todas.
+
+Poner claves ajenas a `paciente` y `usuario`. Se descarta porque la auditoría no debe impedir la baja lógica de un paciente y el usuario aún no existe.
+
+### Justificación
+
+Un modelo plano, con índices por los filtros reales, resuelve la consulta paginada en el servidor y conserva el histórico aunque cambien o se den de baja las entidades auditadas.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-171: Servicio de consulta de solo lectura y autorización (CU19)
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+CU19 tiene su propio servicio (`IAuditoriaService` / `AuditoriaService`) y su propio DAO (`IAuditoriaDAO` / `AuditoriaDAO`) en el paquete `servidor.auditoria`, además de `AuditoriaEventos`, `AutorizacionAuditoria`, `ValidadorAuditoria` y `AuditoriaException`.
+
+- `registrar(datos)` completa la fecha con el `Clock` y hace un `INSERT`; no modifica otras tablas.
+- `consultar(filtros, pagina, tamano)` valida los filtros, autoriza al administrador, cuenta el total y devuelve una página de 50 eventos como máximo, ordenada por `fecha_hora DESC, id DESC`. La ventana por defecto es Desde = hoy − 30 días y Hasta = hoy, ambas inclusive.
+- `tipo = ACCESOS_CLINICOS` añade `acceso_clinico = TRUE`; el flujo 6.3 no tiene servicio propio.
+- Si se filtra por paciente, se comprueba con `IPacienteService.comprobar` (FA-03).
+- `obtener(idEvento)` devuelve todos los campos del evento o `EVENTO_NO_ENCONTRADO`.
+- Si el rol no es administrador, se registra un intento `DENEGADO` y se lanza `ACCESO_DENEGADO` (FA-05). Es el único caso en que una consulta escribe: el intento denegado.
+- La consulta en sí es de solo lectura (CA-12) y no se guarda ni se exporta.
+
+### Alternativas consideradas
+
+Paginar en el cliente trayendo todos los eventos. Se descarta porque el registro crece sin límite y la consulta debe filtrar y paginar en el servidor (ISO 25010, eficiencia).
+
+Filtrar en memoria en el servicio. Se descarta por el mismo motivo: el `WHERE` y el `COUNT(*)` van a la base de datos.
+
+### Justificación
+
+Repite la estructura de CU03, CU05 y CU21: un servicio de consulta de solo lectura con un DAO que únicamente lee, más un punto de captura separado. La autorización se concentra en `AutorizacionAuditoria`.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-172: Protocolo de sockets y errores de CU19
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+Se añade `ProtocoloAuditoria` (módulo `comun`) con el formato y escape de DEC-057:
+
+- `CONSULTAR_ACTIVIDADES;desde;hasta;usuario;operacion;paciente;resultado;pagina;tamano` → `OK;total;pagina;tamano;<evento>*n`.
+- `CONSULTAR_ACCESOS_CLINICOS;desde;hasta;usuario;operacion;paciente;resultado;pagina;tamano` → igual que la anterior, restringida a accesos clínicos.
+- `OBTENER_EVENTO;idEvento` → `OK;<evento>`.
+
+`<evento>` tiene 14 campos: `id;fechaHora;usuario;rol;operacion;descripcionOperacion;modulo;entidad;idEntidad;paciente;resultado;motivo;detalle;accesoClinico`.
+
+- `desde` y `hasta` son `aaaa-mm-dd`; `fechaHora` es `aaaa-mm-ddThh:mm:ss`.
+- Los campos opcionales van vacíos; un texto con «;» se conserva por el escape.
+- Errores: se reutilizan `CAMPO_OBLIGATORIO`, `CAMPO_NO_VALIDO` (con el campo), `PACIENTE_NO_ENCONTRADO`, `PETICION_NO_VALIDA` y `ERROR_INTERNO`. Se añaden al bloque `// --- CU19 ---` de `CodigoError` los códigos `ACCESO_DENEGADO` y `EVENTO_NO_ENCONTRADO`. `SIN_CONEXION` y `RESPUESTA_NO_VALIDA` los genera solo el cliente.
+
+### Alternativas consideradas
+
+Reutilizar `ProtocoloOperaciones` (CU22) o `ProtocoloEstadisticas` (CU21). Se descarta porque la consulta de auditoría tiene sus propios filtros y su propio formato de evento.
+
+### Justificación
+
+Mantiene la forma del resto de protocolos y aísla CU19, sin cambiar los contratos de otros casos de uso.
+
+### Estado
+
+✅ Aprobada
+
+---
+
+## DEC-173: Estructura del cliente y pantalla de auditoría (CU19)
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaAuditoria` (+ FXML) y `TareaAuditoria`. Sin lógica |
+| Lógica (`logica`) | `GestorAuditoriaCliente`, `ResultadoAuditoria`, `MensajesAuditoria` y `FormatosAuditoria` |
+| Servicio de red (`servicio`) | `IServicioAuditoria`, `ServicioAuditoriaSocket`, `ServicioAuditoriaEnMemoria`, `FabricaServicioAuditoria` y `ExcepcionServicioAuditoria` |
+
+- Es la pestaña «Auditoría (CU19)» de la ventana del administrador. También se abre con `-Dradiodiagnostico.pantalla=auditoria`.
+- El usuario y el rol se toman de la sesión CU23 (`SesionCliente`); DEC-072 queda como histórico.
+- Una sola pantalla con los filtros (Desde y Hasta por defecto los últimos 30 días, Usuario, Operación/módulo, Paciente y Resultado), una tabla paginada de 50 eventos por página y un panel de detalle. No ofrece acciones de modificación, borrado, exportación ni impresión.
+- Si faltan datos o no hay conexión, se marca el campo o se avisa conservando los filtros escritos (FA-01, FA-06, CA-08, CA-14).
+- La lógica se concentra en `GestorAuditoriaCliente`, que es lo único que se prueba con JUnit; la cobertura excluye el paquete `presentacion` (DEC-060). El cliente nunca accede a la base de datos: todo pasa por sockets (DEC-039).
+
+### Alternativas consideradas
+
+Una pantalla distinta para los accesos clínicos. Se descarta porque el flujo 6.3 solo cambia el filtro; una pestaña o un selector dentro de la misma pantalla evita duplicar la tabla y el detalle.
+
+Permitir exportar el registro a CSV. Se descarta porque la especificación no lo pide y amplía el alcance.
+
+### Justificación
+
+Repite la estructura de CU03, CU05 y CU21 y mantiene la pantalla sin lógica, con el rol de la
+sesión CU23 (DEC-072 queda como histórico).
+
+### Estado
+
+✅ Aprobada
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -4088,3 +5002,11 @@ Repite la estructura de CU03 y CU04 y mantiene la pantalla sin lógica, con el D
 | 13/12/2026 | Incorporadas las decisiones DEC-137 a DEC-142 derivadas del análisis y diseño de CU04 (alcance, modelo y validación, servicio y reglas, protocolo, tablas y estructura del cliente), pendientes de aprobación. |
 | 13/12/2026 | Incorporadas las decisiones DEC-143 a DEC-146 derivadas del análisis y diseño de CU05 (servicio de consulta de solo lectura, protocolo, semántica de la próxima revisión y estructura del cliente), pendientes de aprobación. |
 | 14/12/2026 | Aprobadas todas las decisiones que estaban pendientes de aprobación (DEC-110 a DEC-116 y DEC-118 a DEC-146), antes de la *release* 0.3.0. |
+| 14/12/2026 | Incorporadas las decisiones DEC-147 a DEC-152 derivadas del análisis y diseño de CU17 (alcance, modelo y validación, servicio y reglas, protocolo, tabla del horario y estructura del cliente), pendientes de aprobación. |
+| 14/12/2026 | Incorporadas las decisiones DEC-153 a DEC-158 derivadas del análisis y diseño de CU20 (alcance y modelo de los sistemas externos, servicio y reglas, adaptadores y sistema externo simulado, protocolo, tabla y estructura del cliente), pendientes de aprobación. |
+| 14/12/2026 | Incorporada la decisión DEC-159 (unificación de las dos últimas *releases*, `v0.4.0` y `v1.0.0`, en la entrega final `v1.0.0` por falta de tiempo y eficiencia) y actualizados el Plan de Gestión de la Configuración y la guía de versionado (versión 2.2). |
+| 14/12/2026 | Incorporadas las decisiones DEC-160 a DEC-163 derivadas del análisis y diseño de CU23 (alcance y reglas de acceso, almacenamiento de las credenciales, sesión y protocolo, y estructura del servidor y del cliente), pendientes de aprobación. |
+| 14/12/2026 | Incorporadas las decisiones DEC-164 a DEC-168 derivadas del análisis y diseño de CU24 (alcance, volcado con mysqldump, almacén de las copias, protocolo y estructura del servidor y del cliente), pendientes de aprobación. |
+| 15/12/2026 | Actualizada DEC-166 durante la implementación del servidor de CU24: la copia se publica con `Files.move` sin `ATOMIC_MOVE` (que en Linux sustituiría un fichero existente), queda con permisos `rw-------`, y la copia en curso se controla con un `AtomicBoolean` en lugar de un `ReentrantLock`. |
+| 15/12/2026 | Incorporadas las decisiones DEC-169 a DEC-173 derivadas del diseño de CU19 (captura automática y centralizada, modelo y tabla de auditoría, servicio de solo lectura y autorización, protocolo de sockets y estructura del cliente), pendientes de aprobación. |
+| 15/12/2026 | Aprobadas todas las decisiones que estaban pendientes de aprobación (DEC-147 a DEC-158 y DEC-160 a DEC-173), antes de la *release* 1.0.0. |

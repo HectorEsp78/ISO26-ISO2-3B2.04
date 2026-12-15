@@ -23,6 +23,12 @@ public final class Configuracion {
     /** Carpeta donde se guardan los ficheros de las imágenes diagnósticas (DEC-071). */
     public static final String IMAGENES = "radiodiagnostico.imagenes";
     public static final String IMAGENES_POR_DEFECTO = "imagenes";
+    /** Carpeta donde se guardan las copias de seguridad de CU24 (DEC-166). */
+    public static final String COPIAS = "radiodiagnostico.copias";
+    public static final String COPIAS_POR_DEFECTO = "copias";
+    /** Orden o ruta de mysqldump, la herramienta de volcado de CU24 (DEC-165). */
+    public static final String MYSQLDUMP = "radiodiagnostico.copias.mysqldump";
+    public static final String MYSQLDUMP_POR_DEFECTO = "mysqldump";
 
     private final UnaryOperator<String> propiedadesSistema;
     private final UnaryOperator<String> entorno;

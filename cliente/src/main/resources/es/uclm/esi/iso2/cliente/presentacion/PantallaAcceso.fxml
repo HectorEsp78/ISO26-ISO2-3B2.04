@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaAcceso (CU23): identificador y contraseña -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaAcceso"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Radiodiagnóstico" styleClass="titulo"/>
+            <Label text="Inicia sesión para continuar." styleClass="nota"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="8">
+            <padding><Insets top="18" right="24" bottom="14" left="24"/></padding>
+            <Label text="Identificador"/>
+            <TextField fx:id="campoIdentificador" promptText="Identificador, DNI/NIE o usuario" onAction="#entrar"/>
+            <Label text="Contraseña"/>
+            <PasswordField fx:id="campoContrasena" onAction="#entrar"/>
+            <Button fx:id="botonEntrar" text="Entrar" defaultButton="true" onAction="#entrar"
+                    styleClass="boton-principal" maxWidth="Infinity"/>
+        </VBox>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>

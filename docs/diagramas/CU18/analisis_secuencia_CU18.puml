@@ -1,0 +1,172 @@
+@startuml analisis_secuencia_CU18
+skinparam style strictuml
+skinparam shadowing false
+autonumber
+hide footbox
+
+title Diagrama de Secuencia de Análisis - CU18: Gestionar roles y permisos
+
+actor "Administrador\ndel Sistema" as Adm
+actor "Servicio / Petición\n(CU01–CU24)" as Srv
+boundary "PantallaRolesPermisos" as P <<boundary>>
+boundary "FormularioUsuarioRol" as F <<boundary>>
+control "GestorRolesPermisos" as G <<control>>
+entity "UsuarioSistema" as U <<entity>>
+entity "RolSistema" as R <<entity>>
+entity "PermisoSistema" as Perm <<entity>>
+entity "AsignacionPermisoRol" as Asig <<entity>>
+
+== 6.1. Consultar y filtrar usuarios del sistema ==
+Adm -> P : Acceder a «Roles y permisos (CU18)» e indicar filtros (texto, rol, estado)
+activate P
+P -> G : consultarUsuarios(filtro)
+activate G
+G -> U : buscar(filtro)
+activate U
+U --> G : listaOrdenadaPorId
+deactivate U
+
+alt Hay usuarios coincidentes
+  G --> P : listaUsuarios
+  P --> Adm : Mostrar tabla de usuarios
+  Adm -> P : Seleccionar un usuario
+  P -> G : consultarPermisosRol(usuario.rol)
+  G -> Asig : listarPorRol(usuario.rol)
+  activate Asig
+  Asig --> G : permisosEfectivos
+  deactivate Asig
+  G --> P : permisosEfectivos
+  P --> Adm : Mostrar resumen y permisos efectivos del usuario
+else Sin resultados (FA-07)
+  G --> P : lista vacía
+  P --> Adm : Informar de que no hay usuarios para esos criterios
+end
+deactivate G
+
+== 6.2. Registrar o modificar usuario y su rol asignado ==
+Adm -> P : Pulsar «Nuevo usuario» o «Modificar»
+P -> F : abrirFormulario(usuarioOpcional, roles)
+activate F
+alt Administrador completa datos y confirma
+  Adm -> F : Introducir identificador, nombre completo, rol y confirmar
+  F -> G : registrarOModificarUsuario(idUsuario, nombreCompleto, rol)
+  activate G
+  G -> R : comprobarExiste(rol)
+  activate R
+  R --> G : rolValido
+  deactivate R
+  G -> U : comprobarUnicidadYUltimoAdmin(idUsuario, rol)
+  activate U
+  U --> G : resultadoValidacion
+  deactivate U
+
+  alt Datos válidos, rol existente, sin duplicado y sin perder último admin (RN-02 a RN-06)
+    G -> U : guardar(usuario) [estado = ACTIVO en alta]
+    activate U
+    U --> G : usuarioGuardado
+    deactivate U
+    G --> F : usuarioGuardado
+    F --> P : Cerrar formulario y refrescar tabla
+    P --> Adm : Confirmar operación
+  else Dato inválido (FA-01), duplicado (FA-02), inexistente (FA-03), rol inválido (FA-04) o último admin (FA-05)
+    G --> F : Motivo del rechazo
+    F --> Adm : Mostrar error sin guardar cambios
+  end
+  deactivate G
+else Administrador cancela (FA-09)
+  Adm -> F : Cancelar
+  F --> P : Cerrar formulario sin guardar
+end
+deactivate F
+
+== 6.3. Activar o desactivar un usuario (baja lógica) ==
+Adm -> P : Seleccionar usuario y pulsar «Desactivar» / «Activar»
+P --> Adm : Pedir confirmación del cambio de estado
+alt Administrador confirma
+  Adm -> P : Confirmar cambio de estado
+  P -> G : cambiarEstadoUsuario(idUsuario, nuevoEstado)
+  activate G
+  G -> U : buscarPorId(idUsuario)
+  activate U
+  U --> G : usuario
+  deactivate U
+
+  alt Usuario existe y si es ADMINISTRADOR permanecen otros administradores activos (RN-06, RN-09)
+    G -> U : actualizarEstado(idUsuario, nuevoEstado)
+    activate U
+    U --> G : usuarioActualizado
+    deactivate U
+    G --> P : usuarioActualizado
+    P --> Adm : Confirmar cambio de estado y refrescar tabla
+  else No existe (FA-03) o es el último administrador activo (FA-05)
+    G --> P : Motivo del rechazo
+    P --> Adm : Mostrar error sin modificar estado
+  end
+  deactivate G
+else Administrador desiste (FA-09)
+  Adm -> P : Cancelar
+  P --> Adm : Mantener estado actual
+end
+
+== 6.4. Consultar y gestionar permisos de un rol ==
+Adm -> P : Abrir pestaña «Matriz de permisos» y seleccionar un rol
+P -> G : consultarPermisosRol(rol)
+activate G
+G -> Perm : listarCatalogo()
+activate Perm
+Perm --> G : catalogoPermisos
+deactivate Perm
+G -> Asig : listarPorRol(rol)
+activate Asig
+Asig --> G : permisosConcedidos
+deactivate Asig
+G --> P : catalogo + concedidos
+deactivate G
+P --> Adm : Mostrar matriz de casillas (permiso crítico marcado en ADMINISTRADOR)
+
+Adm -> P : Marcar/desmarcar permisos y pulsar «Guardar permisos»
+P -> G : actualizarPermisosRol(rol, codigosPermiso)
+activate G
+G -> Perm : validarCodigosExisten(codigosPermiso)
+activate Perm
+Perm --> G : todosValidos
+deactivate Perm
+
+alt Rol válido, permisos en catálogo y sin revocar GESTIONAR_ROLES_PERMISOS de ADMINISTRADOR (RN-07, RN-08)
+  G -> Asig : reemplazarPermisosRol(rol, codigosPermiso) [operación atómica]
+  activate Asig
+  Asig --> G : ok
+  deactivate Asig
+  G --> P : Confirmación
+  P --> Adm : Mostrar confirmación de matriz actualizada
+else Permiso inexistente (FA-04) o permiso protegido revocado (FA-06)
+  G --> P : Error (PERMISO_NO_ENCONTRADO / PERMISO_PROTEGIDO)
+  P --> Adm : Mostrar error sin alterar la matriz
+end
+deactivate G
+deactivate P
+
+== 6.5. Comprobación transversal de permisos en el servidor ==
+Srv -> G : comprobarPermiso(idUsuario, codigoPermiso)
+activate G
+G -> U : buscarPorId(idUsuario)
+activate U
+U --> G : usuario
+deactivate U
+
+alt Usuario existe y está ACTIVO (RN-09)
+  G -> Asig : tienePermiso(usuario.rol, codigoPermiso)
+  activate Asig
+  Asig --> G : autorizado
+  deactivate Asig
+  alt Tiene permiso (RN-10)
+    G --> Srv : Autorizado
+  else Carece de permiso (FA-08)
+    G --> Srv : ACCESO_DENEGADO (codigoPermiso)
+  end
+else Usuario inexistente o INACTIVO (FA-08)
+  G --> Srv : ACCESO_DENEGADO
+end
+deactivate G
+
+@enduml

@@ -145,4 +145,59 @@ public enum CodigoError {
     // --- CU04 ---
     /** Ya hay una encuesta de ese paciente para esa prueba; solo se puede valorar una vez (RN-06, DEC-139). */
     ENCUESTA_YA_EXISTE,
+
+    // --- CU17 ---
+    /** Ya hay un tipo de prueba con ese nombre, sin distinguir mayúsculas (RN-03, DEC-149). */
+    TIPO_PRUEBA_DUPLICADO,
+    /** Dos tramos del mismo día del horario del centro se solapan (RN-07, DEC-148). */
+    HORARIO_SOLAPADO,
+
+    // --- CU20 ---
+    /** No existe ningún sistema externo con ese identificador (FA-05, DEC-154). */
+    SISTEMA_EXTERNO_NO_ENCONTRADO,
+    /** Ya hay un sistema externo con ese nombre, sin distinguir mayúsculas (RN-02, DEC-154). */
+    SISTEMA_EXTERNO_DUPLICADO,
+    /** El sistema externo está desactivado y no se puede probar su conexión (RN-05, DEC-154). */
+    SISTEMA_EXTERNO_INACTIVO,
+
+    // --- CU23 ---
+    /** El identificador no existe o la contraseña no coincide; no se dice cuál (RN-02, DEC-160). */
+    CREDENCIALES_INCORRECTAS,
+    /** La cuenta está bloqueada por intentos fallidos; el detalle son los minutos que faltan (RN-03). */
+    CUENTA_BLOQUEADA,
+    /** La contraseña es correcta pero el usuario está desactivado (RN-06). */
+    CUENTA_DESACTIVADA,
+    /** No hay sesión o el token no es válido, o la sesión se ha cerrado (DEC-162). */
+    SESION_NO_VALIDA,
+
+    // --- CU24 ---
+    /** Ya hay una copia de seguridad en curso en el servidor (RN-04, DEC-166). */
+    COPIA_EN_CURSO,
+    /** No se ha podido crear la copia; el detalle es un {@code MotivoFalloCopia} (DEC-167). */
+    COPIA_FALLIDA,
+
+    // --- CU18 / CU19 ---
+    /**
+     * El usuario no existe, está inactivo o su rol no posee el permiso requerido (CU18); o la sesión
+     * no tiene rol administrador para consultar la auditoría (CU19, FA-05, DEC-169).
+     */
+    ACCESO_DENEGADO,
+
+    // --- CU18 ---
+    /** Ya existe un usuario con ese identificador (RN-04, FA-02). */
+    USUARIO_DUPLICADO,
+    /** No existe ningún usuario con ese identificador (FA-03). */
+    USUARIO_NO_ENCONTRADO,
+    /** El rol indicado no existe en el sistema (RN-05, FA-04). */
+    ROL_NO_ENCONTRADO,
+    /** Algún código de permiso no pertenece al catálogo del sistema (RN-07, FA-04). */
+    PERMISO_NO_ENCONTRADO,
+    /** No se puede desactivar ni cambiar de rol al último administrador activo (RN-06, FA-05). */
+    ULTIMO_ADMINISTRADOR,
+    /** No se puede revocar el permiso protegido GESTIONAR_ROLES_PERMISOS del rol ADMINISTRADOR (RN-08, FA-06). */
+    PERMISO_PROTEGIDO,
+
+    // --- CU19 ---
+    /** No existe ningún evento de auditoría con ese identificador (CA-07, DEC-169). */
+    EVENTO_NO_ENCONTRADO,
 }

@@ -1,0 +1,94 @@
+@startuml analisis_clases_CU18
+skinparam style strictuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+!pragma layout smetana
+top to bottom direction
+allowmixing
+
+title Diagrama de Clases de Análisis - CU18: Gestionar roles y permisos
+
+actor "Administrador\ndel Sistema" as Adm
+actor "Servicio / Petición\n(CU01–CU24)" as Srv
+
+class "PantallaRolesPermisos" <<boundary>> {
+  + mostrarUsuarios(usuarios)
+  + mostrarPermisosEfectivosUsuario(usuario, permisos)
+  + mostrarMatrizPermisos(rol, catalogo, concedidos)
+  + mostrarSinResultados()
+  + pedirConfirmacionCambioEstado(usuario)
+  + mostrarMensajeExito(mensaje)
+  + mostrarMensajeError(mensaje)
+}
+
+class "FormularioUsuarioRol" <<boundary>> {
+  + mostrarFormularioAlta(roles)
+  + mostrarFormularioModificacion(usuario, roles)
+  + recogerDatosUsuario()
+  + mostrarErrorValidacion(campo, mensaje)
+}
+
+class "GestorRolesPermisos" <<control>> {
+  + consultarUsuarios(filtro)
+  + registrarUsuario(idUsuario, nombreCompleto, rol)
+  + modificarUsuario(idUsuario, nombreCompleto, rol)
+  + cambiarEstadoUsuario(idUsuario, activo)
+  + consultarCatalogoPermisos()
+  + consultarPermisosRol(rol)
+  + actualizarPermisosRol(rol, codigosPermiso)
+  + comprobarPermiso(idUsuario, codigoPermiso)
+}
+
+class "UsuarioSistema" <<entity>> {
+  - idUsuario: String
+  - nombreCompleto: String
+  - rol: PACIENTE | MEDICO | ADMINISTRATIVO | ADMINISTRADOR
+  - estado: ACTIVO | INACTIVO
+  - fechaAlta: DateTime
+  + estaActivo(): boolean
+  + esAdministrador(): boolean
+  + cambiarRol(nuevoRol)
+  + cambiarEstado(nuevoEstado)
+}
+
+class "RolSistema" <<entity>> {
+  - codigo: PACIENTE | MEDICO | ADMINISTRATIVO | ADMINISTRADOR
+  - descripcion: String
+}
+
+class "PermisoSistema" <<entity>> {
+  - codigo: String
+  - descripcion: String
+  - moduloCU: String
+}
+
+class "AsignacionPermisoRol" <<entity>> {
+  - codigoRol: RolSistema
+  - codigoPermiso: String
+}
+
+Adm -- "PantallaRolesPermisos" : consulta usuarios, gestiona estado y matriz
+Adm -- "FormularioUsuarioRol" : registra y modifica usuarios
+Srv -- "GestorRolesPermisos" : solicita comprobación transversal (6.5)
+
+"PantallaRolesPermisos" ..> "FormularioUsuarioRol" : abre (6.2)
+"PantallaRolesPermisos" ..> "GestorRolesPermisos" : consulta, cambia estado y guarda matriz
+"FormularioUsuarioRol" ..> "GestorRolesPermisos" : envía alta o modificación
+
+"GestorRolesPermisos" --> "UsuarioSistema" : consulta, crea y actualiza (RN-03 a RN-06)
+"GestorRolesPermisos" --> "RolSistema" : valida catálogo de 4 roles (RN-02, RN-05)
+"GestorRolesPermisos" --> "PermisoSistema" : valida catálogo de permisos (RN-07)
+"GestorRolesPermisos" --> "AsignacionPermisoRol" : consulta y actualiza atómicamente (RN-07, RN-08)
+
+"UsuarioSistema" "0..*" --> "1" "RolSistema" : tiene asignado
+"RolSistema" "1" *-- "0..*" "AsignacionPermisoRol" : posee
+"AsignacionPermisoRol" "0..*" --> "1" "PermisoSistema" : concede
+
+note bottom of "AsignacionPermisoRol"
+  Salvaguardas críticas:
+  - Al menos 1 ADMINISTRADOR ACTIVO (RN-06).
+  - GESTIONAR_ROLES_PERMISOS protegido en ADMINISTRADOR (RN-08).
+  - Usuario INACTIVO siempre recibe ACCESO_DENEGADO (RN-09, RN-10).
+end note
+
+@enduml
