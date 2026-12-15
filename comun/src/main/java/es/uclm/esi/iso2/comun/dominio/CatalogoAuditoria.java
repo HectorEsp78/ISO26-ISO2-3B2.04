@@ -49,21 +49,21 @@ public final class CatalogoAuditoria {
 
         // CU01
         m.put("CONFIRMAR_CITA", new DescriptorAuditoria("CONFIRMAR_CITA", "Confirmación de cita por el paciente",
-                "CU01", "CITA", true, 0, -1));
+                "CU01", "CITA", true, 0, 1));
         m.put("SOLICITAR_CAMBIO_CITA", new DescriptorAuditoria("SOLICITAR_CAMBIO_CITA",
-                "Solicitud de cambio de cita", "CU01", "CITA", true, 0, -1));
+                "Solicitud de cambio de cita", "CU01", "CITA", true, 0, 1));
         m.put("CANCELAR_CITA_PACIENTE", new DescriptorAuditoria("CANCELAR_CITA_PACIENTE",
-                "Cancelación de cita por el paciente", "CU01", "CITA", true, 0, -1));
+                "Cancelación de cita por el paciente", "CU01", "CITA", true, 0, 1));
 
         // CU02
         m.put("ABRIR_NOTIFICACION", new DescriptorAuditoria("ABRIR_NOTIFICACION", "Apertura de notificación", "CU02",
-                "NOTIFICACION", false, 1, 0));
+                "NOTIFICACION", false, 1, -1));
 
         // CU06
         m.put("CREAR_SOLICITUD", new DescriptorAuditoria("CREAR_SOLICITUD", "Creación de solicitud", "CU06",
                 "SOLICITUD", true, -2, 1));
         m.put("OBTENER_SOLICITUD", new DescriptorAuditoria("OBTENER_SOLICITUD", "Consulta de solicitud", "CU06",
-                "SOLICITUD", true, 0, -1));
+                "SOLICITUD", true, 1, -1));
         m.put("BUSCAR_SOLICITUDES", new DescriptorAuditoria("BUSCAR_SOLICITUDES", "Búsqueda de solicitudes", "CU06",
                 "SOLICITUD", true, -1, 1));
 
@@ -129,7 +129,7 @@ public final class CatalogoAuditoria {
         m.put("ELIMINAR_AGENDA", new DescriptorAuditoria("ELIMINAR_AGENDA", "Eliminación de agenda", "CU14",
                 "AGENDA", false, 0, -1));
         m.put("ANADIR_FRANJA", new DescriptorAuditoria("ANADIR_FRANJA", "Alta de franja", "CU14", "FRANJA", false,
-                0, -1));
+                -2, -1));
         m.put("MODIFICAR_FRANJA", new DescriptorAuditoria("MODIFICAR_FRANJA", "Modificación de franja", "CU14",
                 "FRANJA", false, 1, -1));
         m.put("BLOQUEAR_FRANJA", new DescriptorAuditoria("BLOQUEAR_FRANJA", "Bloqueo de franja", "CU14", "FRANJA",

@@ -6,6 +6,7 @@ import es.uclm.esi.iso2.comun.dominio.EventoAuditoria;
 import es.uclm.esi.iso2.comun.dominio.FiltroAuditoria;
 import es.uclm.esi.iso2.comun.dominio.PaginaEventos;
 import es.uclm.esi.iso2.comun.dominio.ResultadoEvento;
+import es.uclm.esi.iso2.comun.dominio.Rol;
 import es.uclm.esi.iso2.comun.dominio.Sesion;
 import es.uclm.esi.iso2.comun.dominio.TipoAuditoria;
 import es.uclm.esi.iso2.comun.dominio.ValidadorAuditoria;
@@ -37,10 +38,12 @@ public class AuditoriaService implements IAuditoriaService {
 
     @Override
     public long registrar(DatosEventoAuditoria datos) {
+        Rol rol = datos.rol() == null ? Rol.DESCONOCIDO : datos.rol();
+        ResultadoEvento resultado = datos.resultado() == null ? ResultadoEvento.FALLO : datos.resultado();
         EventoAuditoria evento = new EventoAuditoria(0, LocalDateTime.now(reloj),
-                texto(datos.idUsuario()), datos.rol(), texto(datos.operacion()),
+                texto(datos.idUsuario()), rol, texto(datos.operacion()),
                 texto(datos.descripcionOperacion()), texto(datos.modulo()), texto(datos.entidad()),
-                texto(datos.idEntidad()), texto(datos.paciente()), datos.resultado(), texto(datos.motivo()),
+                texto(datos.idEntidad()), texto(datos.paciente()), resultado, texto(datos.motivo()),
                 texto(datos.detalle()), datos.accesoClinico());
         try {
             return dao.insertar(evento);

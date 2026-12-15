@@ -5,6 +5,11 @@ import es.uclm.esi.iso2.comun.protocolo.ProtocoloAcceso;
 import es.uclm.esi.iso2.servidor.agendas.AgendaDAO;
 import es.uclm.esi.iso2.servidor.agendas.AgendaService;
 import es.uclm.esi.iso2.servidor.agendas.IAgendaService;
+import es.uclm.esi.iso2.servidor.auditoria.AuditoriaDAO;
+import es.uclm.esi.iso2.servidor.auditoria.AuditoriaService;
+import es.uclm.esi.iso2.servidor.auditoria.IAuditoriaDAO;
+import es.uclm.esi.iso2.servidor.auditoria.IAuditoriaService;
+import es.uclm.esi.iso2.servidor.auditoria.ResolutorPacienteAuditoria;
 import es.uclm.esi.iso2.servidor.autenticacion.AutenticacionService;
 import es.uclm.esi.iso2.servidor.autenticacion.CredencialDAO;
 import es.uclm.esi.iso2.servidor.autenticacion.HasheadorContrasenas;
@@ -64,6 +69,7 @@ import es.uclm.esi.iso2.servidor.pruebas.SolicitudesDePruebaAdapter;
 import es.uclm.esi.iso2.servidor.red.ManejadorPeticiones;
 import es.uclm.esi.iso2.servidor.red.OperacionesAcceso;
 import es.uclm.esi.iso2.servidor.red.OperacionesAgendas;
+import es.uclm.esi.iso2.servidor.red.OperacionesAuditoria;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitas;
 import es.uclm.esi.iso2.servidor.red.OperacionesCitasPaciente;
 import es.uclm.esi.iso2.servidor.red.OperacionesConsultaSeguimientos;
@@ -285,6 +291,13 @@ public final class Servidor implements AutoCloseable {
             manejador.exigirSesion(sesiones, Set.of(Protocolo.PING, ProtocoloAcceso.INICIAR_SESION,
                     ProtocoloAcceso.CERRAR_SESION));
         }
+
+        IAuditoriaDAO auditoriaDao = new AuditoriaDAO(conexiones);
+        IAuditoriaService auditoria = new AuditoriaService(auditoriaDao, comprobadorPacientes,
+                Clock.systemDefaultZone());
+        manejador.configurarAuditoria(auditoria,
+                new ResolutorPacienteAuditoria(pruebas, citas, solicitudes));
+        OperacionesAuditoria.registrar(manejador, auditoria);
 
         // Revisión periódica de avisos de citas (DEC-105) y de seguimientos (CU07, RN-07), cada hora y al arrancar.
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,

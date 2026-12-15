@@ -275,6 +275,8 @@ public class AplicacionCliente extends Application {
                 abrirMenuPaciente(ventana);
             }
             case ADMINISTRADOR -> abrirMenuAdministrador(ventana);
+            case DESCONOCIDO -> {
+            }
         }
     }
 

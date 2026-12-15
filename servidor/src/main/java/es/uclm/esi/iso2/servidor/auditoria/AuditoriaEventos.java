@@ -16,7 +16,7 @@ public final class AuditoriaEventos {
             String modulo) {
         String usuario = sesion == null || sesion.idUsuario() == null || sesion.idUsuario().isEmpty()
                 ? "desconocido" : sesion.idUsuario();
-        Rol rol = sesion == null || sesion.rol() == null ? Rol.PACIENTE : sesion.rol();
+        Rol rol = sesion == null || sesion.rol() == null ? Rol.DESCONOCIDO : sesion.rol();
         return new DatosEventoAuditoria(usuario, rol, operacion, descripcion, modulo, "AUDITORIA", "", "",
                 ResultadoEvento.DENEGADO, "ACCESO_DENEGADO", "", false);
     }
