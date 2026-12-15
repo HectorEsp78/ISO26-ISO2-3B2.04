@@ -175,4 +175,10 @@ public enum CodigoError {
     COPIA_EN_CURSO,
     /** No se ha podido crear la copia; el detalle es un {@code MotivoFalloCopia} (DEC-167). */
     COPIA_FALLIDA,
+
+    // --- CU19 ---
+    /** La sesión no tiene rol administrador para consultar la auditoría (FA-05, DEC-169). */
+    ACCESO_DENEGADO,
+    /** No existe ningún evento de auditoría con ese identificador (CA-07, DEC-169). */
+    EVENTO_NO_ENCONTRADO,
 }
