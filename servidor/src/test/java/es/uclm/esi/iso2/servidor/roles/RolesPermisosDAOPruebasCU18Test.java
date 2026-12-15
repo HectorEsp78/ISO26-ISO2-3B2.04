@@ -13,6 +13,7 @@ import es.uclm.esi.iso2.servidor.persistencia.ErrorPersistencia;
 import es.uclm.esi.iso2.servidor.persistencia.FabricaConexiones;
 import es.uclm.esi.iso2.servidor.persistencia.ScriptSql;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -64,26 +65,29 @@ class RolesPermisosDAOPruebasCU18Test {
         assertEquals(List.of("recepcion1"),
                 ids(dao.buscarUsuarios(new FiltroUsuariosDTO("recep", Rol.ADMINISTRATIVO, true))));
         assertEquals(List.of(), dao.buscarUsuarios(new FiltroUsuariosDTO("zzz", null, null)));
+        assertEquals(List.of("admin1"), ids(dao.buscarUsuarios(new FiltroUsuariosDTO("Administrador del", null, null))));
         assertEquals(4, dao.buscarUsuarios(new FiltroUsuariosDTO("   ", null, null)).size());
     }
 
     @Test
     @DisplayName("CP-CU18-22: crear un usuario y buscarlo con otras mayúsculas; cambiar rol y estado sin distinguirlas")
     void crearYBuscarSinDistinguirMayusculas() {
-        dao.crearUsuario(new UsuarioSistema("MED-777", Rol.MEDICO, true));
+        LocalDateTime alta = LocalDateTime.of(2026, 12, 15, 10, 0, 30);
+        dao.crearUsuario(new UsuarioSistema("MED-777", "Ana Gómez", Rol.MEDICO, true, alta));
 
         UsuarioSistema encontrado = dao.buscarUsuarioPorId("med-777").orElseThrow();
-        assertEquals(new UsuarioSistema("MED-777", Rol.MEDICO, true), encontrado);
-        assertTrue(dao.actualizarRolUsuario("MED-777", Rol.PACIENTE));
+        assertEquals(new UsuarioSistema("MED-777", "Ana Gómez", Rol.MEDICO, true, alta), encontrado);
+        assertTrue(dao.actualizarUsuario("MED-777", "Ana Gómez Ruiz", Rol.PACIENTE));
         assertTrue(dao.actualizarEstadoUsuario("med-777", false));
-        assertEquals(new UsuarioSistema("MED-777", Rol.PACIENTE, false), dao.buscarUsuarioPorId("MED-777").orElseThrow());
+        assertEquals(new UsuarioSistema("MED-777", "Ana Gómez Ruiz", Rol.PACIENTE, false, alta),
+                dao.buscarUsuarioPorId("MED-777").orElseThrow());
         assertTrue(dao.buscarUsuarioPorId("no-existe").isEmpty());
     }
 
     @Test
     @DisplayName("CP-CU18-75: actualizar rol o estado de un usuario que no existe → false")
     void actualizarInexistente() {
-        assertFalse(dao.actualizarRolUsuario("no-existe", Rol.MEDICO));
+        assertFalse(dao.actualizarUsuario("no-existe", "Nombre", Rol.MEDICO));
         assertFalse(dao.actualizarEstadoUsuario("no-existe", false));
     }
 
@@ -92,10 +96,10 @@ class RolesPermisosDAOPruebasCU18Test {
     void contarAdministradoresActivos() {
         assertEquals(1, dao.contarAdministradoresActivos());
 
-        dao.crearUsuario(new UsuarioSistema("adm-inactivo", Rol.ADMINISTRADOR, false));
+        dao.crearUsuario(new UsuarioSistema("adm-inactivo", "Admin inactivo", Rol.ADMINISTRADOR, false, LocalDateTime.of(2026, 12, 15, 10, 0)));
         assertEquals(1, dao.contarAdministradoresActivos());
 
-        dao.crearUsuario(new UsuarioSistema("adm-activo", Rol.ADMINISTRADOR, true));
+        dao.crearUsuario(new UsuarioSistema("adm-activo", "Admin activo", Rol.ADMINISTRADOR, true, LocalDateTime.of(2026, 12, 15, 10, 0)));
         assertEquals(2, dao.contarAdministradoresActivos());
     }
 

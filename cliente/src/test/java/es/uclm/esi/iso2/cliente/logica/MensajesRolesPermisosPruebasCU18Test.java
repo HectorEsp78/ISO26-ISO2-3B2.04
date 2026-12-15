@@ -7,11 +7,20 @@ import es.uclm.esi.iso2.comun.dominio.Rol;
 import es.uclm.esi.iso2.comun.dominio.UsuarioSistema;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 
+import java.time.LocalDateTime;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /** Pruebas cruzadas de CU18 (DEC-052 y DEC-096) de los mensajes para el usuario. */
 class MensajesRolesPermisosPruebasCU18Test {
+
+    @Test
+    @DisplayName("CP-CU18-103: la fecha de alta se muestra como dd/MM/yyyy HH:mm y vacía si no se conoce")
+    void formatoFechaDeAlta() {
+        assertEquals("01/12/2026 09:05", MensajesRolesPermisos.fechaAlta(LocalDateTime.of(2026, 12, 1, 9, 5)));
+        assertEquals("", MensajesRolesPermisos.fechaAlta(null));
+    }
 
     @Test
     @DisplayName("CP-CU18-60: cada código de error de CU18 tiene un mensaje propio y no vacío")
@@ -55,6 +64,6 @@ class MensajesRolesPermisosPruebasCU18Test {
         assertEquals("Médico", MensajesRolesPermisos.rol(Rol.MEDICO));
         assertEquals("ACTIVO", MensajesRolesPermisos.estado(true));
         assertEquals("INACTIVO", MensajesRolesPermisos.estado(false));
-        assertEquals("Usuario 'a1b' activado.", MensajesRolesPermisos.estadoCambiado(new UsuarioSistema("a1b", Rol.MEDICO, true)));
+        assertEquals("Usuario 'a1b' activado.", MensajesRolesPermisos.estadoCambiado(new UsuarioSistema("a1b", "Ana", Rol.MEDICO, true, LocalDateTime.of(2026, 12, 1, 9, 0))));
     }
 }

@@ -14,14 +14,18 @@ import es.uclm.esi.iso2.comun.dominio.PermisosRolDTO;
 import es.uclm.esi.iso2.comun.dominio.Rol;
 import es.uclm.esi.iso2.comun.dominio.Sesion;
 import es.uclm.esi.iso2.comun.dominio.UsuarioSistema;
+import es.uclm.esi.iso2.comun.dominio.ValidadorRolesPermisos;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 import es.uclm.esi.iso2.comun.protocolo.Protocolo;
 import es.uclm.esi.iso2.comun.protocolo.ProtocoloRolesPermisos;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -31,6 +35,9 @@ import org.junit.jupiter.api.function.Executable;
  * CP-CU18-49 comprueba RN-10 tal como la escribe la especificación (sin permisos cargados, se rechaza).
  */
 class RolesPermisosServicePruebasCU18Test {
+
+    private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-12-15T10:00:30Z"), ZoneId.of("UTC"));
+    private static final LocalDateTime FECHA_FIJA = LocalDateTime.of(2026, 12, 15, 10, 0, 30);
 
     private static final String PROTEGIDO = "GESTIONAR_ROLES_PERMISOS";
 
@@ -48,7 +55,7 @@ class RolesPermisosServicePruebasCU18Test {
                 .concede(Rol.ADMINISTRADOR, PROTEGIDO)
                 .concede(Rol.ADMINISTRATIVO, "GESTIONAR_PACIENTES", "GESTIONAR_CITAS")
                 .concede(Rol.MEDICO, "SOLICITAR_PRUEBAS");
-        servicio = new RolesPermisosService(dao);
+        servicio = new RolesPermisosService(dao, new ValidadorRolesPermisos(), RELOJ);
     }
 
     private static void esperaError(CodigoError codigo, String detalle, Executable accion) {
@@ -66,19 +73,50 @@ class RolesPermisosServicePruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-06: alta con identificador nuevo y rol MEDICO → usuario ACTIVO con ese rol")
     void altaNominal() {
-        UsuarioSistema creado = servicio.registrarUsuario(new AltaUsuarioRequestDTO("  MED-002 ", Rol.MEDICO));
+        UsuarioSistema creado = servicio.registrarUsuario(new AltaUsuarioRequestDTO("  MED-002 ", "Nombre de prueba", Rol.MEDICO));
 
-        assertEquals(new UsuarioSistema("MED-002", Rol.MEDICO, true), creado);
+        assertEquals(new UsuarioSistema("MED-002", "Nombre de prueba", Rol.MEDICO, true, FECHA_FIJA), creado);
         assertEquals(creado, dao.buscarUsuarioPorId("MED-002").orElseThrow());
+    }
+
+    @Test
+    @DisplayName("CP-CU18-100: el alta guarda el nombre completo sin espacios sobrantes y la fecha de alta la pone el servidor (RN-03)")
+    void altaGuardaNombreYFecha() {
+        UsuarioSistema creado = servicio.registrarUsuario(
+                new AltaUsuarioRequestDTO("MED-003", "  Ana Gómez Ruiz  ", Rol.MEDICO));
+
+        assertEquals("Ana Gómez Ruiz", creado.nombreCompleto());
+        assertEquals(LocalDateTime.of(2026, 12, 15, 10, 0, 30), creado.fechaAlta());
+        assertEquals(creado, dao.buscarUsuarioPorId("MED-003").orElseThrow());
+    }
+
+    @Test
+    @DisplayName("CP-CU18-101: alta sin nombre completo → CAMPO_OBLIGATORIO en nombreCompleto y no se crea el usuario")
+    void altaSinNombre() {
+        esperaError(CodigoError.CAMPO_OBLIGATORIO, ProtocoloRolesPermisos.CAMPO_NOMBRE,
+                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("MED-004", " ", Rol.MEDICO)));
+        assertTrue(dao.buscarUsuarioPorId("MED-004").isEmpty());
+    }
+
+    @Test
+    @DisplayName("CP-CU18-102: modificar cambia nombre y rol pero conserva la fecha de alta y el estado")
+    void modificarConservaFechaDeAlta() {
+        UsuarioSistema modificado = servicio.modificarUsuario(
+                new ModificarUsuarioRequestDTO("medico1", "Nuevo Nombre", Rol.PACIENTE));
+
+        assertEquals("Nuevo Nombre", modificado.nombreCompleto());
+        assertEquals(Rol.PACIENTE, modificado.rol());
+        assertEquals(DaoRolesPermisosFalso.FECHA_ALTA, modificado.fechaAlta());
+        assertTrue(modificado.activo());
     }
 
     @Test
     @DisplayName("CP-CU18-38: alta con un identificador ya existente, también con otras mayúsculas → USUARIO_DUPLICADO")
     void altaDuplicada() {
         esperaError(CodigoError.USUARIO_DUPLICADO, ProtocoloRolesPermisos.CAMPO_ID_USUARIO,
-                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("medico1", Rol.PACIENTE)));
+                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("medico1", "Nombre de prueba", Rol.PACIENTE)));
         esperaError(CodigoError.USUARIO_DUPLICADO, ProtocoloRolesPermisos.CAMPO_ID_USUARIO,
-                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("MEDICO1", Rol.PACIENTE)));
+                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("MEDICO1", "Nombre de prueba", Rol.PACIENTE)));
 
         assertEquals(Rol.MEDICO, dao.buscarUsuarioPorId("medico1").orElseThrow().rol());
         assertEquals(3, dao.buscarUsuarios(null).size());
@@ -88,9 +126,9 @@ class RolesPermisosServicePruebasCU18Test {
     @DisplayName("CP-CU18-33: un alta con datos inválidos no guarda nada y señala el campo (FA-01)")
     void altaInvalidaNoGuarda() {
         esperaError(CodigoError.CAMPO_OBLIGATORIO, ProtocoloRolesPermisos.CAMPO_ID_USUARIO,
-                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO(" ", Rol.MEDICO)));
+                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO(" ", "Nombre de prueba", Rol.MEDICO)));
         esperaError(CodigoError.CAMPO_OBLIGATORIO, ProtocoloRolesPermisos.CAMPO_ROL,
-                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("nuevo1", null)));
+                () -> servicio.registrarUsuario(new AltaUsuarioRequestDTO("nuevo1", "Nombre de prueba", null)));
 
         assertEquals(3, dao.buscarUsuarios(null).size());
     }
@@ -102,9 +140,9 @@ class RolesPermisosServicePruebasCU18Test {
     void cambioDeRol() {
         dao.usuario("admin2", Rol.ADMINISTRADOR, true);
 
-        UsuarioSistema modificado = servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin1", Rol.MEDICO));
+        UsuarioSistema modificado = servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin1", "Nombre de prueba", Rol.MEDICO));
 
-        assertEquals(new UsuarioSistema("admin1", Rol.MEDICO, true), modificado);
+        assertEquals(new UsuarioSistema("admin1", "Nombre de prueba", Rol.MEDICO, true, DaoRolesPermisosFalso.FECHA_ALTA), modificado);
         assertEquals(Rol.MEDICO, dao.buscarUsuarioPorId("admin1").orElseThrow().rol());
     }
 
@@ -112,16 +150,16 @@ class RolesPermisosServicePruebasCU18Test {
     @DisplayName("CP-CU18-08: el único administrador conserva su rol → OK y sin cambios")
     void mismoRolDelUnicoAdministrador() {
         UsuarioSistema modificado = servicio.modificarUsuario(
-                new ModificarUsuarioRequestDTO("admin1", Rol.ADMINISTRADOR));
+                new ModificarUsuarioRequestDTO("admin1", "Nombre de prueba", Rol.ADMINISTRADOR));
 
-        assertEquals(new UsuarioSistema("admin1", Rol.ADMINISTRADOR, true), modificado);
+        assertEquals(new UsuarioSistema("admin1", "Nombre de prueba", Rol.ADMINISTRADOR, true, DaoRolesPermisosFalso.FECHA_ALTA), modificado);
     }
 
     @Test
     @DisplayName("CP-CU18-39: modificar o cambiar el estado de un usuario inexistente → USUARIO_NO_ENCONTRADO (FA-03)")
     void usuarioInexistente() {
         esperaError(CodigoError.USUARIO_NO_ENCONTRADO, ProtocoloRolesPermisos.CAMPO_ID_USUARIO,
-                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("fantasma", Rol.MEDICO)));
+                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("fantasma", "Nombre de prueba", Rol.MEDICO)));
         esperaError(CodigoError.USUARIO_NO_ENCONTRADO, ProtocoloRolesPermisos.CAMPO_ID_USUARIO,
                 () -> servicio.cambiarEstadoUsuario("fantasma", false));
     }
@@ -130,7 +168,7 @@ class RolesPermisosServicePruebasCU18Test {
     @DisplayName("CP-CU18-40: cambiar de rol al único administrador activo → ULTIMO_ADMINISTRADOR y su rol no cambia")
     void ultimoAdministradorNoCambiaDeRol() {
         esperaError(CodigoError.ULTIMO_ADMINISTRADOR, ProtocoloRolesPermisos.CAMPO_ROL,
-                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin1", Rol.MEDICO)));
+                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin1", "Nombre de prueba", Rol.MEDICO)));
 
         assertEquals(Rol.ADMINISTRADOR, dao.buscarUsuarioPorId("admin1").orElseThrow().rol());
     }
@@ -141,8 +179,8 @@ class RolesPermisosServicePruebasCU18Test {
         dao.usuario("admin2", Rol.ADMINISTRADOR, false);
 
         esperaError(CodigoError.ULTIMO_ADMINISTRADOR, ProtocoloRolesPermisos.CAMPO_ROL,
-                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin1", Rol.PACIENTE)));
-        assertEquals(Rol.MEDICO, servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin2", Rol.MEDICO)).rol());
+                () -> servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin1", "Nombre de prueba", Rol.PACIENTE)));
+        assertEquals(Rol.MEDICO, servicio.modificarUsuario(new ModificarUsuarioRequestDTO("admin2", "Nombre de prueba", Rol.MEDICO)).rol());
     }
 
     // ------------------------------------------------------- Cambios de estado
@@ -152,7 +190,7 @@ class RolesPermisosServicePruebasCU18Test {
     void bajaLogica() {
         UsuarioSistema inactivo = servicio.cambiarEstadoUsuario("medico1", false);
 
-        assertEquals(new UsuarioSistema("medico1", Rol.MEDICO, false), inactivo);
+        assertEquals(new UsuarioSistema("medico1", "Nombre de medico1", Rol.MEDICO, false, DaoRolesPermisosFalso.FECHA_ALTA), inactivo);
         assertFalse(dao.buscarUsuarioPorId("medico1").orElseThrow().activo());
         assertEquals(3, dao.buscarUsuarios(null).size());
     }
@@ -342,7 +380,6 @@ class RolesPermisosServicePruebasCU18Test {
                 () -> servicio.comprobarOperacion(sesion("recepcion1", Rol.ADMINISTRATIVO), Protocolo.ALTA_PACIENTE));
     }
 
-    @Disabled("DEF-CU18-04: con el catálogo vacío se permite todo")
     @Test
     @DisplayName("CP-CU18-49: sin permisos cargados en el catálogo, una operación protegida se rechaza (RN-10)")
     void catalogoVacio() {

@@ -14,6 +14,9 @@ import es.uclm.esi.iso2.comun.dominio.ValidadorRolesPermisos;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 import es.uclm.esi.iso2.comun.protocolo.ProtocoloRolesPermisos;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -27,14 +30,21 @@ public class RolesPermisosService implements IRolesPermisosService {
 
     private final IRolesPermisosDAO dao;
     private final ValidadorRolesPermisos validador;
+    private final Clock reloj;
 
     public RolesPermisosService(IRolesPermisosDAO dao) {
-        this(dao, new ValidadorRolesPermisos());
+        this(dao, new ValidadorRolesPermisos(), Clock.systemDefaultZone());
     }
 
     public RolesPermisosService(IRolesPermisosDAO dao, ValidadorRolesPermisos validador) {
+        this(dao, validador, Clock.systemDefaultZone());
+    }
+
+    /** El reloj fija la fecha de alta que asigna el servidor (RN-03); en las pruebas es fijo. */
+    public RolesPermisosService(IRolesPermisosDAO dao, ValidadorRolesPermisos validador, Clock reloj) {
         this.dao = dao;
         this.validador = validador;
+        this.reloj = reloj;
     }
 
     @Override
@@ -52,7 +62,8 @@ public class RolesPermisosService implements IRolesPermisosService {
         if (dao.buscarUsuarioPorId(id).isPresent()) {
             throw new RolesPermisosException(CodigoError.USUARIO_DUPLICADO, ProtocoloRolesPermisos.CAMPO_ID_USUARIO);
         }
-        return dao.crearUsuario(new UsuarioSistema(id, req.rol(), true));
+        LocalDateTime alta = LocalDateTime.now(reloj).truncatedTo(ChronoUnit.SECONDS);
+        return dao.crearUsuario(new UsuarioSistema(id, req.nombreCompleto().strip(), req.rol(), true, alta));
     }
 
     @Override
@@ -70,8 +81,9 @@ public class RolesPermisosService implements IRolesPermisosService {
             throw new RolesPermisosException(CodigoError.ULTIMO_ADMINISTRADOR, ProtocoloRolesPermisos.CAMPO_ROL);
         }
 
-        dao.actualizarRolUsuario(actual.idUsuario(), req.rol());
-        return new UsuarioSistema(actual.idUsuario(), req.rol(), actual.activo());
+        String nombre = req.nombreCompleto().strip();
+        dao.actualizarUsuario(actual.idUsuario(), nombre, req.rol());
+        return new UsuarioSistema(actual.idUsuario(), nombre, req.rol(), actual.activo(), actual.fechaAlta());
     }
 
     @Override
@@ -90,7 +102,8 @@ public class RolesPermisosService implements IRolesPermisosService {
         }
 
         dao.actualizarEstadoUsuario(actual.idUsuario(), activo);
-        return new UsuarioSistema(actual.idUsuario(), actual.rol(), activo);
+        return new UsuarioSistema(actual.idUsuario(), actual.nombreCompleto(), actual.rol(), activo,
+                actual.fechaAlta());
     }
 
     @Override
@@ -165,10 +178,7 @@ public class RolesPermisosService implements IRolesPermisosService {
         if (permisoRequerido.isEmpty()) {
             return;
         }
-        // Si la tabla permiso está vacía (p. ej. BD de test sin 02_datos.sql), no bloquea la sesión.
-        if (dao.listarCatalogoPermisos().isEmpty()) {
-            return;
-        }
+        // Sin catálogo cargado ningún rol tiene permisos: se rechaza (RN-10), no se deja pasar.
         comprobarPermiso(sesion.idUsuario(), permisoRequerido.get());
     }
 }

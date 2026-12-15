@@ -5,6 +5,7 @@ import es.uclm.esi.iso2.comun.dominio.PermisoSistema;
 import es.uclm.esi.iso2.comun.dominio.Rol;
 import es.uclm.esi.iso2.comun.dominio.UsuarioSistema;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -22,13 +23,15 @@ import java.util.TreeSet;
  */
 public final class DaoRolesPermisosFalso implements IRolesPermisosDAO {
 
+    static final LocalDateTime FECHA_ALTA = LocalDateTime.of(2026, 12, 1, 9, 0);
+
     private final Map<String, UsuarioSistema> usuarios = new LinkedHashMap<>();
     private final List<PermisoSistema> catalogo = new ArrayList<>();
     private final Map<Rol, Set<String>> matriz = new EnumMap<>(Rol.class);
     private int reemplazos;
 
     public DaoRolesPermisosFalso usuario(String id, Rol rol, boolean activo) {
-        usuarios.put(id.toLowerCase(Locale.ROOT), new UsuarioSistema(id, rol, activo));
+        usuarios.put(id.toLowerCase(Locale.ROOT), new UsuarioSistema(id, "Nombre de " + id, rol, activo, FECHA_ALTA));
         return this;
     }
 
@@ -51,7 +54,8 @@ public final class DaoRolesPermisosFalso implements IRolesPermisosDAO {
         FiltroUsuariosDTO f = filtro == null ? FiltroUsuariosDTO.SIN_FILTROS : filtro;
         return usuarios.values().stream()
                 .filter(u -> f.texto() == null || f.texto().isBlank()
-                        || u.idUsuario().toLowerCase(Locale.ROOT).contains(f.texto().strip().toLowerCase(Locale.ROOT)))
+                        || u.idUsuario().toLowerCase(Locale.ROOT).contains(f.texto().strip().toLowerCase(Locale.ROOT))
+                        || u.nombreCompleto().toLowerCase(Locale.ROOT).contains(f.texto().strip().toLowerCase(Locale.ROOT)))
                 .filter(u -> f.rol() == null || u.rol() == f.rol())
                 .filter(u -> f.activo() == null || u.activo() == f.activo())
                 .sorted(Comparator.comparing(UsuarioSistema::idUsuario))
@@ -76,12 +80,13 @@ public final class DaoRolesPermisosFalso implements IRolesPermisosDAO {
     }
 
     @Override
-    public boolean actualizarRolUsuario(String idUsuario, Rol nuevoRol) {
+    public boolean actualizarUsuario(String idUsuario, String nombreCompleto, Rol nuevoRol) {
         UsuarioSistema actual = usuarios.get(idUsuario.toLowerCase(Locale.ROOT));
         if (actual == null) {
             return false;
         }
-        usuarios.put(idUsuario.toLowerCase(Locale.ROOT), new UsuarioSistema(actual.idUsuario(), nuevoRol, actual.activo()));
+        usuarios.put(idUsuario.toLowerCase(Locale.ROOT), new UsuarioSistema(actual.idUsuario(), nombreCompleto, nuevoRol, actual.activo(),
+                actual.fechaAlta()));
         return true;
     }
 
@@ -91,7 +96,8 @@ public final class DaoRolesPermisosFalso implements IRolesPermisosDAO {
         if (actual == null) {
             return false;
         }
-        usuarios.put(idUsuario.toLowerCase(Locale.ROOT), new UsuarioSistema(actual.idUsuario(), actual.rol(), activo));
+        usuarios.put(idUsuario.toLowerCase(Locale.ROOT), new UsuarioSistema(actual.idUsuario(), actual.nombreCompleto(), actual.rol(), activo,
+                actual.fechaAlta()));
         return true;
     }
 

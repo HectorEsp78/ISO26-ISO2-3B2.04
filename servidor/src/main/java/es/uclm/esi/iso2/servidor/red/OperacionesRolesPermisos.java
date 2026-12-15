@@ -20,7 +20,7 @@ import java.util.function.Supplier;
 public final class OperacionesRolesPermisos {
 
     private static final int ARGS_BUSCAR = 3;
-    private static final int ARGS_USUARIO = 2;
+    private static final int ARGS_USUARIO = 3;
     private static final int ARGS_ESTADO = 2;
     private static final int ARGS_CATALOGO = 0;
     private static final int ARGS_OBTENER_ROL = 1;
@@ -39,12 +39,12 @@ public final class OperacionesRolesPermisos {
         }));
 
         manejador.registrar(ProtocoloRolesPermisos.REGISTRAR_USUARIO, a -> responder(a, ARGS_USUARIO, () -> {
-            AltaUsuarioRequestDTO req = new AltaUsuarioRequestDTO(a.get(0), rolOpcional(a.get(1)));
+            AltaUsuarioRequestDTO req = new AltaUsuarioRequestDTO(a.get(0), a.get(1), rolOpcional(a.get(2)));
             return ProtocoloRolesPermisos.respuestaUsuario(servicio.registrarUsuario(req));
         }));
 
         manejador.registrar(ProtocoloRolesPermisos.MODIFICAR_USUARIO, a -> responder(a, ARGS_USUARIO, () -> {
-            ModificarUsuarioRequestDTO req = new ModificarUsuarioRequestDTO(a.get(0), rolOpcional(a.get(1)));
+            ModificarUsuarioRequestDTO req = new ModificarUsuarioRequestDTO(a.get(0), a.get(1), rolOpcional(a.get(2)));
             return ProtocoloRolesPermisos.respuestaUsuario(servicio.modificarUsuario(req));
         }));
 

@@ -11,6 +11,7 @@ import es.uclm.esi.iso2.comun.dominio.Rol;
 import es.uclm.esi.iso2.comun.dominio.UsuarioSistema;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -32,11 +33,11 @@ class ServicioRolesPermisosSocketPruebasCU18Test {
     @Test
     @DisplayName("CP-CU18-30: buscar usuarios envía BUSCAR_USUARIOS con los tres filtros y lee la lista de la respuesta")
     void buscarUsuarios() throws Exception {
-        try (ServidorSimuladoEstadisticas servidor = new ServidorSimuladoEstadisticas("OK;2;admin1;ADMINISTRADOR;true;baja1;ADMINISTRATIVO;false")) {
+        try (ServidorSimuladoEstadisticas servidor = new ServidorSimuladoEstadisticas("OK;2;admin1;Administrador;ADMINISTRADOR;true;2026-12-01T09:00;baja1;Baja;ADMINISTRATIVO;false;2026-12-01T09:00")) {
             List<UsuarioSistema> usuarios = servicio(servidor).buscarUsuarios(new FiltroUsuariosDTO("a", null, null));
 
-            assertEquals(List.of(new UsuarioSistema("admin1", Rol.ADMINISTRADOR, true),
-                    new UsuarioSistema("baja1", Rol.ADMINISTRATIVO, false)), usuarios);
+            assertEquals(List.of(new UsuarioSistema("admin1", "Administrador", Rol.ADMINISTRADOR, true, LocalDateTime.of(2026, 12, 1, 9, 0)),
+                    new UsuarioSistema("baja1", "Baja", Rol.ADMINISTRATIVO, false, LocalDateTime.of(2026, 12, 1, 9, 0))), usuarios);
             assertTrue(servidor.peticion().startsWith("BUSCAR_USUARIOS;"), servidor.peticion());
         }
     }
@@ -46,7 +47,7 @@ class ServicioRolesPermisosSocketPruebasCU18Test {
     void errores() throws Exception {
         try (ServidorSimuladoEstadisticas servidor = new ServidorSimuladoEstadisticas("ERROR;USUARIO_DUPLICADO;MED-001")) {
             ExcepcionServicioRolesPermisos e = assertThrows(ExcepcionServicioRolesPermisos.class,
-                    () -> servicio(servidor).registrarUsuario(new AltaUsuarioRequestDTO("MED-001", Rol.MEDICO)));
+                    () -> servicio(servidor).registrarUsuario(new AltaUsuarioRequestDTO("MED-001", "Ana", Rol.MEDICO)));
             assertEquals(CodigoError.USUARIO_DUPLICADO, e.codigo());
             assertEquals("MED-001", e.detalle());
         }
