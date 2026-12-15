@@ -8,5 +8,6 @@ public enum Rol {
     PACIENTE,
     MEDICO,
     ADMINISTRATIVO,
-    ADMINISTRADOR
+    ADMINISTRADOR,
+    DESCONOCIDO
 }

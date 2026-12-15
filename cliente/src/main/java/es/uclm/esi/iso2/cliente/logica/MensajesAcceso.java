@@ -39,6 +39,7 @@ public final class MensajesAcceso {
             case MEDICO -> "Médico";
             case ADMINISTRATIVO -> "Personal administrativo";
             case ADMINISTRADOR -> "Administrador del sistema";
+            case DESCONOCIDO -> "Desconocido";
         };
     }
 

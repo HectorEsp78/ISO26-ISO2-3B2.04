@@ -468,6 +468,35 @@ CREATE TABLE IF NOT EXISTS credencial (
 );
 
 -- ---------------------------------------------------------------------
+-- CU19 Auditar actividades (DEC-169)
+-- Registro append-only: la aplicacion solo hace INSERT y SELECT; no hay UPDATE ni DELETE.
+-- Sin claves ajenas: el evento debe sobrevivir a las bajas y guarda solo identificadores.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS auditoria (
+    id                    BIGINT       NOT NULL AUTO_INCREMENT,
+    fecha_hora            DATETIME     NOT NULL,
+    id_usuario            VARCHAR(20)  NOT NULL,
+    rol                   VARCHAR(30)  NOT NULL,
+    operacion             VARCHAR(40)  NOT NULL,
+    descripcion_operacion VARCHAR(120) NOT NULL DEFAULT '',
+    modulo                VARCHAR(10)  NOT NULL,
+    entidad               VARCHAR(30)  NOT NULL DEFAULT '',
+    id_entidad            VARCHAR(40)  NOT NULL DEFAULT '',
+    paciente              VARCHAR(20)  NOT NULL DEFAULT '',
+    resultado             VARCHAR(10)  NOT NULL,
+    motivo                VARCHAR(255) NOT NULL DEFAULT '',
+    detalle               VARCHAR(255) NOT NULL DEFAULT '',
+    acceso_clinico        BOOLEAN      NOT NULL DEFAULT FALSE,
+    CONSTRAINT pk_auditoria PRIMARY KEY (id),
+    CONSTRAINT ck_auditoria_resultado CHECK (resultado IN ('EXITO', 'FALLO', 'DENEGADO')),
+    INDEX idx_auditoria_fecha (fecha_hora),
+    INDEX idx_auditoria_usuario (id_usuario, fecha_hora),
+    INDEX idx_auditoria_modulo (modulo, fecha_hora),
+    INDEX idx_auditoria_paciente (paciente, fecha_hora),
+    INDEX idx_auditoria_acceso (acceso_clinico, fecha_hora)
+);
+
+-- ---------------------------------------------------------------------
 -- CU18 Gestionar roles y permisos
 -- Reutiliza la tabla usuario (id, rol, activo) y el enum Rol de CU23 (DEC-160).
 -- Añade el catálogo de permisos del sistema y la matriz de asignación rol_permiso.

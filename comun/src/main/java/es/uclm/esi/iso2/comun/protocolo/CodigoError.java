@@ -176,6 +176,13 @@ public enum CodigoError {
     /** No se ha podido crear la copia; el detalle es un {@code MotivoFalloCopia} (DEC-167). */
     COPIA_FALLIDA,
 
+    // --- CU18 / CU19 ---
+    /**
+     * El usuario no existe, está inactivo o su rol no posee el permiso requerido (CU18); o la sesión
+     * no tiene rol administrador para consultar la auditoría (CU19, FA-05, DEC-169).
+     */
+    ACCESO_DENEGADO,
+
     // --- CU18 ---
     /** Ya existe un usuario con ese identificador (RN-04, FA-02). */
     USUARIO_DUPLICADO,
@@ -189,6 +196,8 @@ public enum CodigoError {
     ULTIMO_ADMINISTRADOR,
     /** No se puede revocar el permiso protegido GESTIONAR_ROLES_PERMISOS del rol ADMINISTRADOR (RN-08, FA-06). */
     PERMISO_PROTEGIDO,
-    /** El usuario no existe, está inactivo o su rol no posee el permiso requerido (RN-09, RN-10, FA-08). */
-    ACCESO_DENEGADO,
+
+    // --- CU19 ---
+    /** No existe ningún evento de auditoría con ese identificador (CA-07, DEC-169). */
+    EVENTO_NO_ENCONTRADO,
 }
