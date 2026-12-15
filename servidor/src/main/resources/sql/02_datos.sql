@@ -95,3 +95,59 @@ VALUES
     ('recepcion1', 'iHNwA0+5larRA/A1fbWpr/LDVDXhPyE+uwmEi7PZiNs=', 'c2FsLXJlY2VwMS1DVTIzIQ=='),
     ('medico1', 'nvjiTAMSc5gPF2PwrQtIo8XDKpv1PP5BIpAMqMOQRKQ=', 'c2FsLW1lZGljbzEtQ1UyMw=='),
     ('baja1', 'sY2mWe0M99CBJT3b9OXXYBxG/TDymKOarEXS1coefOM=', 'c2FsLWJhamExLUNVMjMhIQ==');
+
+-- ---------------------------------------------------------------------
+-- CU18 Gestionar roles y permisos: catálogo inicial de permisos y matriz por rol.
+-- ---------------------------------------------------------------------
+INSERT IGNORE INTO permiso (codigo, descripcion, modulo_cu)
+VALUES
+    ('GESTIONAR_MIS_CITAS', 'Consultar, confirmar, reprogramar o cancelar citas propias', 'CU01'),
+    ('CONSULTAR_NOTIFICACIONES', 'Consultar y abrir notificaciones propias', 'CU02'),
+    ('CONSULTAR_HISTORIAL', 'Consultar el historial de pruebas diagnósticas realizadas', 'CU03'),
+    ('REGISTRAR_OPINION', 'Registrar incidencias y encuestas de satisfacción', 'CU04'),
+    ('CONSULTAR_MIS_SEGUIMIENTOS', 'Consultar pruebas de seguimiento propias', 'CU05'),
+    ('SOLICITAR_PRUEBAS', 'Solicitar pruebas diagnósticas para pacientes activos', 'CU06'),
+    ('PRESCRIBIR_SEGUIMIENTOS', 'Prescribir, consultar y finalizar pruebas de seguimiento', 'CU07'),
+    ('GESTIONAR_SOLICITUDES', 'Consultar y gestionar el estado de solicitudes propias', 'CU08'),
+    ('GESTIONAR_INFORMES', 'Crear, editar, finalizar y consultar informes e imágenes', 'CU09'),
+    ('REGISTRAR_PRUEBAS', 'Registrar realización de pruebas e incidencias', 'CU10'),
+    ('CONSULTAR_ESTADISTICAS', 'Consultar estadísticas de solicitudes y seguimiento', 'CU11'),
+    ('GESTIONAR_PACIENTES', 'Dar de alta, modificar, buscar y dar de baja pacientes', 'CU12'),
+    ('GESTIONAR_CITAS', 'Asignar, reprogramar y cancelar citas médicas', 'CU13'),
+    ('ADMINISTRAR_AGENDAS', 'Consultar y administrar agendas y disponibilidad', 'CU14'),
+    ('ADMINISTRAR_LISTAS_ESPERA', 'Gestionar listas de espera, prioridades y huecos', 'CU15'),
+    ('GENERAR_INFORMES_OPERATIVOS', 'Generar informes operativos de ocupación, esperas y cancelaciones', 'CU16'),
+    ('GUARDAR_OPERACIONES_EN_CURSO', 'Guardar, recuperar y confirmar operaciones en curso', 'CU22'),
+    ('CONFIGURAR_PARAMETROS', 'Configurar tipos de prueba y horario general del centro', 'CU17'),
+    ('GESTIONAR_ROLES_PERMISOS', 'Gestionar usuarios, roles y matriz de permisos (protegido)', 'CU18'),
+    ('AUDITAR_ACTIVIDADES', 'Consultar el registro de auditoría de actividades', 'CU19'),
+    ('INTEGRAR_SISTEMAS', 'Gestionar integraciones con sistemas hospitalarios externos', 'CU20'),
+    ('GENERAR_ESTADISTICAS_GLOBALES', 'Generar estadísticas globales del sistema', 'CU21'),
+    ('CREAR_COPIA_SEGURIDAD', 'Crear y listar copias de seguridad de la base de datos', 'CU24');
+
+INSERT IGNORE INTO rol_permiso (rol, codigo_permiso)
+VALUES
+    ('PACIENTE', 'GESTIONAR_MIS_CITAS'),
+    ('PACIENTE', 'CONSULTAR_NOTIFICACIONES'),
+    ('PACIENTE', 'CONSULTAR_HISTORIAL'),
+    ('PACIENTE', 'REGISTRAR_OPINION'),
+    ('PACIENTE', 'CONSULTAR_MIS_SEGUIMIENTOS'),
+    ('MEDICO', 'SOLICITAR_PRUEBAS'),
+    ('MEDICO', 'PRESCRIBIR_SEGUIMIENTOS'),
+    ('MEDICO', 'GESTIONAR_SOLICITUDES'),
+    ('MEDICO', 'GESTIONAR_INFORMES'),
+    ('MEDICO', 'REGISTRAR_PRUEBAS'),
+    ('MEDICO', 'CONSULTAR_ESTADISTICAS'),
+    ('MEDICO', 'ADMINISTRAR_AGENDAS'),
+    ('ADMINISTRATIVO', 'GESTIONAR_PACIENTES'),
+    ('ADMINISTRATIVO', 'GESTIONAR_CITAS'),
+    ('ADMINISTRATIVO', 'ADMINISTRAR_AGENDAS'),
+    ('ADMINISTRATIVO', 'ADMINISTRAR_LISTAS_ESPERA'),
+    ('ADMINISTRATIVO', 'GENERAR_INFORMES_OPERATIVOS'),
+    ('ADMINISTRATIVO', 'GUARDAR_OPERACIONES_EN_CURSO'),
+    ('ADMINISTRADOR', 'CONFIGURAR_PARAMETROS'),
+    ('ADMINISTRADOR', 'GESTIONAR_ROLES_PERMISOS'),
+    ('ADMINISTRADOR', 'AUDITAR_ACTIVIDADES'),
+    ('ADMINISTRADOR', 'INTEGRAR_SISTEMAS'),
+    ('ADMINISTRADOR', 'GENERAR_ESTADISTICAS_GLOBALES'),
+    ('ADMINISTRADOR', 'CREAR_COPIA_SEGURIDAD');
