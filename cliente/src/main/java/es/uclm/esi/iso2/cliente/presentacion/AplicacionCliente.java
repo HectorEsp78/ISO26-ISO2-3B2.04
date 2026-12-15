@@ -235,10 +235,9 @@ public class AplicacionCliente extends Application {
             abrirMenuAdministrador(ventana);
             return;
         }
-        if (PANTALLA_CONFIGURACION.equals(pantalla) || PANTALLA_INTEGRACIONES.equals(pantalla)
-                || PANTALLA_COPIAS_SEGURIDAD.equals(pantalla) || PANTALLA_AUDITORIA.equals(pantalla)) {
         if (PANTALLA_CONFIGURACION.equals(pantalla) || PANTALLA_ROLES_PERMISOS.equals(pantalla)
-                || PANTALLA_INTEGRACIONES.equals(pantalla) || PANTALLA_COPIAS_SEGURIDAD.equals(pantalla)) {
+                || PANTALLA_INTEGRACIONES.equals(pantalla) || PANTALLA_COPIAS_SEGURIDAD.equals(pantalla)
+                || PANTALLA_AUDITORIA.equals(pantalla)) {
             abrirMenuAdministrador(ventana, pantalla);
             return;
         }
@@ -247,7 +246,6 @@ public class AplicacionCliente extends Application {
             return;
         }
         mostrarAcceso(ventana);
-    }
     }
 
     /** CU23: pantalla de acceso. Al entrar abre el menú del rol de la sesión. */
@@ -388,10 +386,8 @@ public class AplicacionCliente extends Application {
         Tab tabIntegraciones = crearPestana("Sistemas externos (CU20)", this::cargarIntegraciones);
         Tab tabCopias = crearPestana("Copias de seguridad (CU24)", this::cargarCopiasSeguridad);
         Tab tabAuditoria = crearPestana("Auditoría (CU19)", this::cargarAuditoria);
-        pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion, tabIntegraciones, tabCopias,
-                tabAuditoria);
         pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion, tabRolesPermisos, tabIntegraciones,
-                tabCopias);
+                tabCopias, tabAuditoria);
         if (PANTALLA_CONFIGURACION.equals(inicial)) {
             pestanas.getSelectionModel().select(tabConfiguracion);
             cargarContenidoSiVacio(tabConfiguracion, this::cargarConfiguracion);
