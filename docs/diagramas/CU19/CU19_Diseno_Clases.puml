@@ -1,0 +1,232 @@
+@startuml CU19_Diseno_Clases
+!pragma layout smetana
+title CU19 Auditar actividades · Diseño · Diagrama de clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+set separator none
+
+package "comun (es.uclm.esi.iso2.comun)" {
+  class EventoAuditoria <<DTO record>> {
+    + id : long
+    + fechaHora : LocalDateTime
+    + usuario : String
+    + rol : String
+    + operacion : String
+    + descripcionOperacion : String
+    + modulo : String
+    + entidad : String
+    + idEntidad : String
+    + paciente : String
+    + resultado : ResultadoEvento
+    + motivo : String
+    + detalle : String
+  }
+  enum ResultadoEvento {
+    EXITO
+    FALLO
+    DENEGADO
+  }
+  enum TipoAuditoria {
+    ACTIVIDADES
+    ACCESOS_CLINICOS
+  }
+  class FiltroAuditoria <<DTO record>> {
+    + desde : LocalDate
+    + hasta : LocalDate
+    + usuario : String
+    + operacion : String
+    + modulo : String
+    + paciente : String
+    + resultado : ResultadoEvento
+    + tipo : TipoAuditoria
+    + {static} porDefecto(hoy : LocalDate) : FiltroAuditoria
+  }
+  class PaginaEventos <<DTO record>> {
+    + eventos : List<EventoAuditoria>
+    + total : long
+    + pagina : int
+    + tamano : int
+    + totalPaginas : int
+    + {static} vacia(pagina : int, tamano : int) : PaginaEventos
+  }
+  class DatosEventoAuditoria <<DTO record>> {
+    + usuario : String
+    + rol : String
+    + operacion : String
+    + descripcionOperacion : String
+    + modulo : String
+    + entidad : String
+    + idEntidad : String
+    + paciente : String
+    + resultado : ResultadoEvento
+    + motivo : String
+    + detalle : String
+  }
+  class ValidadorAuditoria <<utilidad>> {
+    + {static} validarFiltros(filtros : FiltroAuditoria, hoy : LocalDate) : Optional<ErrorCampo>
+    + {static} validarPagina(pagina : int) : Optional<ErrorCampo>
+  }
+  class ProtocoloAuditoria <<utilidad>> {
+    + {static} CONSULTAR_ACTIVIDADES, CONSULTAR_ACCESOS_CLINICOS, OBTENER_EVENTO
+    + {static} peticionConsultar(filtros : FiltroAuditoria, pagina : int, tamano : int) : String
+    + {static} peticionObtener(idEvento : long) : String
+    + {static} respuestaPagina(pagina : PaginaEventos) : String
+    + {static} respuestaEvento(evento : EventoAuditoria) : String
+    + {static} respuestaError(codigo, detalle) : String
+    + {static} filtroDesdeCampos(campos) : FiltroAuditoria
+    + {static} paginaDesdeCampos(campos) : PaginaEventos
+    + {static} eventoDesdeCampos(campos) : EventoAuditoria
+  }
+  EventoAuditoria --> ResultadoEvento
+  FiltroAuditoria --> ResultadoEvento
+  FiltroAuditoria --> TipoAuditoria
+  PaginaEventos *-- "0..*" EventoAuditoria
+}
+
+package "servidor (es.uclm.esi.iso2.servidor)" {
+  class OperacionesAuditoria <<red>> {
+    + {static} registrar(manejador : ManejadorPeticiones, servicio : IAuditoriaService)
+  }
+  interface IAuditoriaService {
+    + registrar(datos : DatosEventoAuditoria) : void
+    + consultar(filtros : FiltroAuditoria, pagina : int, tamano : int) : PaginaEventos
+    + obtener(idEvento : long) : EventoAuditoria
+  }
+  class AuditoriaService {
+    - dao : IAuditoriaDAO
+    - pacientes : IPacienteService
+    - reloj : Clock
+    + registrar(datos : DatosEventoAuditoria) : void
+    + consultar(filtros : FiltroAuditoria, pagina : int, tamano : int) : PaginaEventos
+    + obtener(idEvento : long) : EventoAuditoria
+    - autorizar(rol : String) : void
+  }
+  class AutorizacionAuditoria <<utilidad>> {
+    + {static} esAdministrador(rol : String) : boolean
+  }
+  interface IAuditoriaDAO {
+    + insertar(evento : EventoAuditoria) : long
+    + buscar(filtros : FiltroAuditoria, desde, hasta, offset, limite) : List<EventoAuditoria>
+    + contar(filtros : FiltroAuditoria, desde, hasta) : long
+    + buscarPorId(idEvento : long) : Optional<EventoAuditoria>
+  }
+  class AuditoriaDAO {
+    - conexiones : FabricaConexiones
+    Solo INSERT y SELECT sobre auditoria;
+    sin UPDATE ni DELETE (RN-03)
+  }
+  class AuditoriaEventos <<utilidad>> {
+    + {static} escritura(usuario, rol, operacion, entidad, idEntidad, paciente, resultado, motivo, detalle) : DatosEventoAuditoria
+    + {static} accesoClinico(usuario, rol, datos, paciente) : DatosEventoAuditoria
+    + {static} intentoDenegado(usuario, rol, operacion, motivo) : DatosEventoAuditoria
+  }
+  class AuditoriaException {
+    + codigo() : CodigoError
+    + detalle() : String
+  }
+  class CatalogoAuditoria <<utilidad>> {
+    + {static} descriptor(operacion : String) : DescriptorAuditoria
+  }
+  class DescriptorAuditoria <<record>> {
+    + operacion : String
+    + descripcionOperacion : String
+    + modulo : String
+    + entidad : String
+    + idEntidad : String
+    + paciente : String
+    + accesoClinico : boolean
+  }
+  interface IResolutorPacienteAuditoria {
+    + resolver(operacion : String, datos : Map<String,String>) : String
+  }
+  class ResolutorPacienteAuditoria {
+    - consultasPruebas : IConsultaPruebas
+    - citas : ICitaService
+    - solicitudes : ISolicitudService
+    - informes : IInformeService
+    - seguimientos : ISeguimientoService
+    + resolver(operacion : String, datos : Map<String,String>) : String
+  }
+  class FabricaConexiones <<CU12>>
+  interface IPacienteService <<CU12>> {
+    + comprobar(dni : String) : EstadoPaciente
+  }
+  class ManejadorPeticiones <<CU12>>
+  OperacionesAuditoria --> IAuditoriaService
+  IAuditoriaService <|.. AuditoriaService
+  AuditoriaService --> IAuditoriaDAO
+  AuditoriaService --> IPacienteService
+  AuditoriaService --> AutorizacionAuditoria
+  AuditoriaService ..> ValidadorAuditoria
+  AuditoriaService ..> AuditoriaException : lanza
+  IAuditoriaDAO <|.. AuditoriaDAO
+  AuditoriaDAO --> FabricaConexiones : JDBC MySQL/H2
+  AuditoriaEventos ..> DatosEventoAuditoria : crea
+  ManejadorPeticiones --> IAuditoriaService : registrar(evento)
+  ManejadorPeticiones --> CatalogoAuditoria : descriptor(operacion)
+  ManejadorPeticiones --> IResolutorPacienteAuditoria : paciente
+  OperacionesAuditoria ..> ManejadorPeticiones : registra operaciones CU19
+  OperacionesAuditoria ..> ProtocoloAuditoria
+}
+
+package "cliente (es.uclm.esi.iso2.cliente)" {
+  class SesionCliente <<CU23>> {
+    + {static} sesion() : Optional<Sesion>
+  }
+  class PantallaAuditoria <<presentación JavaFX>>
+  class TareaAuditoria <<presentación JavaFX>>
+  class GestorAuditoriaCliente <<lógica / control>> {
+    - servicio : IServicioAuditoria
+    - usuario : String
+    - rol : String
+    + filtrosPorDefecto() : FiltroAuditoria
+    + consultar(filtros : FiltroAuditoria, pagina : int) : ResultadoAuditoria<PaginaEventos>
+    + obtener(idEvento : long) : ResultadoAuditoria<EventoAuditoria>
+  }
+  class ResultadoAuditoria<T> <<DTO record>> {
+    + exito : boolean
+    + valor : T
+    + mensaje : String
+    + campoConError : String
+    + sinConexion : boolean
+    + {static} correcto(valor : T, mensaje : String) : ResultadoAuditoria<T>
+    + {static} error(mensaje : String, campo : String) : ResultadoAuditoria<T>
+    + {static} sinConexion(mensaje : String) : ResultadoAuditoria<T>
+    + campo() : Optional<String>
+  }
+  class MensajesAuditoria <<utilidad>>
+  class FormatosAuditoria <<utilidad>>
+  interface IServicioAuditoria {
+    + consultar(filtros : FiltroAuditoria, pagina : int, tamano : int) : PaginaEventos
+    + obtener(idEvento : long) : EventoAuditoria
+  }
+  class ServicioAuditoriaSocket
+  class ServicioAuditoriaEnMemoria
+  class FabricaServicioAuditoria <<utilidad>> {
+    + {static} crear(propiedades) : IServicioAuditoria
+    + {static} usuario(propiedades) : String
+    + {static} rol(propiedades) : String
+  }
+  class ExcepcionServicioAuditoria
+  class AplicacionCliente <<JavaFX>> {
+    + PANTALLA_AUDITORIA
+  }
+  PantallaAuditoria --> GestorAuditoriaCliente
+  GestorAuditoriaCliente --> SesionCliente : usuario y rol
+  PantallaAuditoria ..> TareaAuditoria : ejecuta en segundo plano
+  PantallaAuditoria ..> FormatosAuditoria : conversores y columnas
+  GestorAuditoriaCliente --> IServicioAuditoria
+  GestorAuditoriaCliente ..> ResultadoAuditoria
+  GestorAuditoriaCliente ..> MensajesAuditoria
+  GestorAuditoriaCliente ..> FormatosAuditoria
+  GestorAuditoriaCliente ..> ValidadorAuditoria
+  IServicioAuditoria <|.. ServicioAuditoriaSocket
+  IServicioAuditoria <|.. ServicioAuditoriaEnMemoria
+  FabricaServicioAuditoria ..> IServicioAuditoria : crea
+  IServicioAuditoria ..> ExcepcionServicioAuditoria : lanza
+  AplicacionCliente --> PantallaAuditoria : pestaña del administrador
+}
+
+ServicioAuditoriaSocket ..> ProtocoloAuditoria
+ServicioAuditoriaSocket ..> OperacionesAuditoria : TCP (DEC-039)\nuna línea por petición
+@enduml

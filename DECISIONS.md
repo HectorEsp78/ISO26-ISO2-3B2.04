@@ -4770,6 +4770,200 @@ Mantiene la estructura que ya conoce el equipo y aísla lo único que depende de
 
 ---
 
+## DEC-169: Captura automática y centralizada de la auditoría (CU19)
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+CU19 audita las escrituras relevantes (altas, modificaciones y bajas lógicas) y los accesos a datos clínicos, incluidos los intentos fallidos o denegados; no audita las consultas que no muestran datos de paciente (RN-05).
+
+- La captura es **centralizada en `ManejadorPeticiones`**: tras atender una operación auditada, el manejador llama
+a `IAuditoriaService.registrar(DatosEventoAuditoria)` construyendo el DTO con `AuditoriaEventos`
+(`escritura`, `accesoClinico` o `intentoDenegado`) y los datos del catálogo de operaciones (operación, descripción,
+módulo/CU, entidad, identificador, paciente, resultado, motivo, detalle y `acceso_clinico`). Ningún caso de uso escribe
+directamente en la tabla `auditoria`.
+- El usuario y el rol se toman de la sesión CU23 (DEC-162); DEC-072 queda como histórico.
+- Si el registro de auditoría falla, se registra el error y se informa, pero la operación continúa y su resultado no
+se altera (RN-07).
+- Cada evento guarda **quién** (usuario y rol de la sesión CU23), **qué** (operación y
+descripción), **cuándo** (fecha y hora), **sobre qué** (módulo/CU, entidad, identificador y paciente) y el
+**resultado** con su motivo (RN-04). Los accesos a datos clínicos se marcan con `acceso_clinico = TRUE`.
+- El registro es **append-only**: `AuditoriaDAO` solo ejecuta `INSERT` y `SELECT`; no hay operación de edición ni de borrado (RN-03). La retención es indefinida y la aplicación no purga el registro (RN-10); la copia de seguridad de CU24 incluirá la tabla.
+- No se guardan datos clínicos ni texto libre con información del paciente, solo identificadores (RN-06).
+- La captura se hace **fuera de la transacción de negocio**: si falla, se informa pero no se revierte ni se altera el resultado de la operación auditada (RN-07).
+- **Alcance aprobado (CU19_Diseno.md, apartado 3.1):** se auditan todas las escrituras implementadas que modifiquen datos, todas las lecturas clínicas que accedan a datos de paciente (CU03, CU05, CU06, CU07, CU08, CU09, CU10, CU15), las escrituras/lecturas de CU01, CU02, CU04, CU14, CU17, CU20, CU22 y CU24, y los intentos de login fallidos de CU23 (`rol = DESCONOCIDO`). Nunca se registran contraseñas ni tokens. `CU18` se añadirá a este alcance cuando exista y tenga operaciones registradas en `ManejadorPeticiones`.
+
+### Alternativas consideradas
+
+Capturar manualmente en cada caso de uso. Se descarta porque duplica código y es fácil olvidar alguna escritura.
+
+Usar disparadores (`TRIGGER`) de la base de datos. Se descarta porque no conocen el usuario ni el rol de la sesión y complican la compatibilidad MySQL/H2.
+
+Interceptar las peticiones en `ManejadorPeticiones` (nivel de petición/socket). Se elige porque conoce
+la operación, el resultado de negocio y la sesión CU23; no es necesario tocar cada servicio.
+
+### Justificación
+
+Centraliza la captura en un único punto, desacopla la auditoría de la lógica de cada caso de uso y cumple la modularidad de ISO 25010. Separarla de la transacción garantiza que auditar nunca cambia el resultado de la operación.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-170: Modelo y tabla de auditoría (CU19)
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+Se añaden al módulo `comun` los `record` `EventoAuditoria`, `DatosEventoAuditoria`, `FiltroAuditoria` y `PaginaEventos`, y los enumerados `ResultadoEvento` (`EXITO`, `FALLO`, `DENEGADO`) y `TipoAuditoria` (`ACTIVIDADES`, `ACCESOS_CLINICOS`).
+
+Se crea la tabla `auditoria`:
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | `BIGINT AUTO_INCREMENT` | Clave primaria; desempata el orden |
+| `fecha_hora` | `DATETIME` | Momento del evento |
+| `id_usuario` | `VARCHAR(20)` | Identificador provisional (DEC-072) |
+| `rol` | `VARCHAR(30)` | Rol del usuario en el momento del evento |
+| `operacion` | `VARCHAR(40)` | Código de la operación |
+| `descripcion_operacion` | `VARCHAR(120)` | Descripción breve, sin datos clínicos |
+| `modulo` | `VARCHAR(10)` | Módulo o CU de origen |
+| `entidad` | `VARCHAR(30)` | Entidad afectada, si aplica |
+| `id_entidad` | `VARCHAR(40)` | Identificador de la entidad, si aplica |
+| `paciente` | `VARCHAR(20)` | Identificador del paciente, si aplica |
+| `resultado` | `VARCHAR(10)` | `EXITO`, `FALLO` o `DENEGADO` |
+| `motivo` | `VARCHAR(255)` | Motivo del fallo o de la denegación |
+| `detalle` | `VARCHAR(255)` | Descripción breve, sin datos clínicos |
+| `acceso_clinico` | `BOOLEAN` | `TRUE` si el evento es un acceso a datos clínicos |
+
+- **No hay claves ajenas**: la auditoría debe sobrevivir a las bajas lógicas y no existe tabla `usuario` hasta CU23; paciente y usuario se guardan como identificadores.
+- Hay índices por `fecha_hora`, `(id_usuario, fecha_hora)`, `(modulo, fecha_hora)`, `(paciente, fecha_hora)` y `(acceso_clinico, fecha_hora)` para los filtros y el orden.
+- `acceso_clinico` evita deducir el tipo de acceso del texto libre y permite resolver el flujo 6.3 con la misma consulta.
+- La tabla es compatible con MySQL y H2 en modo MySQL (DEC-093).
+
+### Alternativas consideradas
+
+Guardar el evento como un `TEXT` con JSON. Se descarta porque los filtros por usuario, módulo, paciente y resultado obligarían a leer y parsear toda la tabla.
+
+Crear una tabla por módulo. Se descarta porque la consulta del administrador es transversal y necesitaría unir todas.
+
+Poner claves ajenas a `paciente` y `usuario`. Se descarta porque la auditoría no debe impedir la baja lógica de un paciente y el usuario aún no existe.
+
+### Justificación
+
+Un modelo plano, con índices por los filtros reales, resuelve la consulta paginada en el servidor y conserva el histórico aunque cambien o se den de baja las entidades auditadas.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-171: Servicio de consulta de solo lectura y autorización (CU19)
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+CU19 tiene su propio servicio (`IAuditoriaService` / `AuditoriaService`) y su propio DAO (`IAuditoriaDAO` / `AuditoriaDAO`) en el paquete `servidor.auditoria`, además de `AuditoriaEventos`, `AutorizacionAuditoria`, `ValidadorAuditoria` y `AuditoriaException`.
+
+- `registrar(datos)` completa la fecha con el `Clock` y hace un `INSERT`; no modifica otras tablas.
+- `consultar(filtros, pagina, tamano)` valida los filtros, autoriza al administrador, cuenta el total y devuelve una página de 50 eventos como máximo, ordenada por `fecha_hora DESC, id DESC`. La ventana por defecto es Desde = hoy − 30 días y Hasta = hoy, ambas inclusive.
+- `tipo = ACCESOS_CLINICOS` añade `acceso_clinico = TRUE`; el flujo 6.3 no tiene servicio propio.
+- Si se filtra por paciente, se comprueba con `IPacienteService.comprobar` (FA-03).
+- `obtener(idEvento)` devuelve todos los campos del evento o `EVENTO_NO_ENCONTRADO`.
+- Si el rol no es administrador, se registra un intento `DENEGADO` y se lanza `ACCESO_DENEGADO` (FA-05). Es el único caso en que una consulta escribe: el intento denegado.
+- La consulta en sí es de solo lectura (CA-12) y no se guarda ni se exporta.
+
+### Alternativas consideradas
+
+Paginar en el cliente trayendo todos los eventos. Se descarta porque el registro crece sin límite y la consulta debe filtrar y paginar en el servidor (ISO 25010, eficiencia).
+
+Filtrar en memoria en el servicio. Se descarta por el mismo motivo: el `WHERE` y el `COUNT(*)` van a la base de datos.
+
+### Justificación
+
+Repite la estructura de CU03, CU05 y CU21: un servicio de consulta de solo lectura con un DAO que únicamente lee, más un punto de captura separado. La autorización se concentra en `AutorizacionAuditoria`.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-172: Protocolo de sockets y errores de CU19
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+Se añade `ProtocoloAuditoria` (módulo `comun`) con el formato y escape de DEC-057:
+
+- `CONSULTAR_ACTIVIDADES;desde;hasta;usuario;operacion;paciente;resultado;pagina;tamano` → `OK;total;pagina;tamano;<evento>*n`.
+- `CONSULTAR_ACCESOS_CLINICOS;desde;hasta;usuario;operacion;paciente;resultado;pagina;tamano` → igual que la anterior, restringida a accesos clínicos.
+- `OBTENER_EVENTO;idEvento` → `OK;<evento>`.
+
+`<evento>` tiene 14 campos: `id;fechaHora;usuario;rol;operacion;descripcionOperacion;modulo;entidad;idEntidad;paciente;resultado;motivo;detalle;accesoClinico`.
+
+- `desde` y `hasta` son `aaaa-mm-dd`; `fechaHora` es `aaaa-mm-ddThh:mm:ss`.
+- Los campos opcionales van vacíos; un texto con «;» se conserva por el escape.
+- Errores: se reutilizan `CAMPO_OBLIGATORIO`, `CAMPO_NO_VALIDO` (con el campo), `PACIENTE_NO_ENCONTRADO`, `PETICION_NO_VALIDA` y `ERROR_INTERNO`. Se añaden al bloque `// --- CU19 ---` de `CodigoError` los códigos `ACCESO_DENEGADO` y `EVENTO_NO_ENCONTRADO`. `SIN_CONEXION` y `RESPUESTA_NO_VALIDA` los genera solo el cliente.
+
+### Alternativas consideradas
+
+Reutilizar `ProtocoloOperaciones` (CU22) o `ProtocoloEstadisticas` (CU21). Se descarta porque la consulta de auditoría tiene sus propios filtros y su propio formato de evento.
+
+### Justificación
+
+Mantiene la forma del resto de protocolos y aísla CU19, sin cambiar los contratos de otros casos de uso.
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
+## DEC-173: Estructura del cliente y pantalla de auditoría (CU19)
+
+**Fecha:** 15/12/2026
+
+### Decisión
+
+El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
+
+| Capa | Clases |
+|---|---|
+| Presentación (`presentacion`) | `PantallaAuditoria` (+ FXML) y `TareaAuditoria`. Sin lógica |
+| Lógica (`logica`) | `GestorAuditoriaCliente`, `ResultadoAuditoria`, `MensajesAuditoria` y `FormatosAuditoria` |
+| Servicio de red (`servicio`) | `IServicioAuditoria`, `ServicioAuditoriaSocket`, `ServicioAuditoriaEnMemoria`, `FabricaServicioAuditoria` y `ExcepcionServicioAuditoria` |
+
+- Es la pestaña «Auditoría (CU19)» de la ventana del administrador. También se abre con `-Dradiodiagnostico.pantalla=auditoria`.
+- El usuario y el rol se toman de la sesión CU23 (`SesionCliente`); DEC-072 queda como histórico.
+- Una sola pantalla con los filtros (Desde y Hasta por defecto los últimos 30 días, Usuario, Operación/módulo, Paciente y Resultado), una tabla paginada de 50 eventos por página y un panel de detalle. No ofrece acciones de modificación, borrado, exportación ni impresión.
+- Si faltan datos o no hay conexión, se marca el campo o se avisa conservando los filtros escritos (FA-01, FA-06, CA-08, CA-14).
+- La lógica se concentra en `GestorAuditoriaCliente`, que es lo único que se prueba con JUnit; la cobertura excluye el paquete `presentacion` (DEC-060). El cliente nunca accede a la base de datos: todo pasa por sockets (DEC-039).
+
+### Alternativas consideradas
+
+Una pantalla distinta para los accesos clínicos. Se descarta porque el flujo 6.3 solo cambia el filtro; una pestaña o un selector dentro de la misma pantalla evita duplicar la tabla y el detalle.
+
+Permitir exportar el registro a CSV. Se descarta porque la especificación no lo pide y amplía el alcance.
+
+### Justificación
+
+Repite la estructura de CU03, CU05 y CU21 y mantiene la pantalla sin lógica, con el rol de la
+sesión CU23 (DEC-072 queda como histórico).
+
+### Estado
+
+⏳ Pendiente de aprobación
+
+---
+
 ## Historial de modificaciones
 
 | Fecha | Cambio |
@@ -4814,3 +5008,4 @@ Mantiene la estructura que ya conoce el equipo y aísla lo único que depende de
 | 14/12/2026 | Incorporadas las decisiones DEC-160 a DEC-163 derivadas del análisis y diseño de CU23 (alcance y reglas de acceso, almacenamiento de las credenciales, sesión y protocolo, y estructura del servidor y del cliente), pendientes de aprobación. |
 | 14/12/2026 | Incorporadas las decisiones DEC-164 a DEC-168 derivadas del análisis y diseño de CU24 (alcance, volcado con mysqldump, almacén de las copias, protocolo y estructura del servidor y del cliente), pendientes de aprobación. |
 | 15/12/2026 | Actualizada DEC-166 durante la implementación del servidor de CU24: la copia se publica con `Files.move` sin `ATOMIC_MOVE` (que en Linux sustituiría un fichero existente), queda con permisos `rw-------`, y la copia en curso se controla con un `AtomicBoolean` en lugar de un `ReentrantLock`. |
+| 15/12/2026 | Incorporadas las decisiones DEC-169 a DEC-173 derivadas del diseño de CU19 (captura automática y centralizada, modelo y tabla de auditoría, servicio de solo lectura y autorización, protocolo de sockets y estructura del cliente), pendientes de aprobación. |

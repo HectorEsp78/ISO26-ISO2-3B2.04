@@ -1,0 +1,53 @@
+@startuml CU19_Mockup
+title CU19 Auditar actividades · Mockup de las pantallas
+salt
+{
+  {+
+  <b>Auditoría
+  <i>Registro inmutable de actividades y accesos a datos clínicos.
+  ==
+  { Desde * | "01/11/2026" | Hasta * | "15/12/2026" | Usuario | "admin1" | Paciente | "" | Resultado | ^Todos^ | [Consultar] | [Limpiar] }
+  { Operación / módulo | ^Todas^ }
+  ==
+  [ Actividades ]  [ Accesos a datos clínicos ]
+  ==
+  {#
+   Fecha y hora | Usuario | Rol | Operación | Módulo | Entidad | Paciente | Resultado
+   15/12/2026 10:42 | admin1 | ADMINISTRADOR | ALTA_PACIENTE | CU12 | paciente 12345678Z | 12345678Z | Éxito
+   15/12/2026 10:38 | admin1 | ADMINISTRADOR | CONSULTAR_HISTORIAL | CU03 | historial | 12345678Z | Éxito
+   15/12/2026 10:31 | med1 | MEDICO | CREAR_CITA | CU13 | cita 88 | 12345678Z | Éxito
+   15/12/2026 10:29 | desconocido | — | CONSULTAR_ACTIVIDADES | CU19 | auditoría | — | Denegado
+   15/12/2026 10:27 | med1 | MEDICO | MODIFICAR_AGENDA | CU14 | agenda 7 | — | Fallo
+  }
+  <i>Orden: del evento más reciente al más antiguo. 50 eventos por página.
+  <i>< Anterior | Página 1 de 3 | Siguiente >   ·   150 eventos
+  }
+  .
+  {+
+  <b>Detalle del evento
+  ==
+  <b>Fecha y hora:        | 15/12/2026 10:42:07
+  <b>Usuario y rol:       | admin1 · ADMINISTRADOR
+  <b>Operación:           | ALTA_PACIENTE · Alta de paciente
+  <b>Módulo / CU:         | CU12 · Gestionar pacientes
+  <b>Entidad e id:        | paciente · 12345678Z
+  <b>Paciente:            | 12345678Z
+  <b>Resultado:           | Éxito
+  <b>Motivo:              | —
+  <b>Detalle:             | Alta lógica de paciente
+  ==
+  <i>Solo identificadores: no se muestran datos clínicos ni texto libre del paciente.
+  <i>El registro es de solo lectura: no se puede modificar ni borrar.
+  [Cerrar]
+  }
+  .
+  {+
+  <b>Mensajes y estados
+  <i>Fecha vacía o mal formada, o Hasta anterior a Desde: marca el campo y no consulta.
+  <i>Sin eventos en el periodo: tabla vacía con «No hay eventos en el periodo».
+  <i>Sin conexión: conserva los filtros y muestra un aviso.
+  <i>Sin rol de administrador: deniega el acceso y registra el intento como denegado.
+  <i>No hay exportación ni impresión del registro.
+  }
+}
+@enduml
