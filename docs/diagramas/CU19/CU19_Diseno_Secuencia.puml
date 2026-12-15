@@ -1,0 +1,136 @@
+@startuml CU19_Diseno_Secuencia
+title CU19 Auditar actividades · Diseño · Diagrama de secuencia (6.2 y 6.3 comparten el mismo servicio)
+skinparam shadowing false
+hide footbox
+autonumber
+
+actor "Administrador del Sistema" as ADM
+participant ":PantallaAuditoria" as UI
+participant ":GestorAuditoriaCliente" as G
+participant ":ServicioAuditoriaSocket" as SK
+participant ":ManejadorPeticiones" as MP
+participant "OperacionesAuditoria" as OP
+participant ":AuditoriaService" as AS
+participant ":IAuditoriaDAO" as DAO
+participant ":IPacienteService\n(CU12)" as PS
+database "MySQL / H2" as BD
+
+== 6.1. Registro automático de eventos (sin actor) ==
+participant ":Servicio de CU03–CU15" as O
+O -> AS : registrar(AuditoriaEventos.escritura(...)\no accesoClinico(...))
+activate AS
+AS -> AS : completar fechaHora con Clock
+AS -> DAO : insertar(evento)
+DAO -> BD : INSERT INTO auditoria (...)
+alt No se puede registrar el evento (FA-07)
+  BD --> DAO : error
+  DAO --> AS : SQLException
+  AS --> O : AuditoriaException\n(sin revertir la operación, RN-07)
+else Registro correcto
+  BD --> DAO : id generado
+  DAO --> AS : id
+  AS --> O : ok
+end
+deactivate AS
+note over AS, DAO
+  Solo INSERT (RN-03); no se guardan datos clínicos,
+  solo identificadores (RN-06).
+end note
+
+== 6.2. Consultar actividades ==
+ADM -> UI : abre «Auditoría»
+UI -> G : filtrosPorDefecto()
+G --> UI : FiltroAuditoria (últimos 30 días, RN-08)
+ADM -> UI : indica filtros y pulsa «Consultar»
+UI -> G : consultar(filtros, 0)
+G -> G : ValidadorAuditoria.validarFiltros(filtros, hoy)
+alt Falta Desde/Hasta o fecha mal formada (FA-01),\nrango invertido (FA-02) o filtro inexistente (FA-03)
+  G --> UI : ResultadoAuditoria.error(mensaje, campo)
+  UI --> ADM : marca el campo
+else Filtros válidos
+  G -> SK : consultar(filtros, 0, 50)
+  SK -> MP : "CONSULTAR_ACTIVIDADES;desde;hasta;usuario;operacion;paciente;resultado;0;50"
+  MP -> OP : operación registrada
+  OP -> AS : consultar(filtros, 0, 50)
+  AS -> AS : ValidadorAuditoria.validarFiltros(filtros, hoy)
+  AS -> AS : autorizar(rol) (RN-01)
+  alt Sin rol de administrador (FA-05)
+    AS -> DAO : insertar(intento DENEGADO)
+    DAO -> BD : INSERT INTO auditoria (...)
+    AS --> OP : AuditoriaException(ACCESO_DENEGADO)
+    OP --> SK : "ERROR;ACCESO_DENEGADO"
+  else Rol de administrador
+    opt Se filtra por paciente
+      AS -> PS : comprobar(paciente)
+      PS --> AS : ACTIVO | BAJA | NO_ENCONTRADO (FA-03)
+    end
+    AS -> DAO : contar(filtros, desde, hasta)
+    DAO -> BD : SELECT COUNT(*) FROM auditoria WHERE ...
+    BD --> DAO : total
+    AS -> DAO : buscar(filtros, desde, hasta, 0, 50)
+    DAO -> BD : SELECT ... ORDER BY fecha_hora DESC\nLIMIT 50 OFFSET 0 (RN-11)
+    BD --> DAO : filas
+    DAO --> AS : eventos
+    alt No hay eventos en el periodo (FA-04)
+      AS --> OP : PaginaEventos.vacia(0, 50)
+    else Hay eventos
+      AS --> OP : PaginaEventos(eventos, total, 0, 50)
+    end
+  end
+  OP --> SK : "OK;total;0;50;<evento>…"
+  SK --> G : página / ExcepcionServicioAuditoria
+  G -> G : preparar filas y paginación
+  G --> UI : ResultadoAuditoria.correcto(pagina)
+  UI --> ADM : tabla paginada (50 por página)
+end
+alt Sin conexión (FA-06)
+  SK --> G : SIN_CONEXION
+  G --> UI : ResultadoAuditoria.sinConexion(mensaje)
+  UI --> ADM : mensaje, conservando los filtros
+end
+
+== 6.3. Consultar accesos a datos clínicos ==
+ADM -> UI : elige «Accesos a datos clínicos»\ne indica periodo y filtros
+UI -> G : consultar(filtros con tipo = ACCESOS_CLINICOS, 0)
+G -> G : ValidadorAuditoria.validarFiltros(filtros, hoy)
+G -> SK : consultar(filtros, 0, 50)
+SK -> MP : "CONSULTAR_ACCESOS_CLINICOS;..."
+MP -> OP : operación registrada
+OP -> AS : consultar(filtros, 0, 50)
+AS -> DAO : buscar(filtros con tipo = ACCESOS_CLINICOS,\n0, 50)
+DAO -> BD : SELECT ... WHERE acceso_clinico = TRUE\nORDER BY fecha_hora DESC LIMIT 50 OFFSET 0 (RN-05)
+BD --> DAO : filas
+DAO --> AS : eventos
+AS --> OP : PaginaEventos
+OP --> SK : "OK;..."
+SK --> G : página
+G --> UI : ResultadoAuditoria.correcto(pagina)
+UI --> ADM : quién accedió, a qué paciente,\na qué datos y cuándo
+
+== 6.4. Ver el detalle de un evento ==
+ADM -> UI : selecciona un evento de la tabla
+UI -> G : obtener(idEvento)
+G -> SK : obtener(idEvento)
+SK -> MP : "OBTENER_EVENTO;idEvento"
+MP -> OP : operación registrada
+OP -> AS : obtener(idEvento)
+AS -> DAO : buscarPorId(idEvento)
+DAO -> BD : SELECT ... FROM auditoria WHERE id = ? (RN-03)
+BD --> DAO : fila
+alt El evento no existe
+  DAO --> AS : vacío
+  AS --> OP : AuditoriaException(EVENTO_NO_ENCONTRADO)
+  OP --> SK : "ERROR;EVENTO_NO_ENCONTRADO;idEvento"
+else El evento existe
+  DAO --> AS : EventoAuditoria
+  AS --> OP : evento
+  OP --> SK : "OK;<evento>"
+end
+SK --> G : evento / ExcepcionServicioAuditoria
+G --> UI : ResultadoAuditoria.correcto(evento)
+UI --> ADM : todos los campos del evento
+note over AS, DAO
+  CU19 solo lee el registro: la consulta no crea ni
+  modifica eventos ni otros datos (RN-03, CA-12).
+end note
+@enduml
