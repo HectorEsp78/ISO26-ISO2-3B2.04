@@ -4778,11 +4778,21 @@ Mantiene la estructura que ya conoce el equipo y aísla lo único que depende de
 
 CU19 audita las escrituras relevantes (altas, modificaciones y bajas lógicas) y los accesos a datos clínicos, incluidos los intentos fallidos o denegados; no audita las consultas que no muestran datos de paciente (RN-05).
 
-- La captura es **centralizada**: los servicios de CU03, CU05, CU06, CU07, CU08, CU09, CU10, CU12, CU13, CU14 y CU15 llaman a `IAuditoriaService.registrar(DatosEventoAuditoria)` al terminar la operación, construyendo el DTO con `AuditoriaEventos` (`escritura`, `accesoClinico` o `intentoDenegado`). Ningún caso de uso escribe directamente en la tabla `auditoria`.
-- Cada evento guarda **quién** (usuario y rol provisionales, DEC-072), **qué** (operación y descripción), **cuándo** (fecha y hora), **sobre qué** (módulo/CU, entidad, identificador y paciente) y el **resultado** con su motivo (RN-04). Los accesos a datos clínicos se marcan con `acceso_clinico = TRUE`.
+- La captura es **centralizada en `ManejadorPeticiones`**: tras atender una operación auditada, el manejador llama
+a `IAuditoriaService.registrar(DatosEventoAuditoria)` construyendo el DTO con `AuditoriaEventos`
+(`escritura`, `accesoClinico` o `intentoDenegado`) y los datos del catálogo de operaciones (operación, descripción,
+módulo/CU, entidad, identificador, paciente, resultado, motivo, detalle y `acceso_clinico`). Ningún caso de uso escribe
+directamente en la tabla `auditoria`.
+- El usuario y el rol se toman de la sesión CU23 (DEC-162); DEC-072 queda como histórico.
+- Si el registro de auditoría falla, se registra el error y se informa, pero la operación continúa y su resultado no
+se altera (RN-07).
+- Cada evento guarda **quién** (usuario y rol de la sesión CU23), **qué** (operación y
+descripción), **cuándo** (fecha y hora), **sobre qué** (módulo/CU, entidad, identificador y paciente) y el
+**resultado** con su motivo (RN-04). Los accesos a datos clínicos se marcan con `acceso_clinico = TRUE`.
 - El registro es **append-only**: `AuditoriaDAO` solo ejecuta `INSERT` y `SELECT`; no hay operación de edición ni de borrado (RN-03). La retención es indefinida y la aplicación no purga el registro (RN-10); la copia de seguridad de CU24 incluirá la tabla.
 - No se guardan datos clínicos ni texto libre con información del paciente, solo identificadores (RN-06).
 - La captura se hace **fuera de la transacción de negocio**: si falla, se informa pero no se revierte ni se altera el resultado de la operación auditada (RN-07).
+- **Alcance aprobado (CU19_Diseno.md, apartado 3.1):** se auditan todas las escrituras implementadas que modifiquen datos, todas las lecturas clínicas que accedan a datos de paciente (CU03, CU05, CU06, CU07, CU08, CU09, CU10, CU15), las escrituras/lecturas de CU01, CU02, CU04, CU14, CU17, CU20, CU22 y CU24, y los intentos de login fallidos de CU23 (`rol = DESCONOCIDO`). Nunca se registran contraseñas ni tokens. `CU18` se añadirá a este alcance cuando exista y tenga operaciones registradas en `ManejadorPeticiones`.
 
 ### Alternativas consideradas
 
@@ -4790,7 +4800,8 @@ Capturar manualmente en cada caso de uso. Se descarta porque duplica código y e
 
 Usar disparadores (`TRIGGER`) de la base de datos. Se descarta porque no conocen el usuario ni el rol de la sesión y complican la compatibilidad MySQL/H2.
 
-Interceptar las peticiones a nivel de socket. Se descarta porque el socket no conoce la semántica de la operación ni su resultado de negocio.
+Interceptar las peticiones en `ManejadorPeticiones` (nivel de petición/socket). Se elige porque conoce
+la operación, el resultado de negocio y la sesión CU23; no es necesario tocar cada servicio.
 
 ### Justificación
 
@@ -4931,7 +4942,7 @@ El cliente sigue la estructura en capas de los demás casos de uso (DEC-059):
 | Servicio de red (`servicio`) | `IServicioAuditoria`, `ServicioAuditoriaSocket`, `ServicioAuditoriaEnMemoria`, `FabricaServicioAuditoria` y `ExcepcionServicioAuditoria` |
 
 - Es la pestaña «Auditoría (CU19)» de la ventana del administrador. También se abre con `-Dradiodiagnostico.pantalla=auditoria`.
-- El usuario y el rol se toman de `-Dradiodiagnostico.usuario` y `-Dradiodiagnostico.rol`, de forma provisional hasta CU23 (DEC-072).
+- El usuario y el rol se toman de la sesión CU23 (`SesionCliente`); DEC-072 queda como histórico.
 - Una sola pantalla con los filtros (Desde y Hasta por defecto los últimos 30 días, Usuario, Operación/módulo, Paciente y Resultado), una tabla paginada de 50 eventos por página y un panel de detalle. No ofrece acciones de modificación, borrado, exportación ni impresión.
 - Si faltan datos o no hay conexión, se marca el campo o se avisa conservando los filtros escritos (FA-01, FA-06, CA-08, CA-14).
 - La lógica se concentra en `GestorAuditoriaCliente`, que es lo único que se prueba con JUnit; la cobertura excluye el paquete `presentacion` (DEC-060). El cliente nunca accede a la base de datos: todo pasa por sockets (DEC-039).
@@ -4944,7 +4955,8 @@ Permitir exportar el registro a CSV. Se descarta porque la especificación no lo
 
 ### Justificación
 
-Repite la estructura de CU03, CU05 y CU21 y mantiene la pantalla sin lógica, con el rol como identificación provisional hasta CU23.
+Repite la estructura de CU03, CU05 y CU21 y mantiene la pantalla sin lógica, con el rol de la
+sesión CU23 (DEC-072 queda como histórico).
 
 ### Estado
 

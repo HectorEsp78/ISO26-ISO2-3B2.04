@@ -13,8 +13,8 @@ Este documento enlaza el diseño de CU19 con la especificación (`docs/casos-de-
 | Lógica del cliente | cliente · `logica` | `GestorAuditoriaCliente`, `ResultadoAuditoria`, `MensajesAuditoria`, `FormatosAuditoria` |
 | Servicio de red | cliente · `servicio` | `IServicioAuditoria`, `ServicioAuditoriaSocket`, `ServicioAuditoriaEnMemoria`, `FabricaServicioAuditoria`, `ExcepcionServicioAuditoria` |
 | Contrato compartido | comun · `dominio` y `protocolo` | `EventoAuditoria`, `ResultadoEvento`, `TipoAuditoria`, `FiltroAuditoria`, `PaginaEventos`, `DatosEventoAuditoria`, `ValidadorAuditoria`, `ProtocoloAuditoria` |
-| Red del servidor | servidor · `red` | `OperacionesAuditoria` |
-| Negocio | servidor · `auditoria` | `IAuditoriaService`, `AuditoriaService`, `AuditoriaEventos`, `AutorizacionAuditoria`, `AuditoriaException` |
+| Red del servidor | servidor · `red` | `ManejadorPeticiones`, `OperacionesAuditoria` |
+| Negocio | servidor · `auditoria` | `IAuditoriaService`, `AuditoriaService`, `AuditoriaEventos`, `AutorizacionAuditoria`, `AuditoriaException`, `CatalogoAuditoria`, `ResolutorPacienteAuditoria` |
 | Acceso a datos | servidor · `auditoria` | `IAuditoriaDAO`, `AuditoriaDAO` |
 
 ## 2. Reutilización y cambios en código existente
@@ -22,19 +22,19 @@ Este documento enlaza el diseño de CU19 con la especificación (`docs/casos-de-
 **Se reutiliza sin modificar:**
 
 - `IPacienteService.comprobar(dni)` (CU12), para comprobar que el paciente de un filtro existe (FA-03).
-- `Protocolo`, `CodigoError`, `ErrorCampo`, `FabricaConexiones` y `ManejadorPeticiones` (CU12).
-- Los servicios de CU03, CU05, CU06, CU07, CU08, CU09, CU10, CU12, CU13, CU14 y CU15, que pasan a invocar la captura de auditoría.
+- `Protocolo`, `CodigoError`, `ErrorCampo` y `FabricaConexiones` (CU12).
 
 **Se modifica:**
 
 | Archivo | Cambio |
 |---|---|
+| `ManejadorPeticiones` | Se modifica para capturar centralmente tras atender cada operación auditada. |
 | `CodigoError` | Añadir el bloque `// --- CU19 ---` con `ACCESO_DENEGADO` y `EVENTO_NO_ENCONTRADO`. |
 | `01_esquema.sql` | Crear la tabla `auditoria` (apartado 5). |
-| `Servidor.crear` | Crear `AuditoriaService` y registrar `OperacionesAuditoria`. |
-| Servicios de CU03–CU15 | Llamar a `IAuditoriaService.registrar` al terminar la operación, fuera de su transacción. |
+| `Servidor.crear` | Crear `AuditoriaService` y registrar `OperacionesAuditoria`; conectar `ManejadorPeticiones` con `IAuditoriaService`, `CatalogoAuditoria` y `ResolutorPacienteAuditoria`. |
+| Servicios de CU03–CU15 | Se eliminan las llamadas a `IAuditoriaService.registrar`; ya no se tocan para auditoría. |
 | `AplicacionCliente` | Añadir `PANTALLA_AUDITORIA` y la pestaña «Auditoría (CU19)» del rol administrador. |
-| `cliente/pom.xml` | Añadir la pantalla a `-Dradiodiagnostico.pantalla` y pasar `-Dradiodiagnostico.usuario` y `-Dradiodiagnostico.rol`. |
+| `cliente/pom.xml` | Añadir la pantalla a `-Dradiodiagnostico.pantalla`. El cliente toma usuario/rol de `SesionCliente` (CU23), no de propiedades. |
 | `README.md` | Documentar la pestaña y la pantalla nuevas. |
 
 La implementación se reparte entre `feature/CU19-servidor` y `feature/CU19-cliente`. CU19 no modifica ninguna regla de negocio de los casos de uso que audita: solo los observa.
@@ -43,20 +43,82 @@ La implementación se reparte entre `feature/CU19-servidor` y `feature/CU19-clie
 
 ### 3.1. Qué se audita
 
-| Tipo de evento | Origen | Resultado |
+| CU | Operación | acceso_clinico |
 |---|---|---|
-| Altas, modificaciones y bajas lógicas | CU12, CU13, CU14, CU15, CU06, CU07, CU08, CU09, CU10 | `EXITO`, `FALLO` o `DENEGADO` |
-| Accesos a datos clínicos | CU03, CU05, CU09, CU10 | `EXITO`, `FALLO` o `DENEGADO` |
-| Intentos denegados | Cualquier caso de uso, incluido CU19 | `DENEGADO` con su motivo |
+| CU12 | `ALTA_PACIENTE` | FALSE |
+| CU12 | `MODIFICAR_PACIENTE` | FALSE |
+| CU12 | `BAJA_PACIENTE` | FALSE |
+| CU13 | `ASIGNAR_CITA` | TRUE |
+| CU13 | `REPROGRAMAR_CITA` | TRUE |
+| CU13 | `CANCELAR_CITA` | TRUE |
+| CU01 | `CONFIRMAR_CITA` | TRUE |
+| CU01 | `SOLICITAR_CAMBIO_CITA` | TRUE |
+| CU01 | `CANCELAR_CITA_PACIENTE` | TRUE |
+| CU02 | `ABRIR_NOTIFICACION` | FALSE |
+| CU06 | `CREAR_SOLICITUD` | TRUE |
+| CU06 | `OBTENER_SOLICITUD` | TRUE |
+| CU06 | `BUSCAR_SOLICITUDES` | TRUE |
+| CU07 | `PRESCRIBIR_SEGUIMIENTO` | TRUE |
+| CU07 | `FINALIZAR_SEGUIMIENTO` | TRUE |
+| CU07 | `OBTENER_SEGUIMIENTO` | TRUE |
+| CU07 | `BUSCAR_SEGUIMIENTOS` | TRUE |
+| CU08 | `CANCELAR_SOLICITUD` | TRUE |
+| CU08 | `OBTENER_DETALLE_SOLICITUD` | TRUE |
+| CU04 | `REGISTRAR_INCIDENCIA` | TRUE |
+| CU04 | `REGISTRAR_ENCUESTA` | FALSE |
+| CU09 | `CREAR_INFORME` | TRUE |
+| CU09 | `EDITAR_INFORME` | TRUE |
+| CU09 | `FINALIZAR_INFORME` | TRUE |
+| CU09 | `SUBIR_IMAGEN` | TRUE |
+| CU09 | `BUSCAR_INFORMES` | TRUE |
+| CU09 | `OBTENER_INFORME` | TRUE |
+| CU09 | `LISTAR_IMAGENES` | TRUE |
+| CU09 | `OBTENER_IMAGEN` | TRUE |
+| CU10 | `REGISTRAR_PRUEBA` | TRUE |
+| CU10 | `CANCELAR_PRUEBA` | TRUE |
+| CU10 | `ANADIR_INCIDENCIA` | TRUE |
+| CU10 | `LISTAR_SOLICITUDES_PENDIENTES` | TRUE |
+| CU10 | `BUSCAR_PRUEBAS` | TRUE |
+| CU10 | `OBTENER_PRUEBA` | TRUE |
+| CU14 | `CREAR_AGENDA` | FALSE |
+| CU14 | `CERRAR_AGENDA` | FALSE |
+| CU14 | `ELIMINAR_AGENDA` | FALSE |
+| CU14 | `ANADIR_FRANJA` | FALSE |
+| CU14 | `MODIFICAR_FRANJA` | FALSE |
+| CU14 | `BLOQUEAR_FRANJA` | FALSE |
+| CU14 | `DESBLOQUEAR_FRANJA` | FALSE |
+| CU15 | `REGISTRAR_ESPERA` | TRUE |
+| CU15 | `CAMBIAR_PRIORIDAD_ESPERA` | TRUE |
+| CU15 | `ASIGNAR_HUECO_ESPERA` | TRUE |
+| CU15 | `RETIRAR_ESPERA` | TRUE |
+| CU15 | `LISTAR_ESPERA` | TRUE |
+| CU17 | `CREAR_TIPO_PRUEBA` | FALSE |
+| CU17 | `MODIFICAR_TIPO_PRUEBA` | FALSE |
+| CU17 | `CAMBIAR_ESTADO_TIPO_PRUEBA` | FALSE |
+| CU17 | `GUARDAR_HORARIO_DIA` | FALSE |
+| CU20 | `CREAR_SISTEMA_EXTERNO` | FALSE |
+| CU20 | `MODIFICAR_SISTEMA_EXTERNO` | FALSE |
+| CU20 | `CAMBIAR_ESTADO_SISTEMA_EXTERNO` | FALSE |
+| CU20 | `PROBAR_CONEXION_SISTEMA_EXTERNO` | FALSE |
+| CU22 | `GUARDAR_OPERACION` | TRUE/FALSE según entidad |
+| CU22 | `CONFIRMAR_OPERACION` | TRUE/FALSE según entidad |
+| CU22 | `DESCARTAR_OPERACION` | TRUE/FALSE según entidad |
+| CU24 | `CREAR_COPIA_SEGURIDAD` | FALSE |
+| CU23 | `INICIAR_SESION` (solo fallido) | FALSE |
+| CU03 | `CONSULTAR_HISTORIAL` | TRUE |
+| CU03 | `OBTENER_PRUEBA_HISTORIAL` | TRUE |
+| CU05 | `CONSULTAR_SEGUIMIENTOS_PACIENTE` | TRUE |
+| CU05 | `OBTENER_SEGUIMIENTO_PACIENTE` | TRUE |
+| CU19 | intento de consulta sin rol administrador | FALSE (`DENEGADO`) |
 
-No se auditan las consultas que no muestran datos de paciente (RN-05). El acceso a datos clínicos se marca con `acceso_clinico = TRUE` para poder consultarlo aparte (apartado 4.4).
+No se auditan las consultas que no muestran datos de paciente (RN-05). El acceso a datos clínicos se marca con `acceso_clinico = TRUE` para poder consultarlo aparte (apartado 4.4). CU18 se añadirá a esta tabla cuando exista y tenga operaciones registradas en `ManejadorPeticiones`.
 
 ### 3.2. Cómo se captura
 
-- Al terminar una operación, el servicio correspondiente construye un `DatosEventoAuditoria` con `AuditoriaEventos` (`escritura`, `accesoClinico` o `intentoDenegado`) y llama a `IAuditoriaService.registrar`.
-- `AuditoriaService` completa la fecha y hora con el `Clock` del servidor y delega en `AuditoriaDAO.insertar`. La captura se hace **fuera de la transacción de negocio**, para que un fallo de auditoría no revierta la operación (RN-07). Si falla, se registra el error y se informa, pero la operación termina como estaba.
-- El usuario y el rol se toman del valor provisional de la sesión o de la propiedad del cliente (DEC-072). El servidor valida que el rol es `ADMINISTRADOR` para consultar, pero registra cualquier rol en los eventos.
-- No se guarda ningún dato clínico ni texto libre con información del paciente: solo identificadores (RN-06).
+- `ManejadorPeticiones` conoce, por cada petición atendida, la operación, el resultado de negocio y la sesión CU23. Tras atender una operación auditada, llama a `IAuditoriaService.registrar` con el `DatosEventoAuditoria` del catálogo de operaciones (operación, descripción, módulo/CU, entidad, identificador, paciente, resultado, motivo, detalle y `acceso_clinico`).
+- `AuditoriaService` completa la fecha y hora con el `Clock` del servidor y delega en `AuditoriaDAO.insertar`. La captura se hace **fuera de la transacción de negocio**, para que un fallo de auditoría no revierta la operación (RN-07). Si falla, se registra el error y se informa, pero la operación continúa con su resultado original.
+- El usuario y el rol se toman de la sesión CU23 (`Sesion`); en `INICIAR_SESION` fallido se usa `rol = DESCONOCIDO`. El servidor valida que el rol es `ADMINISTRADOR` para consultar la auditoría, pero registra cualquier rol en los eventos.
+- El paciente se resuelve con `ResolutorPacienteAuditoria` (`IConsultaPruebas` para imágenes/incidencias y servicios de lectura para citas, solicitudes, informes y seguimientos). No se guarda ningún dato clínico ni texto libre con información del paciente: solo identificadores (RN-06).
 
 ### 3.3. Inmutabilidad y retención
 
@@ -93,7 +155,7 @@ El flujo 6.3 reutiliza la misma consulta con `FiltroAuditoria.tipo = ACCESOS_CLI
 
 ### 4.5. Autorización
 
-`AutorizacionAuditoria.esAdministrador(rol)` comprueba el rol provisional (DEC-072). Si no es administrador, `AuditoriaService` registra un evento `DENEGADO` con motivo `ACCESO_DENEGADO` y lanza `AuditoriaException`. Es el único caso en el que una consulta de CU19 escribe: el intento denegado (FA-05). La consulta en sí no modifica datos (CA-12).
+`AutorizacionAuditoria.esAdministrador(rol)` comprueba el rol de la sesión CU23. Si no es administrador, `AuditoriaService` registra un intento `DENEGADO` con motivo `ACCESO_DENEGADO` y lanza `AuditoriaException`. Es el único caso en el que una consulta de CU19 escribe: el intento denegado (FA-05). La consulta en sí no modifica datos (CA-12).
 
 ### 4.6. Detalle
 
@@ -182,14 +244,14 @@ LIMIT ? OFFSET ?
 | Regla o criterio | Dónde | Casos de prueba |
 |---|---|---|
 | RN-01 · CA-05, CA-06 | `AutorizacionAuditoria` y `AuditoriaService.consultar` | CP-CU19-11, 12, 16 |
-| RN-02 | Los servicios de CU03–CU15 llaman a `IAuditoriaService.registrar` | CP-CU19-09 |
+| RN-02 | `ManejadorPeticiones` llama a `IAuditoriaService.registrar` tras cada operación auditada | CP-CU19-09 |
 | RN-03 · CA-04, CA-12 | `AuditoriaDAO` solo ejecuta `INSERT` y `SELECT` | CP-CU19-21, 29 |
 | RN-04 · CA-01, CA-02 | `EventoAuditoria` y `DatosEventoAuditoria` | CP-CU19-09, 10, 19 |
 | RN-05 · CA-03 | `resultado`, `motivo` y `acceso_clinico` | CP-CU19-13, 16 |
 | RN-06 · CA-10 | No se guardan datos clínicos ni texto libre | CP-CU19-19 |
 | RN-07 · CA-11 | Captura fuera de la transacción; fallo informado sin revertir | CP-CU19-10 |
 | RN-08 · CA-08 | `ValidadorAuditoria` y ventana por defecto | CP-CU19-01 a 08 |
-| RN-09 | Usuario y rol provisionales (DEC-072) | CP-CU19-12 |
+| RN-09 | Usuario y rol de la sesión CU23 (DEC-072 histórico) | CP-CU19-12 |
 | RN-10 | Retención indefinida; sin purga | CP-CU19-29 |
 | RN-11 · CA-09 | Orden y `LIMIT`/`OFFSET`; página vacía | CP-CU19-17, 27 |
 | CA-07 | `obtener(idEvento)` | CP-CU19-19, 20 |
@@ -267,9 +329,9 @@ Pruebas unitarias del autor (JUnit). Las del DAO usan H2 en memoria con `01_esqu
 ## 9. Notas para quien revisa
 
 - CU19 añade una tabla (`auditoria`) y dos códigos de error (`ACCESO_DENEGADO` y `EVENTO_NO_ENCONTRADO`); no cambia las tablas existentes.
-- La captura se centraliza en `IAuditoriaService.registrar` y se hace fuera de la transacción de negocio: un fallo de auditoría no revierte la operación (RN-07). Los servicios de CU03–CU15 hay que tocarlos para llamarla; es el único cambio en código ajeno.
+- La captura se centraliza en `ManejadorPeticiones`, que llama a `IAuditoriaService.registrar` fuera de la transacción de negocio: un fallo de auditoría no revierte la operación (RN-07). Los servicios de CU03–CU15 ya no se tocan para auditoría.
 - El registro es append-only: el DAO no implementa `UPDATE` ni `DELETE` (RN-03) y no se purga desde la aplicación (RN-10).
 - No se guardan datos clínicos ni texto libre del paciente: solo identificadores (RN-06, CA-10).
-- El usuario y el rol son provisionales hasta CU23 (DEC-072); el servidor autoriza la consulta por el rol recibido.
+- El usuario y el rol se toman de la sesión CU23; DEC-072 queda como histórico. El servidor autoriza la consulta por el rol recibido.
 - No hay exportación ni impresión del registro, porque la especificación no las pide.
 - La versión `v1.0.0` se actualiza en el PR de cierre de la iteración (DEC-098), no en este PR de documentación.

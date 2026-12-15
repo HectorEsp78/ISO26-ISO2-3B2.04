@@ -124,12 +124,34 @@ package "servidor (es.uclm.esi.iso2.servidor)" {
     + codigo() : CodigoError
     + detalle() : String
   }
+  class CatalogoAuditoria <<utilidad>> {
+    + {static} descriptor(operacion : String) : DescriptorAuditoria
+  }
+  class DescriptorAuditoria <<record>> {
+    + operacion : String
+    + descripcionOperacion : String
+    + modulo : String
+    + entidad : String
+    + idEntidad : String
+    + paciente : String
+    + accesoClinico : boolean
+  }
+  interface IResolutorPacienteAuditoria {
+    + resolver(operacion : String, datos : Map<String,String>) : String
+  }
+  class ResolutorPacienteAuditoria {
+    - consultasPruebas : IConsultaPruebas
+    - citas : ICitaService
+    - solicitudes : ISolicitudService
+    - informes : IInformeService
+    - seguimientos : ISeguimientoService
+    + resolver(operacion : String, datos : Map<String,String>) : String
+  }
   class FabricaConexiones <<CU12>>
   interface IPacienteService <<CU12>> {
     + comprobar(dni : String) : EstadoPaciente
   }
   class ManejadorPeticiones <<CU12>>
-  class "Servicios de otros CU" as OTROS <<CU03–CU15>>
   OperacionesAuditoria --> IAuditoriaService
   IAuditoriaService <|.. AuditoriaService
   AuditoriaService --> IAuditoriaDAO
@@ -140,12 +162,17 @@ package "servidor (es.uclm.esi.iso2.servidor)" {
   IAuditoriaDAO <|.. AuditoriaDAO
   AuditoriaDAO --> FabricaConexiones : JDBC MySQL/H2
   AuditoriaEventos ..> DatosEventoAuditoria : crea
-  OTROS ..> IAuditoriaService : registrar(datos)
-  OperacionesAuditoria ..> ManejadorPeticiones : registra operaciones
+  ManejadorPeticiones --> IAuditoriaService : registrar(evento)
+  ManejadorPeticiones --> CatalogoAuditoria : descriptor(operacion)
+  ManejadorPeticiones --> IResolutorPacienteAuditoria : paciente
+  OperacionesAuditoria ..> ManejadorPeticiones : registra operaciones CU19
   OperacionesAuditoria ..> ProtocoloAuditoria
 }
 
 package "cliente (es.uclm.esi.iso2.cliente)" {
+  class SesionCliente <<CU23>> {
+    + {static} sesion() : Optional<Sesion>
+  }
   class PantallaAuditoria <<presentación JavaFX>>
   class TareaAuditoria <<presentación JavaFX>>
   class GestorAuditoriaCliente <<lógica / control>> {
@@ -185,6 +212,7 @@ package "cliente (es.uclm.esi.iso2.cliente)" {
     + PANTALLA_AUDITORIA
   }
   PantallaAuditoria --> GestorAuditoriaCliente
+  GestorAuditoriaCliente --> SesionCliente : usuario y rol
   PantallaAuditoria ..> TareaAuditoria : ejecuta en segundo plano
   PantallaAuditoria ..> FormatosAuditoria : conversores y columnas
   GestorAuditoriaCliente --> IServicioAuditoria

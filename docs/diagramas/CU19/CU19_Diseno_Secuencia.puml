@@ -17,24 +17,48 @@ database "MySQL / H2" as BD
 
 == 6.1. Registro automático de eventos (sin actor) ==
 participant ":Servicio de CU03–CU15" as O
-O -> AS : registrar(AuditoriaEventos.escritura(...)\no accesoClinico(...))
-activate AS
-AS -> AS : completar fechaHora con Clock
-AS -> DAO : insertar(evento)
-DAO -> BD : INSERT INTO auditoria (...)
-alt No se puede registrar el evento (FA-07)
-  BD --> DAO : error
-  DAO --> AS : SQLException
-  AS --> O : AuditoriaException\n(sin revertir la operación, RN-07)
-else Registro correcto
-  BD --> DAO : id generado
-  DAO --> AS : id
-  AS --> O : ok
+O -> MP : atender(operación)
+activate MP
+MP -> MP : sesión CU23 → usuario, rol
+MP -> MP : catálogo de operaciones → descriptor
+alt Operación auditada
+  MP -> O : ejecutar operación de negocio
+  alt Resultado OK
+    MP -> AS : registrar(evento EXITO, acceso_clinico según catálogo)
+    activate AS
+    AS -> AS : completar fechaHora con Clock
+    AS -> DAO : insertar(evento)
+    DAO -> BD : INSERT INTO auditoria (...)
+    alt No se puede registrar el evento (FA-07)
+      BD --> DAO : error
+      DAO --> AS : SQLException
+      AS --> MP : AuditoriaException\n(sin revertir la operación, RN-07)
+    else Registro correcto
+      BD --> DAO : id generado
+      DAO --> AS : id
+      AS --> MP : ok
+    end
+    deactivate AS
+  else Resultado ERROR o DENEGADO
+    MP -> AS : registrar(evento FALLO/DENEGADO, motivo)
+    activate AS
+    AS -> DAO : insertar(evento)
+    DAO -> BD : INSERT INTO auditoria (...)
+    BD --> DAO : id generado
+    DAO --> AS : id
+    AS --> MP : ok
+    deactivate AS
+  end
+  MP --> O : respuesta al cliente
+else Operación no auditada
+  MP -> O : ejecutar operación de negocio
+  MP --> O : respuesta al cliente
 end
-deactivate AS
-note over AS, DAO
+deactivate MP
+note right of MP
   Solo INSERT (RN-03); no se guardan datos clínicos,
-  solo identificadores (RN-06).
+  solo identificadores (RN-06). Si la operación es INICIAR_SESION
+  y falla, se audita con rol DESCONOCIDO y resultado FALLO/DENEGADO.
 end note
 
 == 6.2. Consultar actividades ==
