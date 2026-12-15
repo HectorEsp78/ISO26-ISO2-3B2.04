@@ -10,10 +10,12 @@ import es.uclm.esi.iso2.comun.dominio.PaginaEventos;
 import es.uclm.esi.iso2.comun.dominio.ResultadoEvento;
 import es.uclm.esi.iso2.comun.dominio.Rol;
 import es.uclm.esi.iso2.comun.dominio.Sesion;
+import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 import es.uclm.esi.iso2.comun.protocolo.Protocolo;
 import es.uclm.esi.iso2.comun.protocolo.ProtocoloAcceso;
 import es.uclm.esi.iso2.servidor.auditoria.IAuditoriaService;
 import es.uclm.esi.iso2.servidor.auditoria.ResolutorPacienteAuditoria;
+import es.uclm.esi.iso2.servidor.roles.RolesPermisosException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,6 +67,25 @@ class ManejadorPeticionesAuditoriaTest {
         assertEquals("", datos.motivo());
         assertEquals("", datos.detalle());
         assertEquals(false, datos.accesoClinico());
+    }
+
+    @Test
+    void unaOperacionDenegadaPorPermisosSeAuditaComoDenegado() {
+        manejador.exigirPermisos((sesion, operacion) -> {
+            if (operacion.equals("ALTA_PACIENTE")) {
+                throw new RolesPermisosException(CodigoError.ACCESO_DENEGADO, "GESTIONAR_PACIENTES");
+            }
+        });
+        assertEquals("ERROR;ACCESO_DENEGADO;GESTIONAR_PACIENTES",
+                conSesion("ALTA_PACIENTE;" + PACIENTE));
+        DatosEventoAuditoria datos = auditoria.datos.get(0);
+        assertEquals("admin1", datos.idUsuario());
+        assertEquals(Rol.ADMINISTRADOR, datos.rol());
+        assertEquals("ALTA_PACIENTE", datos.operacion());
+        assertEquals("CU12", datos.modulo());
+        assertEquals(ResultadoEvento.FALLO, datos.resultado());
+        assertEquals("ACCESO_DENEGADO", datos.motivo());
+        assertEquals("GESTIONAR_PACIENTES", datos.detalle());
     }
 
     @Test

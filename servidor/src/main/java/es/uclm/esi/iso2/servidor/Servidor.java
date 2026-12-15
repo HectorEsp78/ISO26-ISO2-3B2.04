@@ -88,9 +88,13 @@ import es.uclm.esi.iso2.servidor.red.OperacionesIntegracion;
 import es.uclm.esi.iso2.servidor.red.OperacionesOpinion;
 import es.uclm.esi.iso2.servidor.red.OperacionesPacientes;
 import es.uclm.esi.iso2.servidor.red.OperacionesPruebas;
+import es.uclm.esi.iso2.servidor.red.OperacionesRolesPermisos;
 import es.uclm.esi.iso2.servidor.red.OperacionesSeguimientos;
 import es.uclm.esi.iso2.servidor.red.OperacionesSolicitudes;
 import es.uclm.esi.iso2.servidor.red.ServidorSockets;
+import es.uclm.esi.iso2.servidor.roles.IRolesPermisosService;
+import es.uclm.esi.iso2.servidor.roles.RolesPermisosDAO;
+import es.uclm.esi.iso2.servidor.roles.RolesPermisosService;
 import es.uclm.esi.iso2.servidor.seguimientos.ConsultaSeguimientosDAO;
 import es.uclm.esi.iso2.servidor.seguimientos.ConsultaSeguimientosService;
 import es.uclm.esi.iso2.servidor.seguimientos.IConsultaSeguimientosService;
@@ -126,12 +130,14 @@ public final class Servidor implements AutoCloseable {
     private final ICitaPacienteService citasPaciente;
     private final IListaEsperaService listasEspera;
     private final ISeguimientoService seguimientos;
+    private final IRolesPermisosService rolesPermisos;
     private final PlanificadorAvisos planificador;
     private final PlanificadorSeguimientos planificadorSeguimientos;
 
     private Servidor(ServidorSockets sockets, IPacienteService pacientes, ISolicitudService solicitudes,
             IConsultaPruebas consultaPruebas, ICitaPacienteService citasPaciente,
             IListaEsperaService listasEspera, ISeguimientoService seguimientos,
+            IRolesPermisosService rolesPermisos,
             PlanificadorAvisos planificador, PlanificadorSeguimientos planificadorSeguimientos) {
         this.sockets = sockets;
         this.pacientes = pacientes;
@@ -140,6 +146,7 @@ public final class Servidor implements AutoCloseable {
         this.citasPaciente = citasPaciente;
         this.listasEspera = listasEspera;
         this.seguimientos = seguimientos;
+        this.rolesPermisos = rolesPermisos;
         this.planificador = planificador;
         this.planificadorSeguimientos = planificadorSeguimientos;
     }
@@ -283,6 +290,10 @@ public final class Servidor implements AutoCloseable {
         OperacionesCopiasSeguridad.registrar(manejador, new CopiaSeguridadService(volcador,
                 new AlmacenCopias(directorioCopias), Clock.systemDefaultZone()));
 
+        // CU18: gestión de roles, usuarios (sobre la tabla usuario de CU23) y matriz de permisos RBAC.
+        IRolesPermisosService rolesPermisos = new RolesPermisosService(new RolesPermisosDAO(conexiones));
+        OperacionesRolesPermisos.registrar(manejador, rolesPermisos);
+
         // CU23: iniciar y cerrar sesión. El servidor solo exige sesión cuando el cliente ya la envía (DEC-162).
         SesionService sesiones = new SesionService();
         OperacionesAcceso.registrar(manejador, new AutenticacionService(new CredencialDAO(conexiones), sesiones,
@@ -290,6 +301,7 @@ public final class Servidor implements AutoCloseable {
         if (exigirSesion) {
             manejador.exigirSesion(sesiones, Set.of(Protocolo.PING, ProtocoloAcceso.INICIAR_SESION,
                     ProtocoloAcceso.CERRAR_SESION));
+            manejador.exigirPermisos(rolesPermisos::comprobarOperacion);
         }
 
         IAuditoriaDAO auditoriaDao = new AuditoriaDAO(conexiones);
@@ -301,7 +313,7 @@ public final class Servidor implements AutoCloseable {
 
         // Revisión periódica de avisos de citas (DEC-105) y de seguimientos (CU07, RN-07), cada hora y al arrancar.
         return new Servidor(new ServidorSockets(puerto, manejador), pacientes, solicitudes, pruebas,
-                citasPaciente, listasEspera, seguimientos,
+                citasPaciente, listasEspera, seguimientos, rolesPermisos,
                 new PlanificadorAvisos(notificaciones), new PlanificadorSeguimientos(seguimientos));
     }
 
@@ -343,6 +355,11 @@ public final class Servidor implements AutoCloseable {
     /** Servicio de pruebas de seguimiento (CU07, reutilizable por CU05). */
     public ISeguimientoService seguimientos() {
         return seguimientos;
+    }
+
+    /** Servicio de gestión de roles y permisos (CU18). */
+    public IRolesPermisosService rolesPermisos() {
+        return rolesPermisos;
     }
 
     @Override

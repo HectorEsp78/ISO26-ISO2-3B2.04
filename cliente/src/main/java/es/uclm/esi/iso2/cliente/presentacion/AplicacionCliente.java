@@ -22,6 +22,7 @@ import es.uclm.esi.iso2.cliente.logica.GestorOperacionesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPacientesCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorPruebasCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorGestionSolicitudesCliente;
+import es.uclm.esi.iso2.cliente.logica.GestorRolesPermisosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSeguimientosCliente;
 import es.uclm.esi.iso2.cliente.logica.GestorSolicitudesCliente;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicio;
@@ -44,6 +45,7 @@ import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformes;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioInformesOperativos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioPruebas;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioGestionSolicitudes;
+import es.uclm.esi.iso2.cliente.servicio.FabricaServicioRolesPermisos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSeguimientos;
 import es.uclm.esi.iso2.cliente.servicio.FabricaServicioSolicitudes;
 import es.uclm.esi.iso2.cliente.servicio.IServicioCitasPaciente;
@@ -112,8 +114,13 @@ public class AplicacionCliente extends Application {
      * {@code historial} (CU03), {@code notificaciones} (CU02), {@code solicitudes} (CU06),
      * {@code missolicitudes} (CU08), {@code pruebas} (CU10), {@code informes} (CU09),
      * {@code informesoperativos} (CU16), {@code estadisticas} (CU11, en la ventana del médico) o
+<<<<<<< HEAD
      * {@code estadisticasglobales} (CU21), {@code configuracion} (CU17), {@code integraciones} (CU20),
      * {@code copiasseguridad} (CU24) o {@code auditoria} (CU19), las cinco en la ventana del administrador.
+=======
+     * {@code estadisticasglobales} (CU21), {@code configuracion} (CU17), {@code rolespermisos} (CU18),
+     * {@code integraciones} (CU20) o {@code copiasseguridad} (CU24), las cinco en la ventana del administrador.
+>>>>>>> origin/develop
      */
     public static final String PROPIEDAD_PANTALLA = "radiodiagnostico.pantalla";
     public static final String PROPIEDAD_ROL = "radiodiagnostico.rol";
@@ -145,6 +152,7 @@ public class AplicacionCliente extends Application {
     public static final String PANTALLA_ESTADISTICAS = "estadisticas";
     public static final String PANTALLA_ESTADISTICAS_GLOBALES = "estadisticasglobales";
     public static final String PANTALLA_CONFIGURACION = "configuracion";
+    public static final String PANTALLA_ROLES_PERMISOS = "rolespermisos";
     public static final String PANTALLA_INTEGRACIONES = "integraciones";
     public static final String PANTALLA_COPIAS_SEGURIDAD = "copiasseguridad";
     public static final String PANTALLA_AUDITORIA = "auditoria";
@@ -229,6 +237,8 @@ public class AplicacionCliente extends Application {
         }
         if (PANTALLA_CONFIGURACION.equals(pantalla) || PANTALLA_INTEGRACIONES.equals(pantalla)
                 || PANTALLA_COPIAS_SEGURIDAD.equals(pantalla) || PANTALLA_AUDITORIA.equals(pantalla)) {
+        if (PANTALLA_CONFIGURACION.equals(pantalla) || PANTALLA_ROLES_PERMISOS.equals(pantalla)
+                || PANTALLA_INTEGRACIONES.equals(pantalla) || PANTALLA_COPIAS_SEGURIDAD.equals(pantalla)) {
             abrirMenuAdministrador(ventana, pantalla);
             return;
         }
@@ -237,6 +247,7 @@ public class AplicacionCliente extends Application {
             return;
         }
         mostrarAcceso(ventana);
+    }
     }
 
     /** CU23: pantalla de acceso. Al entrar abre el menú del rol de la sesión. */
@@ -373,14 +384,20 @@ public class AplicacionCliente extends Application {
 
         Tab tabEstadisticasGlobales = crearPestana("Estadísticas globales (CU21)", this::cargarEstadisticasGlobales);
         Tab tabConfiguracion = crearPestana("Configuración (CU17)", this::cargarConfiguracion);
+        Tab tabRolesPermisos = crearPestana("Roles y permisos (CU18)", this::cargarRolesPermisos);
         Tab tabIntegraciones = crearPestana("Sistemas externos (CU20)", this::cargarIntegraciones);
         Tab tabCopias = crearPestana("Copias de seguridad (CU24)", this::cargarCopiasSeguridad);
         Tab tabAuditoria = crearPestana("Auditoría (CU19)", this::cargarAuditoria);
         pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion, tabIntegraciones, tabCopias,
                 tabAuditoria);
+        pestanas.getTabs().addAll(tabEstadisticasGlobales, tabConfiguracion, tabRolesPermisos, tabIntegraciones,
+                tabCopias);
         if (PANTALLA_CONFIGURACION.equals(inicial)) {
             pestanas.getSelectionModel().select(tabConfiguracion);
             cargarContenidoSiVacio(tabConfiguracion, this::cargarConfiguracion);
+        } else if (PANTALLA_ROLES_PERMISOS.equals(inicial)) {
+            pestanas.getSelectionModel().select(tabRolesPermisos);
+            cargarContenidoSiVacio(tabRolesPermisos, this::cargarRolesPermisos);
         } else if (PANTALLA_INTEGRACIONES.equals(inicial)) {
             pestanas.getSelectionModel().select(tabIntegraciones);
             cargarContenidoSiVacio(tabIntegraciones, this::cargarIntegraciones);
@@ -603,6 +620,13 @@ public class AplicacionCliente extends Application {
         GestorConfiguracionCliente gestor = new GestorConfiguracionCliente(
                 FabricaServicioConfiguracion.crear(System::getProperty));
         return cargarFxml("PantallaConfiguracion.fxml", () -> new PantallaConfiguracion(gestor));
+    }
+
+    /** CU18: el administrador gestiona las cuentas de usuario, sus roles y los permisos por rol. */
+    private Parent cargarRolesPermisos() {
+        GestorRolesPermisosCliente gestor = new GestorRolesPermisosCliente(
+                FabricaServicioRolesPermisos.crear(System::getProperty));
+        return cargarFxml("PantallaRolesPermisos.fxml", () -> new PantallaRolesPermisos(gestor));
     }
 
     /** CU20: el administrador da de alta los sistemas hospitalarios externos y prueba su conexión (DEC-158). */

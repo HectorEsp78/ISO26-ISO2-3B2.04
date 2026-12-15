@@ -3,7 +3,7 @@
 **RF23 · Iteración 23 · Issues #252, #254 y #255 · Responsable: Carla Dacuña Fernández**
 Versión 0.1 · 14/12/2026 · Borrador pendiente de la ficha de requisitos y de la aprobación del equipo
 
-Este documento enlaza el diseño de CU23 con los diagramas (`docs/diagramas/CU23/`) y las decisiones DEC-160 a DEC-163, pendientes de aprobación. Parte de RF23, de la ficha de CU23 del PUD y de los criterios de aceptación provisionales de la issue padre; la ficha ampliada (`docs/casos-de-uso/CU23/`) todavía no existe y los valores entre corchetes son supuestos hasta que exista.
+Este documento enlaza el diseño de CU23 con los diagramas (`docs/diagramas/CU23/`) y las decisiones DEC-160 a DEC-163, pendientes de aprobación. Parte de RF23, de la ficha de CU23 del PUD y de los criterios de aceptación provisionales de la issue padre; la especificación del caso de uso está en `docs/casos-de-uso/CU23/CU23_Autenticarse.pdf`.
 
 ## 1. Arquitectura en capas
 
@@ -28,7 +28,7 @@ public record Sesion(String token, String idUsuario, Rol rol) { }   // Rol: el d
 
 // comun · dominio
 public final class ValidadorAcceso {
-    public List<ErrorCampo> validar(DatosAcceso datos);   // identificador 1-20, contraseña 1-128 [supuesto]
+    public List<ErrorCampo> validar(DatosAcceso datos);   // identificador 1-20, contraseña 1-128 (RN de la especificación)
 }
 
 // servidor · autenticacion

@@ -440,16 +440,18 @@ CREATE TABLE IF NOT EXISTS sistema_externo (
 
 -- ---------------------------------------------------------------------
 -- CU23 Autenticarse (DEC-160, DEC-161 y DEC-163)
--- usuario: CU18 la ampliará (nombre, alta, cambio de rol...). Aquí solo lo que hace falta para entrar:
--- identificador, rol y si está activo. El identificador es el idMedico, el DNI del paciente o el
+-- usuario: identificador, rol y si está activo es lo que hace falta para entrar; CU18 añade el nombre
+-- completo y la fecha de alta (RN-03). El identificador es el idMedico, el DNI del paciente o el
 -- idUsuario provisional (DEC-072, DEC-099 y DEC-111).
 -- credencial: hash PBKDF2-HMAC-SHA256 y sal en Base64 (nunca la contraseña), con los fallos seguidos y
 -- hasta cuándo está bloqueada la cuenta (5 fallos = 15 minutos).
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS usuario (
-    id     VARCHAR(20) NOT NULL,
-    rol    VARCHAR(20) NOT NULL,
-    activo BOOLEAN     NOT NULL DEFAULT TRUE,
+    id              VARCHAR(20)  NOT NULL,
+    nombre_completo VARCHAR(120) NOT NULL DEFAULT '',
+    rol             VARCHAR(20)  NOT NULL,
+    activo          BOOLEAN      NOT NULL DEFAULT TRUE,
+    fecha_alta      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_usuario PRIMARY KEY (id),
     CONSTRAINT ck_usuario_rol CHECK (rol IN ('PACIENTE', 'MEDICO', 'ADMINISTRATIVO', 'ADMINISTRADOR'))
 );
@@ -492,4 +494,24 @@ CREATE TABLE IF NOT EXISTS auditoria (
     INDEX idx_auditoria_modulo (modulo, fecha_hora),
     INDEX idx_auditoria_paciente (paciente, fecha_hora),
     INDEX idx_auditoria_acceso (acceso_clinico, fecha_hora)
+);
+
+-- ---------------------------------------------------------------------
+-- CU18 Gestionar roles y permisos
+-- Reutiliza la tabla usuario (id, rol, activo) y el enum Rol de CU23 (DEC-160).
+-- Añade el catálogo de permisos del sistema y la matriz de asignación rol_permiso.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS permiso (
+    codigo      VARCHAR(40)  NOT NULL,
+    descripcion VARCHAR(255) NOT NULL,
+    modulo_cu   VARCHAR(20)  NOT NULL,
+    CONSTRAINT pk_permiso PRIMARY KEY (codigo)
+);
+
+CREATE TABLE IF NOT EXISTS rol_permiso (
+    rol            VARCHAR(20) NOT NULL,
+    codigo_permiso VARCHAR(40) NOT NULL,
+    CONSTRAINT pk_rol_permiso PRIMARY KEY (rol, codigo_permiso),
+    CONSTRAINT fk_rol_permiso_permiso FOREIGN KEY (codigo_permiso) REFERENCES permiso (codigo) ON DELETE CASCADE,
+    CONSTRAINT ck_rol_permiso_rol CHECK (rol IN ('PACIENTE', 'MEDICO', 'ADMINISTRATIVO', 'ADMINISTRADOR'))
 );

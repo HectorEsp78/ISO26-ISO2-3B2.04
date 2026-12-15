@@ -20,6 +20,8 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -30,12 +32,21 @@ class ServidorAuditoriaTest {
 
     private static final AtomicInteger CONTADOR = new AtomicInteger();
 
-    private static FabricaConexiones baseDeDatos() {
+    private static FabricaConexiones baseDeDatos() throws Exception {
         FabricaConexiones conexiones = FabricaConexiones.jdbc(
                 "jdbc:h2:mem:servidorauditoria" + CONTADOR.incrementAndGet()
                         + ";MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "");
         ScriptSql.ejecutar(conexiones, "/sql/01_esquema.sql");
         ScriptSql.ejecutar(conexiones, "/sql/02_datos.sql");
+        try (Connection con = conexiones.abrir();
+             Statement st = con.createStatement()) {
+            st.executeUpdate(
+                    "INSERT INTO usuario (id, nombre_completo, rol, activo) "
+                    + "VALUES ('paciente1', 'Paciente de ejemplo', 'PACIENTE', TRUE)");
+            st.executeUpdate(
+                    "INSERT INTO credencial (id_usuario, hash, sal) "
+                    + "VALUES ('paciente1', 'JNz5Ncd3b7HDzECOVWqocO1ijJdizOPAPEF8pXK3LpY=', 'c2FsLWFkbWluMS1DVTIzIQ==')");
+        }
         return conexiones;
     }
 
@@ -56,7 +67,7 @@ class ServidorAuditoriaTest {
                 salida.println("INICIAR_SESION;admin1;mala");
                 assertEquals("ERROR;CREDENCIALES_INCORRECTAS", entrada.readLine());
 
-                salida.println("INICIAR_SESION;admin1;Radio2026!");
+                salida.println("INICIAR_SESION;paciente1;Radio2026!");
                 String respuesta = entrada.readLine();
                 assertTrue(respuesta.startsWith("OK;"), respuesta);
                 String token = Protocolo.descomponer(respuesta).get(1);
@@ -74,8 +85,8 @@ class ServidorAuditoriaTest {
         assertEquals("CONSULTAR_HISTORIAL", consulta.operacion());
         assertEquals("CU03", consulta.modulo());
         assertEquals("12345678Z", consulta.paciente());
-        assertEquals("admin1", consulta.idUsuario());
-        assertEquals(Rol.ADMINISTRADOR, consulta.rol());
+        assertEquals("paciente1", consulta.idUsuario());
+        assertEquals(Rol.PACIENTE, consulta.rol());
         assertEquals(ResultadoEvento.EXITO, consulta.resultado());
         assertTrue(consulta.accesoClinico());
 
