@@ -25,7 +25,6 @@ class CatalogoAuditoriaPruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-01: las escrituras de CU18 no están en el catálogo de auditoría")
     @DisplayName("CP-CU19-70: las escrituras de CU18 se auditan (CA-01)")
     void escriturasDeUsuariosYPermisos() {
         // Ejecutar y comprobar

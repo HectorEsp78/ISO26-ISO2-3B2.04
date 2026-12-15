@@ -100,7 +100,7 @@ class OperacionesAuditoriaTest {
     @Test
     void unaConsultaMalFormadaSeRespondeComoPeticionNoValida() {
         assertEquals("ERROR;PETICION_NO_VALIDA", atender("CONSULTAR_ACTIVIDADES;2026-01-01"));
-        assertEquals("ERROR;PETICION_NO_VALIDA",
+        assertEquals("ERROR;CAMPO_NO_VALIDO;desde",
                 atender("CONSULTAR_ACTIVIDADES;2026-13-01;2026-12-31;;;;;1;10"));
     }
 

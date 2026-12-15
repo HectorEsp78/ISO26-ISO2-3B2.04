@@ -51,6 +51,21 @@ public final class ProtocoloAuditoria {
     private ProtocoloAuditoria() {
     }
 
+    /** Un argumento de la consulta no tiene el formato esperado; {@link #campo()} dice cuál (FA-01 y CA-08). */
+    public static class CampoNoValidoException extends IllegalArgumentException {
+
+        private final String campo;
+
+        CampoNoValidoException(String campo, Throwable causa) {
+            super("Campo no válido: " + campo, causa);
+            this.campo = campo;
+        }
+
+        public String campo() {
+            return campo;
+        }
+    }
+
     /** Consulta ya separada en filtro y paginación. */
     public record Consulta(FiltroAuditoria filtro, int pagina, int tamano) {
     }
@@ -139,15 +154,16 @@ public final class ProtocoloAuditoria {
     /**
      * Lee los argumentos de una consulta (sin la operación).
      *
-     * @throws IllegalArgumentException si el número de campos o su formato no son válidos
+     * @throws CampoNoValidoException   si algún argumento no tiene el formato esperado
+     * @throws IllegalArgumentException si el número de argumentos no es el esperado
      */
     public static Consulta consultaDesdeArgumentos(List<String> argumentos) {
         if (argumentos.size() != CAMPOS_CONSULTA) {
             throw new IllegalArgumentException(
                     "Se esperaban " + CAMPOS_CONSULTA + " argumentos y hay " + argumentos.size());
         }
-        LocalDate desde = fechaOpcional(argumentos.get(0));
-        LocalDate hasta = fechaOpcional(argumentos.get(1));
+        LocalDate desde = fechaOpcional(argumentos.get(0), CAMPO_DESDE);
+        LocalDate hasta = fechaOpcional(argumentos.get(1), CAMPO_HASTA);
         String operacionOModulo = argumentos.get(3).strip();
         boolean esModulo = operacionOModulo.startsWith("CU");
         FiltroAuditoria filtro = new FiltroAuditoria(desde, hasta, argumentos.get(2),
@@ -215,14 +231,14 @@ public final class ProtocoloAuditoria {
         return valor == null ? "" : valor;
     }
 
-    private static LocalDate fechaOpcional(String valor) {
+    private static LocalDate fechaOpcional(String valor, String campo) {
         if (valor == null || valor.isBlank()) {
             return null;
         }
         try {
             return LocalDate.parse(valor.strip(), FECHA);
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("Fecha no válida: " + valor, e);
+            throw new CampoNoValidoException(campo, e);
         }
     }
 
@@ -237,14 +253,18 @@ public final class ProtocoloAuditoria {
         if (valor == null || valor.isBlank()) {
             return null;
         }
-        return ResultadoEvento.valueOf(valor.strip());
+        try {
+            return ResultadoEvento.valueOf(valor.strip());
+        } catch (IllegalArgumentException e) {
+            throw new CampoNoValidoException(CAMPO_RESULTADO, e);
+        }
     }
 
     private static int entero(String valor, String campo) {
         try {
             return Integer.parseInt(valor.strip());
         } catch (RuntimeException e) {
-            throw new IllegalArgumentException("Campo no válido: " + campo, e);
+            throw new CampoNoValidoException(campo, e);
         }
     }
 

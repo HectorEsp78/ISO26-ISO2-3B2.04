@@ -30,6 +30,8 @@ public final class OperacionesAuditoria {
             FiltroAuditoria filtro = consulta.filtro().conTipo(tipo);
             return ProtocoloAuditoria.respuestaPagina(servicio.consultar(manejador.sesionActual(), filtro,
                     consulta.pagina(), consulta.tamano()));
+        } catch (ProtocoloAuditoria.CampoNoValidoException e) {
+            return Protocolo.respuestaErrorConDetalle(CodigoError.CAMPO_NO_VALIDO, e.campo());
         } catch (AuditoriaException e) {
             return Protocolo.respuestaErrorConDetalle(e.codigo(), e.detalle());
         }

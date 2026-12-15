@@ -28,7 +28,6 @@ import org.junit.jupiter.api.*;
 
 /**
  * Pruebas cruzadas de CU19 (DEC-052 y DEC-096): reglas de la consulta sobre H2 con los scripts reales.
- * Los casos desactivados fallan por el defecto que indican; al corregirlo hay que quitar {@code @Disabled}.
  */
 class AuditoriaServicePruebasCU19Test {
 
@@ -132,7 +131,6 @@ class AuditoriaServicePruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-05: el servidor acepta páginas de más de 50 eventos")
     @DisplayName("CP-CU19-81: aunque se pidan 51, una página no tiene más de 50 eventos (RN-11)")
     void tamanoMayorQueElMaximo() {
         // Preparar
@@ -144,7 +142,6 @@ class AuditoriaServicePruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-06: con una página muy grande se desborda el cálculo del desplazamiento")
     @DisplayName("CP-CU19-82: la página 2147483647 sale vacía, como cualquier otra posterior a la última")
     void paginaMaxima() {
         // Preparar
@@ -166,7 +163,6 @@ class AuditoriaServicePruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-04: un usuario que no existe da una lista vacía en vez de un error")
     @DisplayName("CP-CU19-84: filtrar por un usuario que no existe señala el campo usuario (FA-03)")
     void usuarioInexistente() {
         // Ejecutar
@@ -176,7 +172,6 @@ class AuditoriaServicePruebasCU19Test {
     }
 
     @Test
-    @Disabled("DEF-CU19-04: una operación que no existe da una lista vacía en vez de un error")
     @DisplayName("CP-CU19-85: filtrar por una operación que no existe señala el campo operacion (FA-03)")
     void operacionInexistente() {
         // Ejecutar

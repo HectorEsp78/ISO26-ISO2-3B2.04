@@ -83,7 +83,7 @@ class ManejadorPeticionesAuditoriaTest {
         assertEquals(Rol.ADMINISTRADOR, datos.rol());
         assertEquals("ALTA_PACIENTE", datos.operacion());
         assertEquals("CU12", datos.modulo());
-        assertEquals(ResultadoEvento.FALLO, datos.resultado());
+        assertEquals(ResultadoEvento.DENEGADO, datos.resultado());
         assertEquals("ACCESO_DENEGADO", datos.motivo());
         assertEquals("GESTIONAR_PACIENTES", datos.detalle());
     }
