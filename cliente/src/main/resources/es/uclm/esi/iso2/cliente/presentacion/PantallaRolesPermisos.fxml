@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Frontera PantallaRolesPermisos (CU18): gestión de usuarios, roles y matriz de permisos -->
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.uclm.esi.iso2.cliente.presentacion.PantallaRolesPermisos"
+            styleClass="raiz">
+
+    <top>
+        <VBox styleClass="cabecera" spacing="4">
+            <Label text="Roles y permisos" styleClass="titulo"/>
+            <Label text="Gestione las cuentas de usuario del sistema, sus roles asignados y la matriz de permisos por rol."
+                   styleClass="nota" wrapText="true"/>
+        </VBox>
+    </top>
+
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <Tab text="Usuarios y roles">
+                <VBox spacing="10">
+                    <padding><Insets top="12" right="20" bottom="12" left="20"/></padding>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Label text="Buscar (ID):"/>
+                        <TextField fx:id="campoBuscar" promptText="Ej.: admin1, medico1" prefWidth="180"
+                                   onAction="#buscarUsuarios"/>
+                        <Label text="Rol:"/>
+                        <ComboBox fx:id="filtroRol" prefWidth="150"/>
+                        <Label text="Estado:"/>
+                        <ComboBox fx:id="filtroEstado" prefWidth="115"/>
+                        <Button fx:id="botonBuscar" text="Buscar" onAction="#buscarUsuarios"
+                                styleClass="boton-principal"/>
+                        <Button fx:id="botonLimpiar" text="Limpiar" onAction="#limpiarFiltros"/>
+                    </HBox>
+
+                    <TableView fx:id="tablaUsuarios" prefHeight="260" minHeight="140" VBox.vgrow="ALWAYS"/>
+
+                    <Label fx:id="etiquetaPermisosEfectivos" styleClass="nota" wrapText="true"/>
+
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Button fx:id="botonNuevoUsuario" text="+ Nuevo usuario" onAction="#nuevoUsuario"
+                                styleClass="boton-principal"/>
+                        <Button fx:id="botonModificarUsuario" text="Modificar rol" onAction="#modificarUsuario"/>
+                        <Button fx:id="botonCambiarEstado" text="Desactivar / Activar" onAction="#cambiarEstadoUsuario"/>
+                    </HBox>
+                    <Label text="No se permite desactivar ni cambiar de rol al último Administrador activo (RN-06)."
+                           styleClass="nota" wrapText="true"/>
+                </VBox>
+            </Tab>
+
+            <Tab text="Matriz de permisos por rol">
+                <VBox spacing="10">
+                    <padding><Insets top="12" right="20" bottom="12" left="20"/></padding>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Label text="Rol seleccionado:"/>
+                        <ComboBox fx:id="selectorRolMatriz" prefWidth="180"/>
+                        <Button fx:id="botonCargarMatriz" text="Cargar permisos" onAction="#recargarMatrizRol"/>
+                    </HBox>
+
+                    <TableView fx:id="tablaPermisos" prefHeight="280" minHeight="150" VBox.vgrow="ALWAYS"/>
+
+                    <Label text="Actualización atómica. GESTIONAR_ROLES_PERMISOS no puede revocarse en Administrador (RN-08)."
+                           styleClass="nota" wrapText="true"/>
+                    <HBox spacing="8">
+                        <Button fx:id="botonGuardarPermisos" text="Guardar permisos del rol"
+                                onAction="#guardarPermisosRol" styleClass="boton-principal"/>
+                        <Button fx:id="botonRestaurarPermisos" text="Restaurar" onAction="#recargarMatrizRol"/>
+                    </HBox>
+                </VBox>
+            </Tab>
+        </TabPane>
+    </center>
+
+    <bottom>
+        <Label fx:id="mensaje" styleClass="barra-mensaje" maxWidth="Infinity" wrapText="true"/>
+    </bottom>
+</BorderPane>

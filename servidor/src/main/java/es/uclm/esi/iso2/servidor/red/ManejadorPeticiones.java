@@ -9,10 +9,13 @@ import es.uclm.esi.iso2.comun.dominio.Sesion;
 import es.uclm.esi.iso2.comun.protocolo.CodigoError;
 import es.uclm.esi.iso2.comun.protocolo.Protocolo;
 import es.uclm.esi.iso2.comun.protocolo.ProtocoloAcceso;
+import es.uclm.esi.iso2.comun.protocolo.ProtocoloRolesPermisos;
 import es.uclm.esi.iso2.servidor.auditoria.IAuditoriaService;
 import es.uclm.esi.iso2.servidor.auditoria.ResolutorPacienteAuditoria;
 import es.uclm.esi.iso2.servidor.autenticacion.AutenticacionException;
 import es.uclm.esi.iso2.servidor.autenticacion.VerificacionSesion;
+import es.uclm.esi.iso2.servidor.roles.RolesPermisosException;
+import es.uclm.esi.iso2.servidor.roles.VerificacionPermiso;
 
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,7 @@ public class ManejadorPeticiones {
     private final Map<String, Function<List<String>, String>> operaciones = new ConcurrentHashMap<>();
     private final ThreadLocal<Sesion> sesionActual = new ThreadLocal<>();
     private volatile VerificacionSesion verificacion;
+    private volatile VerificacionPermiso verificacionPermiso;
     private volatile Set<String> operacionesPublicas = Set.of();
     private volatile IAuditoriaService auditoria;
     private volatile ResolutorPacienteAuditoria resolutor;
@@ -79,6 +83,15 @@ public class ManejadorPeticiones {
         return sesionActual.get();
     }
 
+    /**
+     * Activa la comprobación transversal de permisos (CU18, flujo 6.5) sobre las peticiones que
+     * llegan con sesión autenticada (CU23). Sin llamar a este método el manejador funciona como
+     * antes.
+     */
+    public void exigirPermisos(VerificacionPermiso verificacionPermiso) {
+        this.verificacionPermiso = verificacionPermiso;
+    }
+
     /** Atiende una petición y devuelve la respuesta (nunca {@code null}). */
     public String atender(String linea) {
         List<String> campos;
@@ -95,16 +108,27 @@ public class ManejadorPeticiones {
                 sesion = peticion.sesion();
             } catch (AutenticacionException e) {
                 return Protocolo.respuestaError(e.codigo(), null);
+            } catch (RolesPermisosException e) {
+                return ProtocoloRolesPermisos.respuestaError(e.codigo(), e.detalle());
             } catch (IllegalArgumentException e) {
                 return Protocolo.respuestaError(CodigoError.PETICION_NO_VALIDA, null);
             }
         }
         String nombre = campos.get(0);
+        List<String> argumentos = List.copyOf(campos.subList(1, campos.size()));
+        if (verificacionPermiso != null && sesion != null) {
+            try {
+                verificacionPermiso.verificar(sesion, nombre);
+            } catch (RolesPermisosException e) {
+                String respuesta = ProtocoloRolesPermisos.respuestaError(e.codigo(), e.detalle());
+                auditar(nombre, argumentos, sesion, respuesta);
+                return respuesta;
+            }
+        }
         Function<List<String>, String> operacion = operaciones.get(nombre);
         if (operacion == null) {
             return Protocolo.respuestaError(CodigoError.PETICION_NO_VALIDA, null);
         }
-        List<String> argumentos = List.copyOf(campos.subList(1, campos.size()));
         String respuesta;
         sesionActual.set(sesion);
         try {
@@ -224,7 +248,8 @@ public class ManejadorPeticiones {
             throw new IllegalArgumentException("Falta el token o la operación");
         }
         Sesion sesion = verificacion.verificar(campos.get(1));
-        return new Peticion(campos.subList(2, campos.size()), sesion);
+        List<String> peticionInterna = campos.subList(2, campos.size());
+        return new Peticion(peticionInterna, sesion);
     }
 
     private record Peticion(List<String> campos, Sesion sesion) {
