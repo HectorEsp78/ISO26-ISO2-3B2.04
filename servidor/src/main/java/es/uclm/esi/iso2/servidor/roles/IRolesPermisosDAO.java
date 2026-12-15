@@ -21,7 +21,7 @@ public interface IRolesPermisosDAO {
 
     UsuarioSistema crearUsuario(UsuarioSistema usuario);
 
-    boolean actualizarRolUsuario(String idUsuario, Rol nuevoRol);
+    boolean actualizarUsuario(String idUsuario, String nombreCompleto, Rol nuevoRol);
 
     boolean actualizarEstadoUsuario(String idUsuario, boolean activo);
 

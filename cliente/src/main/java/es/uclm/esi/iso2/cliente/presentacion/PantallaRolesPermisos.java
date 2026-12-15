@@ -100,9 +100,11 @@ public class PantallaRolesPermisos {
     }
 
     private void configurarTablaUsuarios() {
-        columnaUsuarios("ID Usuario", 200, UsuarioSistema::idUsuario);
-        columnaUsuarios("Rol", 180, u -> MensajesRolesPermisos.rol(u.rol()));
-        columnaUsuarios("Estado", 120, u -> MensajesRolesPermisos.estado(u.activo()));
+        columnaUsuarios("ID Usuario", 130, UsuarioSistema::idUsuario);
+        columnaUsuarios("Nombre completo", 220, UsuarioSistema::nombreCompleto);
+        columnaUsuarios("Rol", 170, u -> MensajesRolesPermisos.rol(u.rol()));
+        columnaUsuarios("Estado", 90, u -> MensajesRolesPermisos.estado(u.activo()));
+        columnaUsuarios("Fecha de alta", 140, u -> MensajesRolesPermisos.fechaAlta(u.fechaAlta()));
         tablaUsuarios.setPlaceholder(new Label(MensajesRolesPermisos.SIN_USUARIOS));
         tablaUsuarios.getSelectionModel().selectedItemProperty()
                 .addListener((obs, anterior, actual) -> actualizarSeleccionUsuario(actual));

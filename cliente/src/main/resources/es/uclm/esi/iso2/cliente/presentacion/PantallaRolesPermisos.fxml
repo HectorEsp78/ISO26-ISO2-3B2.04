@@ -31,8 +31,8 @@
                 <VBox spacing="10">
                     <padding><Insets top="12" right="20" bottom="12" left="20"/></padding>
                     <HBox spacing="8" alignment="CENTER_LEFT">
-                        <Label text="Buscar (ID):"/>
-                        <TextField fx:id="campoBuscar" promptText="Ej.: admin1, medico1" prefWidth="180"
+                        <Label text="Buscar (ID o nombre):"/>
+                        <TextField fx:id="campoBuscar" promptText="Ej.: admin1, Médico" prefWidth="180"
                                    onAction="#buscarUsuarios"/>
                         <Label text="Rol:"/>
                         <ComboBox fx:id="filtroRol" prefWidth="150"/>
@@ -50,7 +50,7 @@
                     <HBox spacing="8" alignment="CENTER_LEFT">
                         <Button fx:id="botonNuevoUsuario" text="+ Nuevo usuario" onAction="#nuevoUsuario"
                                 styleClass="boton-principal"/>
-                        <Button fx:id="botonModificarUsuario" text="Modificar rol" onAction="#modificarUsuario"/>
+                        <Button fx:id="botonModificarUsuario" text="Modificar usuario" onAction="#modificarUsuario"/>
                         <Button fx:id="botonCambiarEstado" text="Desactivar / Activar" onAction="#cambiarEstadoUsuario"/>
                     </HBox>
                     <Label text="No se permite desactivar ni cambiar de rol al último Administrador activo (RN-06)."

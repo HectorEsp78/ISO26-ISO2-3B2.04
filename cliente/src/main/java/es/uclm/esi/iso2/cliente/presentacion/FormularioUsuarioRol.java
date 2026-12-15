@@ -24,7 +24,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 /**
- * Diálogo modal para dar de alta un usuario o modificar su rol asignado (CU18, flujos 6.2 y 6.3).
+ * Diálogo modal para dar de alta un usuario o modificar su nombre y su rol asignado (CU18, flujos 6.2 y 6.3).
  */
 public class FormularioUsuarioRol {
 
@@ -47,10 +47,10 @@ public class FormularioUsuarioRol {
         boolean esAlta = existente == null;
         Dialog<ResultadoRolesPermisos<UsuarioSistema>> dialogo = new Dialog<>();
         dialogo.initOwner(propietario);
-        dialogo.setTitle(esAlta ? "Nuevo usuario" : "Modificar rol de usuario");
+        dialogo.setTitle(esAlta ? "Nuevo usuario" : "Modificar usuario");
         dialogo.setHeaderText(esAlta
                 ? "Alta de usuario del sistema (el identificador no podrá modificarse después)"
-                : "Cambiar el rol asignado al usuario '" + existente.idUsuario() + "'");
+                : "Cambiar el nombre completo o el rol asignado al usuario '" + existente.idUsuario() + "'");
 
         ButtonType tipoGuardar = new ButtonType("Guardar usuario", ButtonBar.ButtonData.OK_DONE);
         dialogo.getDialogPane().getButtonTypes().addAll(tipoGuardar, ButtonType.CANCEL);
@@ -58,6 +58,9 @@ public class FormularioUsuarioRol {
         TextField campoId = new TextField(esAlta ? "" : existente.idUsuario());
         campoId.setPromptText("Ej.: medico2, admin2");
         campoId.setDisable(!esAlta);
+
+        TextField campoNombre = new TextField(esAlta ? "" : existente.nombreCompleto());
+        campoNombre.setPromptText("Nombre y apellidos");
 
         ComboBox<Rol> selectorRol = new ComboBox<>(FXCollections.observableArrayList(Rol.values()));
         selectorRol.setCellFactory(lista -> celdaRol());
@@ -74,8 +77,10 @@ public class FormularioUsuarioRol {
         grid.setVgap(10);
         grid.add(new Label("ID Usuario *:"), 0, 0);
         grid.add(campoId, 1, 0);
-        grid.add(new Label("Rol asignado *:"), 0, 1);
-        grid.add(selectorRol, 1, 1);
+        grid.add(new Label("Nombre completo *:"), 0, 1);
+        grid.add(campoNombre, 1, 1);
+        grid.add(new Label("Rol asignado *:"), 0, 2);
+        grid.add(selectorRol, 1, 2);
 
         VBox contenido = new VBox(10, grid, etiquetaError);
         contenido.setPadding(new Insets(12, 16, 4, 16));
@@ -86,8 +91,8 @@ public class FormularioUsuarioRol {
         Button botonGuardar = (Button) dialogo.getDialogPane().lookupButton(tipoGuardar);
         botonGuardar.addEventFilter(ActionEvent.ACTION, evento -> {
             ResultadoRolesPermisos<UsuarioSistema> res = esAlta
-                    ? gestor.registrarUsuario(campoId.getText(), selectorRol.getValue())
-                    : gestor.modificarUsuario(existente.idUsuario(), selectorRol.getValue());
+                    ? gestor.registrarUsuario(campoId.getText(), campoNombre.getText(), selectorRol.getValue())
+                    : gestor.modificarUsuario(existente.idUsuario(), campoNombre.getText(), selectorRol.getValue());
             if (!res.exito()) {
                 etiquetaError.setText(res.mensaje());
                 evento.consume();

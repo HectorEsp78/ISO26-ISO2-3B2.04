@@ -440,16 +440,18 @@ CREATE TABLE IF NOT EXISTS sistema_externo (
 
 -- ---------------------------------------------------------------------
 -- CU23 Autenticarse (DEC-160, DEC-161 y DEC-163)
--- usuario: CU18 la ampliará (nombre, alta, cambio de rol...). Aquí solo lo que hace falta para entrar:
--- identificador, rol y si está activo. El identificador es el idMedico, el DNI del paciente o el
+-- usuario: identificador, rol y si está activo es lo que hace falta para entrar; CU18 añade el nombre
+-- completo y la fecha de alta (RN-03). El identificador es el idMedico, el DNI del paciente o el
 -- idUsuario provisional (DEC-072, DEC-099 y DEC-111).
 -- credencial: hash PBKDF2-HMAC-SHA256 y sal en Base64 (nunca la contraseña), con los fallos seguidos y
 -- hasta cuándo está bloqueada la cuenta (5 fallos = 15 minutos).
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS usuario (
-    id     VARCHAR(20) NOT NULL,
-    rol    VARCHAR(20) NOT NULL,
-    activo BOOLEAN     NOT NULL DEFAULT TRUE,
+    id              VARCHAR(20)  NOT NULL,
+    nombre_completo VARCHAR(120) NOT NULL DEFAULT '',
+    rol             VARCHAR(20)  NOT NULL,
+    activo          BOOLEAN      NOT NULL DEFAULT TRUE,
+    fecha_alta      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_usuario PRIMARY KEY (id),
     CONSTRAINT ck_usuario_rol CHECK (rol IN ('PACIENTE', 'MEDICO', 'ADMINISTRATIVO', 'ADMINISTRADOR'))
 );
